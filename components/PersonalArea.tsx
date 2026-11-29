@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, MapPin, ShieldCheck, ShieldAlert, Trash2, 
   Plus, LogOut, ChefHat, Calendar, ClipboardList, 
-  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy 
+  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode 
 } from 'lucide-react';
 import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { ImagePickerBox } from './ImagePickerBox';
 import { AdminDishesPanel } from './AdminDishesPanel';
+import { MesaQrSection } from './MesaQrSection';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation, normalizeLocationToPordenone } from './italianTerritoryData';
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { ConfirmDeleteProfileModal } from './ConfirmDeleteProfileModal';
@@ -61,6 +62,7 @@ interface PersonalAreaProps {
   onDeleteOwnProfile?: () => Promise<ProfileDeleteResult>;
   initialTab?: PersistedPersonalTab;
   onTabChange?: (tab: PersistedPersonalTab) => void;
+  onPreviewStorefront?: (chef: Chef) => void;
 }
 
 const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
@@ -96,7 +98,8 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   onOpenOnboarding,
   onDeleteOwnProfile,
   initialTab,
-  onTabChange
+  onTabChange,
+  onPreviewStorefront
 }) => {
   const [activeTab, setActiveTab] = useState<PersistedPersonalTab>(
     () => resolvePersonalTab(currentUser.role, initialTab)
@@ -534,12 +537,24 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             </div>
           </div>
 
-          <button 
-            onClick={onLogout}
-            className="self-start md:self-auto px-6 py-3.5 bg-white/5 hover:bg-red-600/20 hover:text-red-400 hover:border-red-600/30 border border-white/10 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2.5 transition-all active:scale-95"
-          >
-            <LogOut className="w-4 h-4" /> Scollegati
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            {currentUser.role === 'chef' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('chef-qr')}
+                className="px-5 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-emerald-600/20"
+              >
+                <QrCode className="w-4 h-4 shrink-0" />
+                <span>QR Code</span>
+              </button>
+            )}
+            <button 
+              onClick={onLogout}
+              className="px-6 py-3.5 bg-white/5 hover:bg-red-600/20 hover:text-red-400 hover:border-red-600/30 border border-white/10 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2.5 transition-all active:scale-95"
+            >
+              <LogOut className="w-4 h-4 shrink-0" /> Scollegati
+            </button>
+          </div>
         </div>
       </div>
 
@@ -731,6 +746,14 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               }`}
             >
               <User className="w-4 h-4 shrink-0" /> Guadagni & Wallet
+            </button>
+            <button
+              onClick={() => setActiveTab('chef-qr')}
+              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
+                activeTab === 'chef-qr' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
+              }`}
+            >
+              <QrCode className="w-4 h-4 shrink-0" /> Condividi / QR Code
             </button>
           </>
         )}
@@ -2056,6 +2079,16 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           </div>
           );
         })()}
+
+        {/* TAB 8: CHEF CONDIVIDI / QR CODE MESA */}
+        {activeTab === 'chef-qr' && currentUser.role === 'chef' && (
+          <MesaQrSection
+            mode="chef"
+            chefProfile={matchingChef}
+            chefPendingBrandName={matchingApplication?.brandName || currentUser.brandName}
+            onPreviewStorefront={onPreviewStorefront}
+          />
+        )}
       </div>
 
       <ConfirmDeleteOrdersModal

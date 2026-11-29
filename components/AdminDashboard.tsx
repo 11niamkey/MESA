@@ -6,10 +6,11 @@ import {
   ArrowDownRight, Sparkles, Loader2, RefreshCw, Rocket, Globe, Activity,
   CheckCircle2, AlertTriangle, FileText, PieChart, ExternalLink, Share2, Globe2,
   Trash2, ShieldAlert, Check, Ban, KeyRound, Clock, Eye, X, MessageSquare, UserCheck, AlertOctagon,
-  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff
+  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode
 } from 'lucide-react';
 import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent } from '../types';
 import { ShareModal } from './ShareModal';
+import { MesaQrSection } from './MesaQrSection';
 import { COUNTRY_FLAG_PRESETS, getCountryNameByFlag } from './FilterBar';
 import { CountryFlag } from './CountryFlag';
 import { AdminDishesPanel } from './AdminDishesPanel';
@@ -40,6 +41,7 @@ interface AdminDashboardProps {
   onRejectApplication?: (appId: string, notes?: string) => void;
   onDeleteApplication?: (appId: string) => void;
   onUpdateApplication?: (appId: string, patch: Partial<ChefApplication>) => Promise<void> | void;
+  onPreviewStorefront?: (chef: Chef) => void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
@@ -61,9 +63,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onApproveApplication,
   onRejectApplication,
   onDeleteApplication,
-  onUpdateApplication
+  onUpdateApplication,
+  onPreviewStorefront
 }) => {
-  const [adminTab, setAdminTab] = useState<'orders' | 'accounting' | 'dishes' | 'reviews' | 'applications' | 'users' | 'chefs' | 'cockpit'>('orders');
+  const [adminTab, setAdminTab] = useState<'orders' | 'accounting' | 'dishes' | 'reviews' | 'applications' | 'users' | 'chefs' | 'cockpit' | 'qr-share'>('orders');
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'client' | 'chef' | 'admin'>('all');
   const [orderSearch, setOrderSearch] = useState('');
@@ -288,7 +291,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
            </div>
            
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-4">
               <div className="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-3xl text-center">
                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Ordini In Attesa</p>
                  <p className="text-2xl font-black text-orange-500 italic">{pendingOrdersCount}</p>
@@ -297,6 +300,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                  <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Candidature In Attesa</p>
                  <p className="text-2xl font-black text-orange-500 italic">{pendingAppsCount}</p>
               </div>
+              <button
+                type="button"
+                onClick={() => setAdminTab('qr-share')}
+                className="px-4 py-4 rounded-3xl bg-white/10 hover:bg-orange-600 text-white hover:text-black border border-white/15 font-black uppercase text-[10px] tracking-widest transition-all shadow-xl flex items-center gap-2 shrink-0"
+                title="Apri Condividi / QR Code MESA"
+              >
+                <QrCode className="w-5 h-5 shrink-0" />
+                <span>QR Code</span>
+              </button>
               <button 
                 onClick={generateAiReport}
                 className="bg-orange-600 p-4 rounded-3xl text-black hover:bg-white transition-all shadow-xl group flex items-center justify-center"
@@ -390,6 +402,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4 shrink-0" /> Cockpit Strategico & AI
+        </button>
+
+        <button
+          onClick={() => setAdminTab('qr-share')}
+          className={`py-4 px-5 text-xs font-black uppercase tracking-widest flex items-center gap-2 border-b-4 transition-colors shrink-0 ${
+            adminTab === 'qr-share' ? 'border-orange-600 text-orange-600' : 'border-transparent text-gray-400 hover:text-gray-600'
+          }`}
+        >
+          <QrCode className="w-4 h-4 shrink-0" /> Condividi / QR Code MESA
         </button>
       </div>
 
@@ -1683,6 +1704,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB 5: CONDIVIDI / QR CODE MESA */}
+      {adminTab === 'qr-share' && (
+        <div className="bg-white rounded-[3rem] sm:rounded-[3.5rem] p-6 sm:p-10 border border-gray-100 shadow-sm">
+          <MesaQrSection
+            mode="admin"
+            chefs={chefs}
+            onPreviewStorefront={onPreviewStorefront}
+          />
         </div>
       )}
 

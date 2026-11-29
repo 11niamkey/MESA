@@ -11,6 +11,7 @@ export type PersistedPersonalTab =
   | 'chef-menu'
   | 'chef-reviews'
   | 'chef-wallet'
+  | 'chef-qr'
   | 'client-payments';
 
 export interface PersistedNavState {
@@ -47,6 +48,7 @@ const CHEF_TABS = new Set<PersistedPersonalTab>([
   'chef-menu',
   'chef-reviews',
   'chef-wallet',
+  'chef-qr',
 ]);
 
 const CLIENT_TABS = new Set<PersistedPersonalTab>([
@@ -75,9 +77,21 @@ export const resolvePersonalTab = (
 export const resolveInitialNavState = (
   rawJson: string | null,
   savedUser: AppUser | null,
-  isAdminPath = false
+  isAdminPath = false,
+  urlChefId: string | null = null
 ): PersistedNavState => {
   const fallbackRole: AppUser['role'] | 'guest' = savedUser?.role || 'guest';
+  const cleanUrlChefId = (urlChefId || '').trim();
+  if (!isAdminPath && cleanUrlChefId) {
+    return {
+      view: ViewState.PUBLIC_STOREFRONT,
+      activeRole: fallbackRole,
+      ...(savedUser ? { personalTab: resolvePersonalTab(savedUser.role) } : {}),
+      selectedOrderId: null,
+      selectedChefId: cleanUrlChefId,
+    };
+  }
+
   const fallbackState: PersistedNavState = {
     view: ViewState.LANDING,
     activeRole: fallbackRole,

@@ -1,11 +1,13 @@
 
 import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { 
   X, Copy, Check, Share2, Mail, 
   MessageCircle, Send, Edit2, Rocket, Briefcase, 
   UserPlus, Link, AlertCircle, ShieldCheck, 
-  ExternalLink, ShoppingCart, Loader2, MessageSquare 
+  ExternalLink, ShoppingCart, Loader2, MessageSquare, Download 
 } from 'lucide-react';
+import { QR_PRINT_OPTIONS, buildQrDownloadFilename, copyTextWithFallback } from '../utils/qrUtils';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -20,18 +22,37 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
   const [selectedTemplate, setSelectedTemplate] = useState<'tester' | 'partner' | 'storefront'>(initialTemplate);
   const [isEditingLink, setIsEditingLink] = useState(false);
   const [qrLoaded, setQrLoaded] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && isOpen) {
       // Cattura il dominio reale o l'URL di anteprima corrente
-      const baseUrl = window.location.origin + window.location.pathname;
+      const baseUrl = window.location.origin;
       const url = contextChefId 
-        ? `${baseUrl}?chef=${contextChefId}&hide_admin=true` 
-        : `${baseUrl}?hide_admin=true`;
+        ? `${baseUrl}/?chef=${encodeURIComponent(contextChefId)}` 
+        : baseUrl;
       setCustomUrl(url);
       setQrLoaded(false);
     }
   }, [isOpen, contextChefId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOpen || !customUrl) return;
+    QRCode.toDataURL(customUrl, QR_PRINT_OPTIONS)
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setQrDataUrl(dataUrl);
+          setQrLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setQrLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, customUrl]);
 
   const templates = {
     storefront: {
@@ -59,12 +80,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
   const isLocalhost = customUrl.includes('localhost') || customUrl.includes('127.0.0.1');
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(fullMessage);
+    const ok = await copyTextWithFallback(customUrl);
+    if (ok) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Copia fallita", err);
+      setTimeout(() => setCopied(false), 2500);
     }
   };
 
@@ -98,7 +117,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
     anchor.click();
   };
 
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(customUrl)}&bgcolor=ffffff&color=000000&margin=1`;
+  const handleDownloadQr = () => {
+    if (!qrDataUrl) return;
+    const link = document.createElement('a');
+    link.href = qrDataUrl;
+    link.download = buildQrDownloadFilename(contextChefId ? 'chef' : 'mesa');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -114,19 +141,18 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-orange-500 mb-6">MESA Access</p>
           <div className="relative bg-white p-4 rounded-[2.5rem] shadow-[0_0_50px_rgba(249,115,22,0.4)] group aspect-square flex items-center justify-center w-full max-w-[180px]">
              {!qrLoaded && <div className="absolute inset-0 flex items-center justify-center bg-white rounded-[2.5rem]"><Loader2 className="w-6 h-6 text-orange-500 animate-spin" /></div>}
-             <img 
-               src={qrCodeUrl} 
-               alt="QR Code" 
-               className={`w-full h-full transition-opacity duration-500 ${qrLoaded ? 'opacity-100' : 'opacity-0'}`} 
-               onLoad={() => setQrLoaded(true)}
-             />
-             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-               <div className="w-8 h-8 bg-white p-1 rounded-xl shadow-md border border-orange-100 flex items-center justify-center">
-                 <img src="/icons/icon-192.png" alt="MESA" className="w-full h-full object-cover rounded-lg" />
-               </div>
-             </div>
+             {qrDataUrl && (
+               <img 
+                 src={qrDataUrl} 
+                 alt="QR Code" 
+                 className={`w-full h-full object-contain transition-opacity duration-300 ${qrLoaded ? 'opacity-100' : 'opacity-0'}`} 
+               />
+             )}
           </div>
-          <div className="mt-8 space-y-3">
+          <p className="mt-4 text-[10px] font-bold text-gray-300 leading-snug max-w-[180px]">
+            Inquadra per scoprire e ordinare piatti fatti in casa su MESA
+          </p>
+          <div className="mt-4 space-y-2">
              <div className={`flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest ${isLocalhost ? 'text-red-500' : 'text-green-500'}`}>
                 {isLocalhost ? <AlertCircle className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
                 {isLocalhost ? 'Ambiente Locale' : 'Link Pubblico'}
@@ -205,19 +231,27 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
                 <span>Condividi Ora</span>
               </button>
 
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <button 
                   onClick={handleCopy}
-                  className={`flex-1 flex items-center justify-center gap-3 py-5 rounded-[2rem] font-black uppercase tracking-widest text-[10px] border-2 transition-all ${copied ? 'bg-green-500 text-white border-green-500 shadow-lg' : 'bg-white border-gray-200 text-gray-900 hover:border-orange-200'}`}
+                  className={`flex-1 min-w-[130px] flex items-center justify-center gap-2 py-4 rounded-[2rem] font-black uppercase tracking-widest text-[10px] border-2 transition-all ${copied ? 'bg-green-500 text-white border-green-500 shadow-lg' : 'bg-white border-gray-200 text-gray-900 hover:border-orange-200'}`}
                 >
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {copied ? 'Copiato' : 'Copia Testo'}
+                  {copied ? <Check className="w-4 h-4 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
+                  {copied ? 'Link copiato!' : 'Copia Link'}
+                </button>
+                <button 
+                  onClick={handleDownloadQr}
+                  disabled={!qrDataUrl}
+                  className="flex-1 min-w-[140px] flex items-center justify-center gap-2 py-4 rounded-[2rem] font-black uppercase tracking-widest text-[10px] border-2 border-gray-200 bg-gray-900 text-white hover:bg-orange-600 hover:border-orange-600 transition-all disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Scarica QR (PNG)</span>
                 </button>
                 <button 
                   onClick={() => handleSocialShare('whatsapp')}
-                  className="px-8 py-5 bg-green-50 text-green-600 rounded-[2rem] flex items-center justify-center hover:bg-green-600 hover:text-white transition-all border border-green-100 shadow-sm"
+                  className="px-6 py-4 bg-green-50 text-green-600 rounded-[2rem] flex items-center justify-center hover:bg-green-600 hover:text-white transition-all border border-green-100 shadow-sm"
                 >
-                  <MessageCircle className="w-5 h-5" />
+                  <MessageCircle className="w-5 h-5 shrink-0" />
                 </button>
               </div>
           </div>

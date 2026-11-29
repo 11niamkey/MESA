@@ -1,0 +1,38 @@
+{
+  "name": "mesa-food-delivery",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MESA - Food Delivery Casalingo su Prenotazione",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build",
+    "start": "node server.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@types/express": "^5.0.6",
+    "@types/qrcode": "^1.5.6",
+    "country-flag-icons": "^1.6.20",
+    "express": "^5.3.0",
+    "firebase": "^11.0.0",
+    "lucide-react": "^0.460.0",
+    "motion": "^11.11.0",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

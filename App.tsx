@@ -67,6 +67,7 @@ import {
   resolvePersonalTab,
   saveNavStateToStorage,
 } from './utils/navPersistence';
+import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
 import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication } from './types';
 import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle } from 'lucide-react';
@@ -472,7 +473,8 @@ function App() {
       resolveInitialNavState(
         typeof window !== 'undefined' ? localStorage.getItem(MESA_NAV_STATE_KEY) : null,
         initialStoredUser,
-        typeof window !== 'undefined' ? isAdminAccessPath() : false
+        typeof window !== 'undefined' ? isAdminAccessPath() : false,
+        typeof window !== 'undefined' ? resolveQueryChefId(window.location.search) : null
       ),
     [initialStoredUser]
   );
@@ -1789,13 +1791,16 @@ function App() {
     }
   }, [orders, pendingRestoreOrderId]);
 
-  // Restore selectedChef once Firestore chefs finish loading
+  // Restore selectedChef once Firestore chefs finish loading (or via /?chef=<id> QR link)
   useEffect(() => {
     if (!pendingRestoreChefId) return;
     const matchedChef = chefs.find(c => c.id === pendingRestoreChefId);
     if (matchedChef) {
       setSelectedChef(matchedChef);
       setPendingRestoreChefId(null);
+      if (typeof window !== 'undefined' && resolveQueryChefId(window.location.search) === matchedChef.id) {
+        setCurrentView(ViewState.PUBLIC_STOREFRONT);
+      }
     }
   }, [chefs, pendingRestoreChefId]);
 
@@ -1913,12 +1918,14 @@ function App() {
       return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const chefId = params.get('chef');
+    const chefId = resolveQueryChefId(window.location.search);
     if (chefId) {
       const chef = chefs.find(c => c.id === chefId);
       if (chef) {
         setSelectedChef(chef);
+        setCurrentView(ViewState.PUBLIC_STOREFRONT);
+      } else {
+        setPendingRestoreChefId(chefId);
         setCurrentView(ViewState.PUBLIC_STOREFRONT);
       }
     }
@@ -2034,8 +2041,8 @@ function App() {
     if (view !== ViewState.CHEF_PROFILE && view !== ViewState.PUBLIC_STOREFRONT) setSelectedChef(null);
     if (view !== ViewState.ORDERS) setSelectedOrder(null);
     
-    // Pulisci l'URL se si torna alla navigazione standard per evitare loop al refresh
-    if (view === ViewState.HOME && window.location.search.includes('chef=')) {
+    // Pulisci il parametro ?chef= quando si esce dalla vetrina per evitare loop al refresh
+    if (view !== ViewState.PUBLIC_STOREFRONT && view !== ViewState.CHEF_PROFILE && window.location.search.includes('chef=')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
     
@@ -3066,6 +3073,34 @@ function App() {
     );
   }
 
+  if (currentView === ViewState.PUBLIC_STOREFRONT && !selectedChef && pendingRestoreChefId) {
+    return (
+      <div className="min-h-screen bg-white font-sans text-gray-900 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-gray-50 border border-gray-200 rounded-[2rem] p-8 text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto animate-pulse font-black text-lg">
+            M
+          </div>
+          <h2 className="text-xl font-black italic tracking-tight text-gray-900">
+            Apertura vetrina chef...
+          </h2>
+          <p className="text-xs text-gray-600 leading-relaxed">
+            Stiamo caricando il profilo e il menu dello chef selezionato tramite QR Code.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingRestoreChefId(null);
+              navigateTo(ViewState.HOME);
+            }}
+            className="px-5 py-2.5 rounded-2xl bg-black text-white text-xs font-black uppercase tracking-wider hover:bg-orange-600 transition-colors"
+          >
+            Esplora tutti i cuochi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (currentView === ViewState.PUBLIC_STOREFRONT && selectedChef) {
     return (
       <div className="min-h-screen bg-white font-sans text-gray-900">
@@ -3731,6 +3766,11 @@ function App() {
             onDeleteOwnProfile={currentUser.role !== 'admin' ? handleDeleteOwnProfile : undefined}
             initialTab={personalTab}
             onTabChange={setPersonalTab}
+            onPreviewStorefront={(chef) => {
+              setSelectedChef(chef);
+              setCurrentView(ViewState.PUBLIC_STOREFRONT);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -3755,6 +3795,11 @@ function App() {
             onRejectApplication={handleRejectApplication}
             onDeleteApplication={handleDeleteApplication}
             onUpdateApplication={handleUpdateApplication}
+            onPreviewStorefront={(chef) => {
+              setSelectedChef(chef);
+              setCurrentView(ViewState.PUBLIC_STOREFRONT);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
