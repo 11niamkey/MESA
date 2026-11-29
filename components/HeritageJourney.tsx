@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Chef, Dish, HeritageStoryResponse } from '../types';
 import { X, Sparkles, Music, Wind, Coffee, Heart, Loader2, Quote, Compass } from 'lucide-react';
 import { CountryFlag } from './CountryFlag';
+import { getDishHeritageStory } from '../utils/heritageStories';
 
 interface HeritageJourneyProps {
   chef: Chef;
@@ -17,6 +18,18 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const buildLocalFallback = (): HeritageStoryResponse => {
+      const localStory = getDishHeritageStory(dish, chef);
+      return {
+        story: localStory.history,
+        sensoryDetails: localStory.secret,
+        pairing: localStory.vintage,
+        ritual: `Gusta "${dish.name}" lentamente, condividendo il calore della cucina casalinga di ${chef.name}.`,
+      };
+    };
+
     const generateStory = async () => {
       try {
         const response = await fetch('/api/gemini/heritage-story', {
@@ -31,17 +44,24 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
           }),
         });
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          if (!cancelled) setData(buildLocalFallback());
+          if (!cancelled) setLoading(false);
+          return;
         }
         const result = (await response.json()) as HeritageStoryResponse;
-        setData(result);
-      } catch (e) {
-        console.error(e);
+        if (!cancelled) {
+          setData(result?.story ? result : buildLocalFallback());
+        }
+      } catch {
+        if (!cancelled) setData(buildLocalFallback());
       }
-      setLoading(false);
+      if (!cancelled) setLoading(false);
     };
 
     generateStory();
+    return () => {
+      cancelled = true;
+    };
   }, [chef, dish]);
 
   return (
@@ -60,7 +80,9 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="Chiudi"
             className="absolute top-6 left-6 p-4 bg-white/10 hover:bg-orange-600 backdrop-blur-md rounded-2xl text-white transition-all z-20 md:hidden"
           >
             <X className="w-6 h-6" />
@@ -78,7 +100,9 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
         {/* Contenuto Narrativo */}
         <div className="flex-1 p-8 md:p-16 overflow-y-auto custom-scrollbar bg-black/40 backdrop-blur-3xl text-white">
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="Chiudi"
             className="absolute top-10 right-10 p-4 bg-white/5 hover:bg-orange-600 rounded-2xl text-white transition-all hidden md:block"
           >
             <X className="w-6 h-6" />

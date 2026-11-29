@@ -2099,8 +2099,10 @@ function App() {
   } | null>(null);
   const [pendingPostAuthView, setPendingPostAuthView] = useState<ViewState | null>(null);
   const [pendingCheckoutTotal, setPendingCheckoutTotal] = useState<number | null>(null);
-  const [authInitialRole, setAuthInitialRole] = useState<'client' | 'chef' | 'admin'>('client');
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authInitialRole, setAuthInitialRole] = useState<'client' | 'chef' | 'admin'>(() =>
+    isAdminAccessPath() ? 'admin' : 'client'
+  );
+  const [isAuthOpen, setIsAuthOpen] = useState<boolean>(() => isAdminAccessPath());
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isPwaModalOpen, setIsPwaModalOpen] = useState(false);
   const [deferredPwaPrompt, setDeferredPwaPrompt] = useState<BeforeInstallPromptEvent | null>(null);

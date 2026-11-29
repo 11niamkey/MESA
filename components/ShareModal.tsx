@@ -128,7 +128,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Condividi MESA">
       <div className="fixed inset-0 bg-black/95 backdrop-blur-xl animate-fade-in" onClick={onClose} />
       
       <div className="relative bg-white w-full max-w-2xl rounded-[4rem] shadow-2xl overflow-hidden animate-fade-in-up border border-gray-100 flex flex-col md:flex-row max-h-[90vh]">
@@ -170,7 +170,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
                <h2 className="text-3xl font-black text-gray-900 tracking-tighter italic leading-none">Condividi</h2>
                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2">MESA Share v2.7</p>
             </div>
-            <button onClick={onClose} className="p-3 text-gray-300 hover:text-black transition-colors rounded-full hover:bg-gray-50">
+            <button type="button" onClick={onClose} aria-label="Chiudi" className="p-3 text-gray-300 hover:text-black transition-colors rounded-full hover:bg-gray-50">
               <X className="w-6 h-6" />
             </button>
           </div>
