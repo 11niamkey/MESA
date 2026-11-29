@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Chef, Dish, OrderReview } from '../types';
 import { ChefCard } from './ChefCard';
 import { ArrowRight, Globe } from 'lucide-react';
@@ -17,7 +17,11 @@ interface ChefGroupSectionProps {
 export const ChefGroupSection: React.FC<ChefGroupSectionProps> = ({ 
   title, chefs, reviews = [], onAddDish, onViewProfile, favorites, onToggleFavorite 
 }) => {
+  const [showAll, setShowAll] = useState(false);
+
   if (chefs.length === 0) return null;
+
+  const displayedChefs = showAll ? chefs : chefs.slice(0, 4);
 
   return (
     <div className="mb-10">
@@ -28,13 +32,19 @@ export const ChefGroupSection: React.FC<ChefGroupSectionProps> = ({
           </div>
           <h2 className="text-lg sm:text-2xl font-black text-orange-600 tracking-tight whitespace-nowrap truncate">{title}</h2>
         </div>
-        <button className="text-xs font-black text-orange-600 uppercase tracking-widest flex items-center gap-1.5 hover:translate-x-1 transition-transform shrink-0 whitespace-nowrap">
-          Vedi tutti <ArrowRight className="w-4 h-4 shrink-0" />
-        </button>
+        {chefs.length > 4 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(prev => !prev)}
+            className="text-xs font-black text-orange-600 uppercase tracking-widest flex items-center gap-1.5 hover:translate-x-1 transition-transform shrink-0 whitespace-nowrap"
+          >
+            {showAll ? 'Mostra meno' : `Vedi tutti (${chefs.length})`} <ArrowRight className={`w-4 h-4 shrink-0 transition-transform ${showAll ? '-rotate-90' : ''}`} />
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        {chefs.slice(0, 4).map(chef => (
+        {displayedChefs.map(chef => (
           <ChefCard 
             key={chef.id} 
             chef={chef} 

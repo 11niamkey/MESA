@@ -109,27 +109,8 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
     'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=80'
   ]);
 
-  // Documents
-  const [documents, setDocuments] = useState<ChefDocument[]>([
-    {
-      id: 'doc-id-default',
-      type: 'id_card',
-      title: 'Carta d\'Identità / Passaporto',
-      fileName: 'documento_identita_fronte_retro.pdf',
-      fileSize: '1.2 MB',
-      uploadedAt: new Date().toLocaleDateString('it-IT'),
-      isVerified: true
-    },
-    {
-      id: 'doc-haccp-default',
-      type: 'haccp_certificate',
-      title: 'Attestato Igienico HACCP',
-      fileName: 'attestato_haccp_corrente.pdf',
-      fileSize: '850 KB',
-      uploadedAt: new Date().toLocaleDateString('it-IT'),
-      isVerified: true
-    }
-  ]);
+  // Documents (empty by default so applicants must upload real files)
+  const [documents, setDocuments] = useState<ChefDocument[]>([]);
 
   // Proposed Dish
   const [proposedDishName, setProposedDishName] = useState('Specialità Tradizionale della Casa');
@@ -390,7 +371,7 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                    Stato: In Fase di Valutazione
                  </div>
                  <p className="text-xs text-orange-950 font-medium leading-relaxed">
-                   Puoi accedere al Cockpit Admin MESA tramite il tasto <span className="font-bold">"Admin"</span> nella barra di navigazione per simulare la verifica, convalidare i documenti e attivare immediatamente il tuo profilo!
+                   Riceverai aggiornamento sullo stato della verifica direttamente nella tua Area Cuoco non appena l&apos;Amministratore avrà esaminato i documenti e attivato il profilo nel catalogo MESA.
                  </p>
                </div>
 

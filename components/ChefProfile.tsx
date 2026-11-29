@@ -15,6 +15,7 @@ import { AllergensRow } from './Allergens';
 import { isChefBookable } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
+import { buildMesaShareUrl, shareUrlWithFallback } from '../utils/qrUtils';
 
 interface ChefProfileProps {
   chef: Chef;
@@ -32,12 +33,30 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
   const [activeTab, setActiveTab] = useState<'menu' | 'heritage' | 'reviews'>('menu');
   const [expandedDishId, setExpandedDishId] = useState<string | null>(null);
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
   const canBook = isChefBookable(chef);
   const ratingSummary = getChefRatingSummary(chef, reviews);
   const displayReviews = formatChefDisplayReviews(chef, reviews);
 
-  const handleShare = () => {
-    alert(`Link copiato negli appunti: https://mesa.app/chef/${chef.id}\nCondividi questo chef con i tuoi amici!`);
+  const handleShare = async () => {
+    const shareUrl = buildMesaShareUrl(
+      typeof window !== 'undefined' ? window.location.origin : '',
+      chef.id
+    ) || `https://mesa.app/?chef=${encodeURIComponent(chef.id)}`;
+
+    const result = await shareUrlWithFallback({
+      title: `MESA • ${chef.name}`,
+      text: `Scopri la cucina di ${chef.name} su MESA`,
+      url: shareUrl,
+    });
+
+    if (result === 'copied' || result === 'shared') {
+      setShareStatus(result);
+      window.setTimeout(() => setShareStatus('idle'), 2600);
+    } else if (result === 'failed') {
+      setShareStatus('failed');
+      window.setTimeout(() => setShareStatus('idle'), 2600);
+    }
   };
 
   const toggleDishDetails = (id: string) => {
@@ -56,11 +75,20 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
         </button>
         
         <button 
+          type="button"
           onClick={handleShare}
           className="flex items-center space-x-2 px-4 py-2 bg-gray-100 rounded-full text-gray-700 hover:bg-orange-100 hover:text-orange-700 transition-colors text-xs font-black uppercase tracking-widest"
         >
           <Share2 className="w-4 h-4" />
-          <span>Condividi</span>
+          <span>
+            {shareStatus === 'copied'
+              ? 'Link copiato'
+              : shareStatus === 'shared'
+              ? 'Condiviso'
+              : shareStatus === 'failed'
+              ? 'Riprova'
+              : 'Condividi'}
+          </span>
         </button>
       </div>
 
@@ -345,7 +373,14 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                "Ogni piatto ordinato è un voto per la conservazione delle culture locali. Insieme, proteggiamo il patrimonio invisibile dei cuochi locali."
             </p>
             <div className="flex flex-wrap gap-6">
-               <button className="px-8 py-4 bg-orange-600 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all shadow-xl">
+               <button
+                 type="button"
+                 onClick={() => {
+                   setActiveTab('menu');
+                   window.scrollTo({ top: 0, behavior: 'smooth' });
+                 }}
+                 className="px-8 py-4 bg-orange-600 text-black font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white transition-all shadow-xl"
+               >
                   Sostieni questo Chef
                </button>
                <button onClick={onNavigateToCulture} className="px-8 py-4 border-2 border-white/20 text-white font-black uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white hover:text-black transition-all">

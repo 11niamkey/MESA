@@ -9,11 +9,13 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
+  const [subscribedEmail, setSubscribedEmail] = useState<string | null>(null);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
-      alert(`Grazie! L'indirizzo ${email} è stato iscritto alla newsletter MESA.`);
+    const trimmed = email.trim();
+    if (trimmed) {
+      setSubscribedEmail(trimmed);
       setEmail('');
     }
   };
@@ -86,12 +88,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <Send className="w-4 h-4" />
               </button>
             </form>
+            {subscribedEmail && (
+              <p className="mt-2 text-xs text-emerald-400 font-semibold">
+                Grazie! {subscribedEmail} è stato registrato per gli aggiornamenti MESA.
+              </p>
+            )}
           </div>
         </div>
 
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-500 text-xs mb-4 md:mb-0 flex items-center">
-            © 2024 MESA Inc. Fatto con <Heart className="w-3 h-3 mx-1 text-red-500 fill-current" /> per il buon cibo.
+            © 2026 MESA. Fatto con <Heart className="w-3 h-3 mx-1 text-red-500 fill-current" /> per il buon cibo.
           </p>
           <div className="flex items-center text-xs text-gray-600 bg-gray-900 px-3 py-1.5 rounded-full border border-gray-800">
             <span>Versione Beta 1.0.5 • <span className="text-orange-500 font-bold">In Produzione</span></span>

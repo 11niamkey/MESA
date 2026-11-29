@@ -169,7 +169,7 @@ export const InfoPage: React.FC<InfoPageProps> = ({
                    {[
                      { q: "Come funziona il ritiro?", a: "Dopo la conferma, riceverai l'indirizzo dello chef. Ti basterà presentarti all'orario concordato." },
                      { q: "Cosa succede se c'è un ritardo?", a: "Puoi contattare lo chef direttamente tramite la chat nell'app o chiamare il nostro supporto." },
-                     { q: "Posso cancellare un ordine?", a: "Sì, fino a 12 ore prima dell'orario previsto per la preparazione." }
+                     { q: "Posso cancellare un ordine?", a: "Sì, puoi annullare direttamente dall'app finché l'ordine è in attesa di conferma da parte dello chef." }
                    ].map((faq, i) => (
                      <div key={i} className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
                        <p className="font-bold text-orange-600 mb-1">{faq.q}</p>
@@ -180,7 +180,12 @@ export const InfoPage: React.FC<InfoPageProps> = ({
                </div>
                <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100 text-center">
                   <p className="text-blue-800 font-bold mb-2">Hai ancora dubbi?</p>
-                  <button className="px-6 py-2 bg-blue-600 text-white font-bold rounded-xl text-sm">Contattaci</button>
+                  <a
+                    href="mailto:supporto@mesa.app?subject=Supporto%20MESA"
+                    className="inline-block px-6 py-2 bg-blue-600 text-white font-bold rounded-xl text-sm hover:bg-blue-700 transition-colors"
+                  >
+                    Contattaci
+                  </a>
                </div>
             </div>
           )

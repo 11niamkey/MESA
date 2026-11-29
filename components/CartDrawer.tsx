@@ -28,7 +28,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [checkoutError, setCheckoutError] = useState<BetaOrderValidationResult | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
 
-  const deliveryTotal = cart.reduce((acc, item) => item.deliveryMode === 'delivery' ? acc + deliveryFeeBase : acc, 0);
+  const hasDeliveryItem = cart.some(item => item.deliveryMode === 'delivery');
+  const deliveryTotal = hasDeliveryItem ? deliveryFeeBase : 0;
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const total = subtotal + deliveryTotal;
 

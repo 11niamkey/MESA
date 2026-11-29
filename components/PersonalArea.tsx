@@ -134,7 +134,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   const [profileName, setProfileName] = useState(currentUser.name);
   const [profileLastName, setProfileLastName] = useState(currentUser.lastName);
   const [profileEmail, setProfileEmail] = useState(currentUser.email);
-  const [profilePassword, setProfilePassword] = useState(currentUser.password || 'demo123');
+  const [profilePassword, setProfilePassword] = useState(currentUser.password || '');
   const [profileAvatar, setProfileAvatar] = useState(currentUser.avatarUrl || '');
 
   // Chef-specific settings state (loaded if user is a chef)
@@ -165,7 +165,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   const [chefNotificationEmail, setChefNotificationEmail] = useState(
     matchingChef?.notificationEmail || currentUser.notificationEmail || matchingChef?.email || currentUser.email
   );
-  const [chefPassword, setChefPassword] = useState(matchingChef?.password || currentUser.password || 'demo123');
+  const [chefPassword, setChefPassword] = useState(matchingChef?.password || currentUser.password || '');
   const [chefSpecialties, setChefSpecialties] = useState(matchingChef?.specialties.join(', ') || matchingApplication?.specialties?.join(', ') || 'Cucina Tradizionale');
   const [chefBio, setChefBio] = useState(matchingChef?.bio || matchingApplication?.bio || 'Passione per la cucina casalinga preparata con ingredienti freschi.');
   
@@ -194,7 +194,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
     setProfileName(currentUser.name);
     setProfileLastName(currentUser.lastName);
     setProfileEmail(currentUser.email);
-    setProfilePassword(currentUser.password || 'demo123');
+    setProfilePassword(currentUser.password || '');
     setProfileAvatar(currentUser.avatarUrl || matchingChef?.avatar || matchingApplication?.avatarUrl || '');
   }, [currentUser.id, currentUser.name, currentUser.lastName, currentUser.email, currentUser.password, currentUser.avatarUrl, matchingChef?.avatar, matchingApplication?.avatarUrl]);
 
@@ -205,7 +205,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       setChefNationality(matchingChef.nationality || '🇮🇹');
       setChefCountryName(matchingChef.countryName || 'Italia');
       setChefEmail(matchingChef.email || currentUser.email);
-      setChefPassword(matchingChef.password || currentUser.password || 'demo123');
+      setChefPassword(matchingChef.password || currentUser.password || '');
       setChefSpecialties(matchingChef.specialties.join(', '));
       setChefBio(matchingChef.bio);
       if (matchingChef.phone) setChefPhone(matchingChef.phone);
@@ -385,8 +385,8 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profileName.trim() || !profileLastName.trim() || !profileEmail.trim() || !profilePassword.trim()) {
-      setFeedbackMsg({ type: 'error', text: 'Tutti i campi sono obbligatori.' });
+    if (!profileName.trim() || !profileLastName.trim() || !profileEmail.trim()) {
+      setFeedbackMsg({ type: 'error', text: 'Nome, cognome ed email sono obbligatori.' });
       return;
     }
 
@@ -404,7 +404,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       name: sanitizeText(profileName, TEXT_LIMITS.USER_NAME),
       lastName: sanitizeText(profileLastName, TEXT_LIMITS.USER_NAME),
       email: profileEmail.trim().toLowerCase(),
-      password: profilePassword.trim(),
+      ...(profilePassword.trim() ? { password: profilePassword.trim() } : {}),
       avatarUrl: profileAvatar.trim() || undefined
     };
 
@@ -418,7 +418,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
     const cleanChefPhone = sanitizeText(chefPhone, TEXT_LIMITS.PHONE);
     const cleanChefLocation = sanitizeText(chefLocation, TEXT_LIMITS.ADDRESS_STREET);
     const cleanChefBio = sanitizeText(chefBio, TEXT_LIMITS.CHEF_BIO);
-    if (!cleanChefName || !cleanChefPhone || !cleanChefLocation || !chefEmail.trim() || !chefPassword.trim()) {
+    if (!cleanChefName || !cleanChefPhone || !cleanChefLocation || !chefEmail.trim()) {
       setFeedbackMsg({ type: 'error', text: 'I campi principali sono obbligatori.' });
       return;
     }
@@ -451,7 +451,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       brandName: cleanChefName,
       email: chefEmail.trim().toLowerCase(),
       notificationEmail: resolvedNotificationEmail,
-      password: chefPassword.trim(),
+      ...(chefPassword.trim() ? { password: chefPassword.trim() } : {}),
       ...(resolvedAvatar ? { avatarUrl: resolvedAvatar } : { avatarUrl: undefined })
     };
     onUpdateUser(updatedUser);
@@ -821,14 +821,13 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Password di Accesso (Unica)</label>
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Password di Accesso (opzionale)</label>
                 <input 
-                  type="text" 
+                  type="password" 
                   value={profilePassword}
                   onChange={(e) => setProfilePassword(e.target.value)}
                   className="w-full p-4 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-orange-500 outline-none transition-all bg-gray-50 text-sm font-bold"
-                  placeholder="Password..."
-                  required
+                  placeholder="Gestita tramite Firebase Auth"
                 />
               </div>
             </div>
@@ -1203,28 +1202,21 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         {/* TAB CLIENT PAYMENTS */}
         {activeTab === 'client-payments' && currentUser.role === 'client' && (
           <div className="space-y-6 animate-fade-in relative text-left">
-            <h3 className="text-xl sm:text-2xl font-black italic tracking-tight mb-2 text-orange-600">Metodi di Pagamento</h3>
-            <p className="text-black text-sm mb-6 leading-relaxed">Gestisci le tue carte e metodi di pagamento per ordini veloci.</p>
+            <h3 className="text-xl sm:text-2xl font-black italic tracking-tight mb-2 text-orange-600">Modalità di Pagamento</h3>
+            <p className="text-black text-sm mb-6 leading-relaxed">
+              Durante la Public Beta di MESA il pagamento avviene esclusivamente in modo diretto al momento del ritiro o della consegna.
+            </p>
             
-            <div className="bg-gray-50 rounded-3xl p-6 border border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                 <div className="w-16 h-12 bg-white rounded-xl border border-gray-200 shadow-sm flex items-center justify-center font-bold text-gray-800 text-sm">
-                    VISA
-                 </div>
-                 <div>
-                    <h4 className="font-bold text-gray-900">•••• •••• •••• 4242</h4>
-                    <p className="text-xs text-gray-500">Scadenza: 12/28</p>
-                 </div>
+            <div className="bg-orange-50/80 rounded-3xl p-6 border border-orange-200 flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
               </div>
-              <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-red-500 hover:text-red-500 transition-colors">
-                 Rimuovi
-              </button>
-            </div>
-
-            <div className="border-t border-gray-100 pt-8 mt-4">
-              <button className="px-6 py-4 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg transition-all flex items-center gap-2">
-                <Plus className="w-4 h-4" /> Aggiungi Nuova Carta
-              </button>
+              <div className="space-y-1">
+                <h4 className="font-black text-gray-900 text-base">Pagamento diretto alla consegna o al ritiro</h4>
+                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                  Nessuna carta di credito richiesta online: saldi l&apos;importo direttamente allo chef al ritiro in sede oppure alla consegna a domicilio.
+                </p>
+              </div>
             </div>
           </div>
         )}
@@ -1412,14 +1404,13 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Password di Accesso (Unica)</label>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Password di Accesso (opzionale)</label>
                   <input 
-                    type="text" 
+                    type="password" 
                     value={chefPassword}
                     onChange={(e) => setChefPassword(e.target.value)}
                     className="w-full p-4 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-orange-500 outline-none transition-all bg-gray-50 text-sm font-bold"
-                    placeholder="Password..."
-                    required
+                    placeholder="Gestita tramite Firebase Auth"
                   />
                 </div>
               </div>
@@ -2039,14 +2030,19 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         {activeTab === 'chef-wallet' && currentUser.role === 'chef' && (() => {
           const completedChefOrders = chefOrders.filter(o => o.status === 'COMPLETED');
           const grossRevenue = completedChefOrders.reduce((acc, o) => acc + o.total, 0);
-          const netRevenue = grossRevenue * 0.88;
+          const commissionPct =
+            typeof currentUser.commissionRate === 'number' && Number.isFinite(currentUser.commissionRate)
+              ? Math.min(100, Math.max(0, currentUser.commissionRate))
+              : 10;
+          const netPct = 100 - commissionPct;
+          const netRevenue = grossRevenue * (netPct / 100);
           const isChefApproved = Boolean(matchingChef && matchingChef.verificationStatus === 'approved');
           return (
           <div className="space-y-6 animate-fade-in relative text-left">
             <h3 className="text-2xl font-black italic tracking-tight mb-2 text-emerald-700">Guadagni e Statistiche</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                <div className="p-6 bg-gradient-to-br from-emerald-950 to-slate-900 text-white rounded-[2rem] border border-emerald-800">
-                  <p className="text-[10px] text-emerald-300 font-black uppercase tracking-widest mb-1">Netto Stimato (88%)</p>
+                  <p className="text-[10px] text-emerald-300 font-black uppercase tracking-widest mb-1">Netto Stimato ({netPct}%)</p>
                   <p className="text-3xl font-black">€ {netRevenue.toFixed(2)}</p>
                </div>
                <div className="p-6 bg-emerald-50 rounded-[2rem] border border-emerald-100 text-emerald-900">
@@ -2073,7 +2069,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   : 'Profilo in attesa di attivazione Admin'}
               </p>
               <p className="text-xs text-gray-600 mt-1">
-                I clienti pagano direttamente in contanti al ritiro o alla consegna. Il 12% di commissione MESA viene calcolato automaticamente sugli ordini completati.
+                I clienti pagano direttamente in contanti al ritiro o alla consegna. Il {commissionPct}% di commissione MESA viene calcolato automaticamente sugli ordini completati.
               </p>
             </div>
           </div>

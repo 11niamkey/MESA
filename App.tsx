@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { db, auth, isFirebaseConfigured, OperationType, handleFirestoreError } from './firebase';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, getDoc, arrayUnion, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, getDoc, arrayUnion, writeBatch, query, where } from 'firebase/firestore';
 import { deleteUser, onAuthStateChanged, signOut } from 'firebase/auth';
 import { Header } from './components/Header';
 import { AddressGateModal } from './components/AddressGateModal';
@@ -255,7 +255,6 @@ const normalizeChef = (chef: Chef): Chef => {
     avatar: resolvedAvatar,
     dishes: normalizedDishes,
     email: chef.email || `chef.${cleanName}@mesa.com`,
-    password: chef.password || 'demo123',
     countryName: resolvedCountry,
     location: resolvedLocation,
     ...(mockMatch && hadOldCityText ? { bio: mockMatch.bio, fullBio: mockMatch.fullBio } : {})
@@ -278,10 +277,53 @@ const stripUndefinedDeep = (value: any): any => {
   return clean;
 };
 
+const parseFirestoreTimestamp = (raw: any): Date => {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw;
+  if (raw && typeof raw.toDate === 'function') {
+    const d = raw.toDate();
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
+const parseOrderDocument = (id: string, data: Record<string, any>): Order => {
+  const parsedTimeline = Array.isArray(data.timeline)
+    ? data.timeline.map((entry: any) => ({
+        ...entry,
+        status: normalizeOrderStatus(entry.status),
+        timestamp: parseFirestoreTimestamp(entry.timestamp),
+      }))
+    : undefined;
+  const parsedMessages = Array.isArray(data.messages)
+    ? data.messages.map((msg: any) => ({
+        ...msg,
+        timestamp: parseFirestoreTimestamp(msg.timestamp),
+      }))
+    : undefined;
+  return {
+    ...data,
+    id: data.id || id,
+    items: Array.isArray(data.items) ? data.items : [],
+    total: Number(data.total) || 0,
+    status: normalizeOrderStatus(data.status),
+    timestamp: parseFirestoreTimestamp(data.timestamp),
+    ...(parsedTimeline ? { timeline: parsedTimeline } : {}),
+    ...(parsedMessages ? { messages: parsedMessages } : {}),
+  } as Order;
+};
+
 const firestoreWrite = async (collectionName: string, id: string, data: any, merge = false, rethrow = false) => {
   if (!isFirebaseConfigured) return;
   try {
-    const payload = stripUndefinedDeep(data);
+    const raw = stripUndefinedDeep(data);
+    const payload =
+      (collectionName === 'users' || collectionName === 'chefs') && raw && typeof raw === 'object'
+        ? (() => {
+            const { password: _removedPassword, ...rest } = raw;
+            return rest;
+          })()
+        : raw;
     if (merge) {
       await setDoc(doc(db, collectionName, id), payload, { merge: true });
     } else {
@@ -555,6 +597,8 @@ function App() {
   const registeredUsersRef = useRef<AppUser[]>(registeredUsers);
   const chefSoundEnabledRef = useRef<boolean>(chefSoundEnabled);
   const announcedChefSessionRef = useRef<string | null>(null);
+  const hasSeededAdminRef = useRef(false);
+  const [firebaseAuthUser, setFirebaseAuthUser] = useState<{ uid: string; email: string | null } | null>(null);
 
   useEffect(() => {
     currentUserRef.current = currentUser;
@@ -564,17 +608,41 @@ function App() {
     registeredUsersRef.current = registeredUsers;
   }, [registeredUsers]);
 
-  // Restore MESA user profile if Firebase Auth already has an active session
+  // Restore MESA user profile & track active Firebase Auth identity
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return;
     const unsubAuth = onAuthStateChanged(auth, (fbUser) => {
-      if (!fbUser?.email || currentUserRef.current) return;
-      const normalized = fbUser.email.trim().toLowerCase();
+      if (!fbUser) {
+        setFirebaseAuthUser(null);
+        return;
+      }
+      const normalized = fbUser.email?.trim().toLowerCase() || null;
+      setFirebaseAuthUser({ uid: fbUser.uid, email: normalized });
+
+      if (!normalized || currentUserRef.current) return;
+      if (normalized === ADMIN_EMAIL) {
+        const storedAdmin = registeredUsersRef.current.find(u => u.id === 'usr-admin');
+        setCurrentUser({
+          ...(storedAdmin || {
+            id: 'usr-admin',
+            name: 'Admin',
+            lastName: 'MESA',
+            email: ADMIN_EMAIL,
+            role: 'admin' as const,
+            createdAt: new Date().toLocaleDateString('it-IT'),
+            addresses: [],
+          }),
+          authUid: fbUser.uid,
+          email: ADMIN_EMAIL,
+          role: 'admin',
+        });
+        return;
+      }
       const matched = registeredUsersRef.current.find(
         u => u.email.trim().toLowerCase() === normalized
       );
       if (matched) {
-        setCurrentUser(matched);
+        setCurrentUser(matched.authUid === fbUser.uid ? matched : { ...matched, authUid: fbUser.uid });
       }
     });
     return () => unsubAuth();
@@ -683,273 +751,412 @@ function App() {
     };
   }, [currentUser?.id, currentUser?.role, wakeLockEnabled, wakeLockSupported]);
 
+  // Public catalog & verified reviews listeners (always readable by guests & signed-in users)
   useEffect(() => {
     if (!isFirebaseConfigured) return;
 
-    let unsubUsers: (() => void) | undefined;
-    let unsubOrders: (() => void) | undefined;
-    let unsubApps: (() => void) | undefined;
-    let unsubChefs: (() => void) | undefined;
-    let unsubReviews: (() => void) | undefined;
+    const unsubChefs = onSnapshot(
+      collection(db, 'chefs'),
+      (snapshot) => {
+        const chefsData: Chef[] = snapshot.docs.map(d =>
+          stripSensitiveChefFields(normalizeChef(d.data() as Chef))
+        );
+        setChefs(chefsData);
+      },
+      (error) => handleFirestoreError(error, OperationType.GET, 'chefs')
+    );
 
-    (async () => {
-      // Seed demo data once, then attach realtime listeners
-      await seedFirestoreDefaults();
-
-      // Listen to Firebase users (privacy: redact non-self PII/addresses unless Admin)
-      unsubUsers = onSnapshot(
-        collection(db, 'users'),
-        (snapshot) => {
-          const activeUser = currentUserRef.current;
-          const isAdminSession = activeUser?.role === 'admin';
-          const users: AppUser[] = snapshot.docs.map(d => {
-            const u = d.data() as AppUser;
-            if (isAdminSession || (activeUser && u.id === activeUser.id)) {
-              return u;
-            }
-            return {
-              ...u,
-              phone: undefined,
-              addresses: [],
-            };
-          });
-          setRegisteredUsers(users);
-        },
-        (error) => handleFirestoreError(error, OperationType.GET, 'users')
-      );
-
-      // Listen to Firebase chefs (public catalog: always strip private credentials)
-      unsubChefs = onSnapshot(
-        collection(db, 'chefs'),
-        (snapshot) => {
-          const chefsData: Chef[] = snapshot.docs.map(d =>
-            stripSensitiveChefFields(normalizeChef(d.data() as Chef))
-          );
-          setChefs(chefsData);
-        },
-        (error) => handleFirestoreError(error, OperationType.GET, 'chefs')
-      );
-
-      // Listen to Firebase orders in real time across Client, Chef, and Admin
-      unsubOrders = onSnapshot(
-        collection(db, 'orders'),
-        (snapshot) => {
-          const ordersData: Order[] = snapshot.docs.map(d => {
-            const data = d.data();
-            const parsedTimeline = Array.isArray(data.timeline)
-              ? data.timeline.map((entry: any) => ({
-                  ...entry,
-                  status: normalizeOrderStatus(entry.status),
-                  timestamp: entry.timestamp?.toDate ? entry.timestamp.toDate() : new Date(entry.timestamp),
-                }))
-              : undefined;
-            return {
-              ...data,
-              id: data.id || d.id,
-              items: Array.isArray(data.items) ? data.items : [],
-              total: Number(data.total) || 0,
-              status: normalizeOrderStatus(data.status),
-              timestamp: data.timestamp?.toDate ? data.timestamp.toDate() : new Date(data.timestamp),
-              ...(parsedTimeline ? { timeline: parsedTimeline } : {}),
-            } as Order;
-          });
-          ordersData.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-
-          const activeUser = currentUserRef.current;
-          const activeChefs = chefsRef.current;
-          const prevMap = prevOrderStatusesRef.current;
-          const knownIds = knownOrderIdsRef.current;
-
-          if (hasLoadedInitialOrdersRef.current && activeUser) {
-            // 1. Chef Real-Time Alert: new pending orders targeting logged-in chef
-            if (activeUser.role === 'chef') {
-              const incomingChefOrders = ordersData.filter(
-                order =>
-                  !knownIds.has(order.id) &&
-                  isPendingOrderStatus(order.status) &&
-                  isOrderForChefUser(order, activeUser, activeChefs)
-              );
-              if (incomingChefOrders.length > 0) {
-                const newest = incomingChefOrders[0];
-                const dishTitle = newest.items[0]?.name || 'Nuovo piatto';
-                setUnreadOrderAlertIds(prev =>
-                  Array.from(new Set([...prev, ...incomingChefOrders.map(o => o.id)]))
-                );
-                if (chefSoundEnabledRef.current) {
-                  void playNewOrderChime().then((played) => {
-                    setAudioAutoplayBlocked(!played);
-                  });
-                }
-                showNotification(
-                  incomingChefOrders.length === 1
-                    ? `#${newest.id.split('-')[0]} • ${dishTitle} (€${newest.total.toFixed(2)})`
-                    : `${incomingChefOrders.length} nuovi ordini in attesa di conferma!`,
-                  {
-                    title: 'Nuovo ordine ricevuto!',
-                    variant: 'chef',
-                    actionLabel: 'Vedi Ordini',
-                    onAction: () => {
-                      setSelectedOrder(newest);
-                      setCurrentView(ViewState.ORDERS);
-                    },
-                  }
-                );
-              }
-
-              // Also notify chef in real time if a client cancels a pending order
-              const cancelledChefOrders = ordersData.filter(order => {
-                const prevStatus = prevMap[order.id];
-                return (
-                  Boolean(prevStatus && prevStatus !== order.status) &&
-                  order.status === 'CANCELLED' &&
-                  isOrderForChefUser(order, activeUser, activeChefs)
-                );
-              });
-              if (cancelledChefOrders.length > 0) {
-                const cancelledOrder = cancelledChefOrders[0];
-                setUnreadOrderAlertIds(prev => prev.filter(id => !cancelledChefOrders.some(c => c.id === id)));
-                showNotification(
-                  `Ordine ${formatOrderCode(cancelledOrder.id)} annullato dal cliente.`,
-                  {
-                    title: 'Ordine Annullato',
-                    variant: 'warning',
-                    actionLabel: 'Dettagli',
-                    onAction: () => {
-                      setSelectedOrder(cancelledOrder);
-                      setCurrentView(ViewState.ORDERS);
-                    },
-                  }
-                );
-              }
-            }
-
-            // 2. Client Real-Time Alert: order status updates for logged-in client
-            const updatedClientOrders = ordersData.filter(order => {
-              const prevStatus = prevMap[order.id];
-              return (
-                Boolean(prevStatus && prevStatus !== order.status && order.userId === activeUser.id) &&
-                order.status !== 'CANCELLED'
-              );
-            });
-
-            if (updatedClientOrders.length > 0) {
-              setUnreadOrderAlertIds(prev =>
-                Array.from(new Set([...prev, ...updatedClientOrders.map(o => o.id)]))
-              );
-              const latestUpdated = updatedClientOrders[0];
-              const label = ORDER_STATUS_LABELS[latestUpdated.status] || latestUpdated.status;
-              const code = `#${latestUpdated.id.split('-')[0]}`;
-              let variant: ToastVariant = 'info';
-              let title = 'Aggiornamento Ordine';
-              let msg = `Ordine ${code}: ${label}`;
-
-              if (latestUpdated.status === 'CONFIRMED' || latestUpdated.status === 'PLACED') {
-                variant = 'success';
-                title = 'Ordine Confermato';
-                msg = `Ordine ${code} confermato da ${formatChefDisplayName(latestUpdated.chefName)}!`;
-              } else if (latestUpdated.status === 'REJECTED') {
-                variant = 'error';
-                title = 'Ordine Rifiutato';
-                msg = `Ordine ${code} rifiutato da ${formatChefDisplayName(latestUpdated.chefName)}.`;
-              } else if (latestUpdated.status === 'PREPARING') {
-                variant = 'info';
-                title = 'In Cucina';
-                msg = `${formatChefDisplayName(latestUpdated.chefName)} sta preparando l'ordine ${code}!`;
-              } else if (latestUpdated.status === 'READY') {
-                variant = 'success';
-                title = 'Ordine Pronto!';
-                msg = `Ordine ${code} pronto per ${latestUpdated.deliveryMode === 'delivery' ? 'la consegna' : 'il ritiro'}!`;
-              } else if (latestUpdated.status === 'DELIVERING') {
-                variant = 'info';
-                title = 'In Consegna';
-                msg = `Il rider sta arrivando con il tuo ordine ${code}!`;
-              } else if (latestUpdated.status === 'COMPLETED') {
-                variant = 'success';
-                title = 'Ordine Completato';
-                msg = `Ordine ${code} completato! Buon appetito.`;
-              }
-
-              showNotification(msg, {
-                title,
-                variant,
-                actionLabel: 'Vedi Ordine',
-                onAction: () => {
-                  setSelectedOrder(latestUpdated);
-                  setCurrentView(ViewState.ORDERS);
-                },
-              });
-            }
-          }
-
-          hasLoadedInitialOrdersRef.current = true;
-          const nextMap: Record<string, OrderStatus> = {};
-          const nextIds = new Set<string>();
-          ordersData.forEach(o => {
-            nextMap[o.id] = o.status;
-            nextIds.add(o.id);
-          });
-          prevOrderStatusesRef.current = nextMap;
-          knownOrderIdsRef.current = nextIds;
-
-          const scopedOrders = !activeUser
-            ? []
-            : activeUser.role === 'admin'
-              ? ordersData
-              : activeUser.role === 'chef'
-                ? ordersData.filter(o => o.userId === activeUser.id || isOrderForChefUser(o, activeUser, activeChefs))
-                : ordersData.filter(o => o.userId === activeUser.id || o.customerId === activeUser.id);
-          setOrders(scopedOrders);
-        },
-        (error) => handleFirestoreError(error, OperationType.GET, 'orders')
-      );
-
-      // Listen to Firebase chefApplications in real time
-      unsubApps = onSnapshot(
-        collection(db, 'chefApplications'),
-        (snapshot) => {
-          const apps: ChefApplication[] = snapshot.docs.map(d => d.data() as ChefApplication);
-          setChefApplications(apps);
-        },
-        (error) => handleFirestoreError(error, OperationType.GET, 'chefApplications')
-      );
-
-      // Listen to verified OrderReviews in real time
-      unsubReviews = onSnapshot(
-        collection(db, 'reviews'),
-        (snapshot) => {
-          const revs: OrderReview[] = snapshot.docs.map(d => {
-            const data = d.data() as OrderReview;
-            return {
-              ...data,
-              id: data.id || d.id,
-              orderId: data.orderId || d.id,
-              dishIds: Array.isArray(data.dishIds) ? data.dishIds : [],
-            };
-          });
-          setReviews(revs);
-        },
-        (error) => handleFirestoreError(error, OperationType.GET, 'reviews')
-      );
-    })();
+    const unsubReviews = onSnapshot(
+      collection(db, 'reviews'),
+      (snapshot) => {
+        const revs: OrderReview[] = snapshot.docs.map(d => {
+          const data = d.data() as OrderReview;
+          return {
+            ...data,
+            id: data.id || d.id,
+            orderId: data.orderId || d.id,
+            dishIds: Array.isArray(data.dishIds) ? data.dishIds : [],
+          };
+        });
+        setReviews(revs);
+      },
+      (error) => handleFirestoreError(error, OperationType.GET, 'reviews')
+    );
 
     return () => {
-      unsubUsers?.();
-      unsubOrders?.();
-      unsubApps?.();
-      unsubChefs?.();
-      unsubReviews?.();
+      unsubChefs();
+      unsubReviews();
     };
   }, []);
+
+  // Scoped realtime listeners aligned with Firestore security rules
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    if (!firebaseAuthUser?.uid) {
+      hasLoadedInitialOrdersRef.current = false;
+      prevOrderStatusesRef.current = {};
+      knownOrderIdsRef.current = new Set();
+      setOrders([]);
+      return;
+    }
+
+    const fbUid = firebaseAuthUser.uid;
+    const fbEmail = firebaseAuthUser.email;
+    const activeUserSnapshot = currentUserRef.current;
+    const isAdminSession =
+      activeUserSnapshot?.role === 'admin' || fbEmail === ADMIN_EMAIL;
+    const isChefSession = activeUserSnapshot?.role === 'chef';
+
+    const unsubs: Array<() => void> = [];
+
+    if (isAdminSession && !hasSeededAdminRef.current) {
+      hasSeededAdminRef.current = true;
+      void seedFirestoreDefaults();
+    }
+
+    const processOrdersBatch = (ordersData: Order[]) => {
+      ordersData.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+      const activeUser = currentUserRef.current;
+      const activeChefs = chefsRef.current;
+      const prevMap = prevOrderStatusesRef.current;
+      const knownIds = knownOrderIdsRef.current;
+
+      if (hasLoadedInitialOrdersRef.current && activeUser) {
+        // 1. Chef Real-Time Alert: new pending orders targeting logged-in chef
+        if (activeUser.role === 'chef') {
+          const incomingChefOrders = ordersData.filter(
+            order =>
+              !knownIds.has(order.id) &&
+              isPendingOrderStatus(order.status) &&
+              isOrderForChefUser(order, activeUser, activeChefs)
+          );
+          if (incomingChefOrders.length > 0) {
+            const newest = incomingChefOrders[0];
+            const dishTitle = newest.items[0]?.name || 'Nuovo piatto';
+            setUnreadOrderAlertIds(prev =>
+              Array.from(new Set([...prev, ...incomingChefOrders.map(o => o.id)]))
+            );
+            if (chefSoundEnabledRef.current) {
+              void playNewOrderChime().then((played) => {
+                setAudioAutoplayBlocked(!played);
+              });
+            }
+            showNotification(
+              incomingChefOrders.length === 1
+                ? `#${newest.id.split('-')[0]} • ${dishTitle} (€${newest.total.toFixed(2)})`
+                : `${incomingChefOrders.length} nuovi ordini in attesa di conferma!`,
+              {
+                title: 'Nuovo ordine ricevuto!',
+                variant: 'chef',
+                actionLabel: 'Vedi Ordini',
+                onAction: () => {
+                  setSelectedOrder(newest);
+                  setCurrentView(ViewState.ORDERS);
+                },
+              }
+            );
+          }
+
+          // Also notify chef in real time if a client cancels a pending order
+          const cancelledChefOrders = ordersData.filter(order => {
+            const prevStatus = prevMap[order.id];
+            return (
+              Boolean(prevStatus && prevStatus !== order.status) &&
+              order.status === 'CANCELLED' &&
+              isOrderForChefUser(order, activeUser, activeChefs)
+            );
+          });
+          if (cancelledChefOrders.length > 0) {
+            const cancelledOrder = cancelledChefOrders[0];
+            setUnreadOrderAlertIds(prev => prev.filter(id => !cancelledChefOrders.some(c => c.id === id)));
+            showNotification(
+              `Ordine ${formatOrderCode(cancelledOrder.id)} annullato dal cliente.`,
+              {
+                title: 'Ordine Annullato',
+                variant: 'warning',
+                actionLabel: 'Dettagli',
+                onAction: () => {
+                  setSelectedOrder(cancelledOrder);
+                  setCurrentView(ViewState.ORDERS);
+                },
+              }
+            );
+          }
+        }
+
+        // 2. Client Real-Time Alert: order status updates for logged-in client
+        const updatedClientOrders = ordersData.filter(order => {
+          const prevStatus = prevMap[order.id];
+          return (
+            Boolean(prevStatus && prevStatus !== order.status && (order.userId === activeUser.id || order.customerId === fbUid)) &&
+            order.status !== 'CANCELLED'
+          );
+        });
+
+        if (updatedClientOrders.length > 0) {
+          setUnreadOrderAlertIds(prev =>
+            Array.from(new Set([...prev, ...updatedClientOrders.map(o => o.id)]))
+          );
+          const latestUpdated = updatedClientOrders[0];
+          const label = ORDER_STATUS_LABELS[latestUpdated.status] || latestUpdated.status;
+          const code = `#${latestUpdated.id.split('-')[0]}`;
+          let variant: ToastVariant = 'info';
+          let title = 'Aggiornamento Ordine';
+          let msg = `Ordine ${code}: ${label}`;
+
+          if (latestUpdated.status === 'CONFIRMED' || latestUpdated.status === 'PLACED') {
+            variant = 'success';
+            title = 'Ordine Confermato';
+            msg = `Ordine ${code} confermato da ${formatChefDisplayName(latestUpdated.chefName)}!`;
+          } else if (latestUpdated.status === 'REJECTED') {
+            variant = 'error';
+            title = 'Ordine Rifiutato';
+            msg = `Ordine ${code} rifiutato da ${formatChefDisplayName(latestUpdated.chefName)}.`;
+          } else if (latestUpdated.status === 'PREPARING') {
+            variant = 'info';
+            title = 'In Cucina';
+            msg = `${formatChefDisplayName(latestUpdated.chefName)} sta preparando l'ordine ${code}!`;
+          } else if (latestUpdated.status === 'READY') {
+            variant = 'success';
+            title = 'Ordine Pronto!';
+            msg = `Ordine ${code} pronto per ${latestUpdated.deliveryMode === 'delivery' ? 'la consegna' : 'il ritiro'}!`;
+          } else if (latestUpdated.status === 'DELIVERING') {
+            variant = 'info';
+            title = 'In Consegna';
+            msg = `Il rider sta arrivando con il tuo ordine ${code}!`;
+          } else if (latestUpdated.status === 'COMPLETED') {
+            variant = 'success';
+            title = 'Ordine Completato';
+            msg = `Ordine ${code} completato! Buon appetito.`;
+          }
+
+          showNotification(msg, {
+            title,
+            variant,
+            actionLabel: 'Vedi Ordine',
+            onAction: () => {
+              setSelectedOrder(latestUpdated);
+              setCurrentView(ViewState.ORDERS);
+            },
+          });
+        }
+      }
+
+      hasLoadedInitialOrdersRef.current = true;
+      const nextMap: Record<string, OrderStatus> = {};
+      const nextIds = new Set<string>();
+      ordersData.forEach(o => {
+        nextMap[o.id] = o.status;
+        nextIds.add(o.id);
+      });
+      prevOrderStatusesRef.current = nextMap;
+      knownOrderIdsRef.current = nextIds;
+
+      const scopedOrders = !activeUser
+        ? []
+        : activeUser.role === 'admin'
+          ? ordersData
+          : activeUser.role === 'chef'
+            ? ordersData.filter(
+                o =>
+                  o.userId === activeUser.id ||
+                  o.customerId === fbUid ||
+                  o.chefAuthUid === fbUid ||
+                  isOrderForChefUser(o, activeUser, activeChefs)
+              )
+            : ordersData.filter(o => o.userId === activeUser.id || o.customerId === activeUser.id || o.customerId === fbUid);
+      setOrders(scopedOrders);
+    };
+
+    if (isAdminSession) {
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'users'),
+          (snapshot) => {
+            const users: AppUser[] = snapshot.docs.map(d => d.data() as AppUser);
+            setRegisteredUsers(users);
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'users')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'orders'),
+          (snapshot) => {
+            const ordersData = snapshot.docs.map(d => parseOrderDocument(d.id, d.data()));
+            processOrdersBatch(ordersData);
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'orders')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'chefApplications'),
+          (snapshot) => {
+            const apps: ChefApplication[] = snapshot.docs.map(d => d.data() as ChefApplication);
+            setChefApplications(apps);
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'chefApplications')
+        )
+      );
+    } else {
+      // Non-admin: query strictly own user document(s) allowed by firestore.rules
+      const userSnapshots = new Map<string, Map<string, AppUser>>();
+      const syncScopedUsers = () => {
+        const merged = new Map<string, AppUser>();
+        userSnapshots.forEach(bucket => {
+          bucket.forEach((u, id) => merged.set(id, u));
+        });
+        const ownUsers = Array.from(merged.values());
+        if (ownUsers.length === 0) return;
+
+        setRegisteredUsers(prev => {
+          const next = [...prev];
+          ownUsers.forEach(u => {
+            const idx = next.findIndex(item => item.id === u.id);
+            if (idx >= 0) next[idx] = u;
+            else next.push(u);
+          });
+          return next;
+        });
+
+        const active = currentUserRef.current;
+        const ownMatch = ownUsers.find(u => (active && u.id === active.id) || u.authUid === fbUid) || ownUsers[0];
+        if (ownMatch && active && ownMatch.id === active.id) {
+          const prevAddrs = JSON.stringify(active.addresses || []);
+          const nextAddrs = JSON.stringify(ownMatch.addresses || []);
+          if (prevAddrs !== nextAddrs || active.role !== ownMatch.role || active.avatarUrl !== ownMatch.avatarUrl) {
+            setCurrentUser(prev => (prev ? { ...prev, ...ownMatch, password: prev.password } : ownMatch));
+          }
+        }
+      };
+
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'users'), where('authUid', '==', fbUid)),
+          (snapshot) => {
+            const bucket = new Map<string, AppUser>();
+            snapshot.docs.forEach(d => bucket.set(d.id, d.data() as AppUser));
+            userSnapshots.set('uid', bucket);
+            syncScopedUsers();
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'users(authUid)')
+        )
+      );
+
+      if (fbEmail) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'users'), where('email', '==', fbEmail)),
+            (snapshot) => {
+              const bucket = new Map<string, AppUser>();
+              snapshot.docs.forEach(d => bucket.set(d.id, d.data() as AppUser));
+              userSnapshots.set('email', bucket);
+              syncScopedUsers();
+            },
+            (error) => handleFirestoreError(error, OperationType.GET, 'users(email)')
+          )
+        );
+      }
+
+      // Scoped orders listeners: customerId == fbUid (+ chefAuthUid == fbUid for chefs)
+      const orderBuckets = new Map<string, Map<string, Order>>();
+      const emitMergedOrders = () => {
+        const merged = new Map<string, Order>();
+        orderBuckets.forEach(bucket => {
+          bucket.forEach((order, id) => merged.set(id, order));
+        });
+        processOrdersBatch(Array.from(merged.values()));
+      };
+
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'orders'), where('customerId', '==', fbUid)),
+          (snapshot) => {
+            const bucket = new Map<string, Order>();
+            snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+            orderBuckets.set('customer', bucket);
+            emitMergedOrders();
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'orders(customer)')
+        )
+      );
+
+      if (isChefSession) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'orders'), where('chefAuthUid', '==', fbUid)),
+            (snapshot) => {
+              const bucket = new Map<string, Order>();
+              snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+              orderBuckets.set('chefAuth', bucket);
+              emitMergedOrders();
+            },
+            (error) => handleFirestoreError(error, OperationType.GET, 'orders(chefAuthUid)')
+          )
+        );
+      }
+
+      // Scoped chefApplications listener (own applications only)
+      const appBuckets = new Map<string, Map<string, ChefApplication>>();
+      const emitMergedApps = () => {
+        const merged = new Map<string, ChefApplication>();
+        appBuckets.forEach(bucket => {
+          bucket.forEach((app, id) => merged.set(id, app));
+        });
+        if (merged.size > 0) {
+          setChefApplications(Array.from(merged.values()));
+        }
+      };
+
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'chefApplications'), where('authUid', '==', fbUid)),
+          (snapshot) => {
+            const bucket = new Map<string, ChefApplication>();
+            snapshot.docs.forEach(d => bucket.set(d.id, d.data() as ChefApplication));
+            appBuckets.set('authUid', bucket);
+            emitMergedApps();
+          },
+          (error) => handleFirestoreError(error, OperationType.GET, 'chefApplications(authUid)')
+        )
+      );
+
+      if (fbEmail) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'chefApplications'), where('email', '==', fbEmail)),
+            (snapshot) => {
+              const bucket = new Map<string, ChefApplication>();
+              snapshot.docs.forEach(d => bucket.set(d.id, d.data() as ChefApplication));
+              appBuckets.set('email', bucket);
+              emitMergedApps();
+            },
+            (error) => handleFirestoreError(error, OperationType.GET, 'chefApplications(email)')
+          )
+        );
+      }
+    }
+
+    return () => {
+      unsubs.forEach(fn => fn());
+    };
+  }, [firebaseAuthUser?.uid, firebaseAuthUser?.email, currentUser?.id, currentUser?.role]);
 
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('mesa_current_user', JSON.stringify(currentUser));
-      // Auto-migrate current user to Firebase if they only exist locally
-      firestoreWrite('users', currentUser.id, currentUser, true);
+      // Sync current user to Firebase only when Firebase Auth session is active
+      if (!isFirebaseConfigured || firebaseAuthUser?.uid) {
+        firestoreWrite('users', currentUser.id, currentUser, true);
+      }
     } else {
       localStorage.removeItem('mesa_current_user');
     }
-  }, [currentUser]);
+  }, [currentUser, firebaseAuthUser?.uid]);
 
   // Keep active verifiedAddress synced with the user's verified addresses (reset/fallback on deletion)
   useEffect(() => {
@@ -2446,8 +2653,34 @@ function App() {
     });
   };
 
+  const requireVerifiedDeliveryAddress = (
+    user: AppUser,
+    deliveryMode: 'delivery' | 'pickup'
+  ): boolean => {
+    if (deliveryMode !== 'delivery') return true;
+    const hasVerifiedAddress = user.addresses.some(addr => addr.isVerified);
+    if (!hasVerifiedAddress) {
+      showNotification("Sicurezza MESA: Richiesto un indirizzo verificato dall'Admin per la consegna!");
+      setIsCartOpen(false);
+      setBookingDish(null);
+      setCurrentView(ViewState.PROFILE);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
+  };
+
   const handleAddToCart = (date: string, time: string, deliveryMode: 'delivery' | 'pickup', preferences: any) => {
     if (!bookingDish) return;
+    if (cart.length > 0 && cart.some(item => item.chefId !== bookingDish.chefId)) {
+      setBookingDish(null);
+      setIsCartOpen(true);
+      showNotification('Puoi inserire nel carrello piatti di un solo cuoco per ordine. Completa o svuota prima il carrello attuale.', {
+        title: 'Un solo cuoco per ordine',
+        variant: 'warning',
+      });
+      return;
+    }
     const dishChef = chefs.find(c => c.id === bookingDish.chefId);
     const isAvailableSoon =
       Boolean(bookingDish.isAvailableSoon) ||
@@ -2492,6 +2725,9 @@ function App() {
       promptClientAuth("Accedi o registrati come Cliente per completare la prenotazione.");
       return;
     }
+    if (!requireVerifiedDeliveryAddress(currentUser, deliveryMode)) {
+      return;
+    }
     await createAndSaveOrder(currentUser, bookingDish, date, time, deliveryMode, preferences);
   };
 
@@ -2510,7 +2746,7 @@ function App() {
     const targetChef = chefs.find(c => c.id === firstChefId);
     const chefName = targetChef?.name || 'Chef MESA';
     const customerName = sanitizeText(`${authenticatedUser.name} ${authenticatedUser.lastName}`, TEXT_LIMITS.USER_NAME * 2) || authenticatedUser.email;
-    const deliveryMode = cart[0]?.deliveryMode || 'pickup';
+    const deliveryMode: 'delivery' | 'pickup' = cart.some(i => i.deliveryMode === 'delivery') ? 'delivery' : 'pickup';
     const verifiedClientAddr = authenticatedUser.addresses.find(a => a.isVerified);
     const resolvedDeliverySnapshot = deliveryMode === 'delivery'
       ? sanitizeText(
@@ -2589,15 +2825,9 @@ function App() {
       return;
     }
 
-    const deliveryMode = cart[0]?.deliveryMode || 'pickup';
-    if (deliveryMode === 'delivery') {
-      const hasVerifiedAddress = currentUser.addresses.some(addr => addr.isVerified);
-      if (!hasVerifiedAddress) {
-        showNotification("Sicurezza MESA: Richiesto un indirizzo verificato dall'Admin per la consegna!");
-        setIsCartOpen(false);
-        navigateTo(ViewState.PROFILE);
-        return;
-      }
+    const deliveryMode: 'delivery' | 'pickup' = cart.some(i => i.deliveryMode === 'delivery') ? 'delivery' : 'pickup';
+    if (!requireVerifiedDeliveryAddress(currentUser, deliveryMode)) {
+      return;
     }
 
     await submitCartOrder(currentUser, total);
@@ -2619,6 +2849,9 @@ function App() {
     if (pendingBookingPayload) {
       const payload = pendingBookingPayload;
       setPendingBookingPayload(null);
+      if (!requireVerifiedDeliveryAddress(user, payload.deliveryMode)) {
+        return;
+      }
       await createAndSaveOrder(
         user,
         payload.dish,
@@ -2640,12 +2873,8 @@ function App() {
     if (pendingCheckoutTotal !== null) {
       const amt = pendingCheckoutTotal;
       setPendingCheckoutTotal(null);
-      const deliveryMode = cart[0]?.deliveryMode || 'pickup';
-      if (deliveryMode === 'delivery' && !user.addresses.some(addr => addr.isVerified)) {
-        showNotification("Sicurezza MESA: Richiesto un indirizzo verificato dall'Admin per la consegna!");
-        setCurrentView(ViewState.PROFILE);
-        setIsCartOpen(false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      const deliveryMode: 'delivery' | 'pickup' = cart.some(i => i.deliveryMode === 'delivery') ? 'delivery' : 'pickup';
+      if (!requireVerifiedDeliveryAddress(user, deliveryMode)) {
         return;
       }
       await submitCartOrder(user, amt);

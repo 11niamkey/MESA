@@ -37,7 +37,7 @@ export const isItemAvailableSoon = (
 
 export interface BetaOrderValidationResult {
   ok: boolean;
-  reason?: 'EMPTY_CART' | 'AVAILABLE_SOON_IN_CART' | 'BETA_CHEF_NOT_ACTIVE';
+  reason?: 'EMPTY_CART' | 'MULTI_CHEF_CART' | 'AVAILABLE_SOON_IN_CART' | 'BETA_CHEF_NOT_ACTIVE';
   title?: string;
   message?: string;
   blockedItemNames?: string[];
@@ -45,8 +45,9 @@ export interface BetaOrderValidationResult {
 
 /**
  * Verifica pre-invio su Firestore per la public beta:
- * 1) Blocca se nel carrello è presente almeno un piatto contrassegnato "Disponibile a breve".
- * 2) Consente la creazione dell'ordine solo per i cuochi verificati e attivi nella beta.
+ * 1) Impedisce ordini con piatti di più cuochi nello stesso carrello.
+ * 2) Blocca se nel carrello è presente almeno un piatto contrassegnato "Disponibile a breve".
+ * 3) Consente la creazione dell'ordine solo per i cuochi verificati e attivi nella beta.
  */
 export const validateBetaOrderSubmission = (
   items: Array<Pick<CartItem, 'id' | 'name' | 'chefId' | 'tags' | 'isAvailableSoon'>>,
@@ -60,6 +61,18 @@ export const validateBetaOrderSubmission = (
       title: 'Carrello vuoto',
       message: 'Aggiungi almeno un piatto prima di procedere con l\'invio dell\'ordine.',
     };
+  }
+
+  if (source === 'cart') {
+    const distinctChefIds = new Set(items.map(i => i.chefId).filter(Boolean));
+    if (distinctChefIds.size > 1) {
+      return {
+        ok: false,
+        reason: 'MULTI_CHEF_CART',
+        title: 'Un solo cuoco per ordine',
+        message: 'Nel carrello sono presenti piatti di più cuochi. Ordina da un solo cuoco per volta.',
+      };
+    }
   }
 
   const flaggedSoonItems = items.filter(item => {

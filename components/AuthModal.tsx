@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, ChefHat, ShieldCheck, MapPin, Eye, EyeOff, Smartphone, Sparkles, ShoppingBag, Lock, ArrowLeft } from 'lucide-react';
 import { AppUser, UserAddress, Chef } from '../types';
-import { auth, isFirebaseConfigured } from '../firebase';
+import { auth, db, isFirebaseConfigured } from '../firebase';
 import { ADMIN_EMAIL } from '../adminConfig';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -120,8 +121,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       role: targetRole === 'admin' ? 'client' : targetRole,
       addresses: [],
       createdAt: new Date().toLocaleDateString('it-IT'),
-      password: password || undefined
     };
+  };
+
+  const findExistingFirestoreUser = async (
+    fbUid: string,
+    fbEmail: string
+  ): Promise<AppUser | undefined> => {
+    const localMatch = registeredUsers.find(
+      u => u.authUid === fbUid || u.email.trim().toLowerCase() === fbEmail
+    );
+    if (localMatch && (localMatch.addresses?.length > 0 || localMatch.authUid === fbUid)) {
+      return localMatch;
+    }
+    if (!isFirebaseConfigured || !db) return localMatch;
+    try {
+      const uidSnap = await getDocs(query(collection(db, 'users'), where('authUid', '==', fbUid)));
+      if (!uidSnap.empty) {
+        return uidSnap.docs[0].data() as AppUser;
+      }
+      if (fbEmail) {
+        const emailSnap = await getDocs(query(collection(db, 'users'), where('email', '==', fbEmail)));
+        if (!emailSnap.empty) {
+          return emailSnap.docs[0].data() as AppUser;
+        }
+      }
+    } catch {
+      // Fallback to localMatch if offline or restricted
+    }
+    return localMatch;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -148,11 +176,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onClose();
               return;
             }
-            const existing = registeredUsers.find(
-              u => u.email.trim().toLowerCase() === (cred.user.email || normalizedInputEmail).trim().toLowerCase()
-            );
+            const existing = await findExistingFirestoreUser(cred.user.uid, credEmail);
             if (existing) {
-              onLoginSuccess(existing, false);
+              const syncedExisting = existing.authUid === cred.user.uid ? existing : { ...existing, authUid: cred.user.uid };
+              if (syncedExisting !== existing) {
+                await onRegisterUser(syncedExisting);
+              }
+              onLoginSuccess(syncedExisting, false);
             } else {
               const newUser = buildUserFromFirebase(cred.user, role);
               await onRegisterUser(newUser);
@@ -162,15 +192,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             return;
           } catch (err) {
             const code = (err as { code?: string })?.code || '';
-            const shouldFallbackToFirestore =
-              code === 'auth/user-not-found' ||
-              code === 'auth/wrong-password' ||
-              code === 'auth/invalid-credential' ||
-              code === 'auth/invalid-email' ||
+            const shouldFallbackToLocalDemo =
               code === 'auth/operation-not-allowed' ||
-              code === 'auth/admin-restricted-operation' ||
-              code === 'auth/too-many-requests';
-            if (!shouldFallbackToFirestore) {
+              code === 'auth/admin-restricted-operation';
+            if (!shouldFallbackToLocalDemo) {
               setErrorMsg(translateAuthError(err));
               return;
             }
@@ -324,7 +349,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           role: role === 'admin' ? 'client' : role,
           addresses: addresses,
           createdAt: new Date().toLocaleDateString('it-IT'),
-          password: password
+          ...(firebaseUid ? {} : { password }),
         };
 
         await onRegisterUser(newUser);
@@ -348,12 +373,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const provider = new GoogleAuthProvider();
       const cred = await signInWithPopup(auth, provider);
       const fbEmail = (cred.user.email || '').trim().toLowerCase();
-      let user = registeredUsers.find(u => u.email.trim().toLowerCase() === fbEmail);
+      let user = await findExistingFirestoreUser(cred.user.uid, fbEmail);
       let isNew = false;
       if (!user) {
         const targetRole = role === 'admin' ? 'client' : role;
         user = buildUserFromFirebase(cred.user, targetRole);
         isNew = true;
+        await onRegisterUser(user);
+      } else if (user.authUid !== cred.user.uid) {
+        user = { ...user, authUid: cred.user.uid };
         await onRegisterUser(user);
       }
       onLoginSuccess(user, isNew);

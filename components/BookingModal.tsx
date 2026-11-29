@@ -167,6 +167,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
           
           const [startH, startM] = start.split(':').map(Number);
           const [endH, endM] = end.split(':').map(Number);
+          if (
+            !Number.isInteger(startH) ||
+            !Number.isInteger(startM) ||
+            !Number.isInteger(endH) ||
+            !Number.isInteger(endM) ||
+            startH < 0 || startH > 23 || startM < 0 || startM > 59 ||
+            endH < 0 || endH > 23 || endM < 0 || endM > 59
+          ) {
+            return;
+          }
           
           let currentH = startH;
           let currentM = startM;
