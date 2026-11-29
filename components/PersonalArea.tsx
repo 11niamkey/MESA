@@ -24,6 +24,7 @@ import {
 import { formatChefDisplayReviews, getChefRatingSummary, isOrderEligibleForReview } from '../utils/reviewUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 import { PersistedPersonalTab, resolvePersonalTab } from '../utils/navPersistence';
+import { useBackOverlay } from '../utils/backOverlay';
 
 const formatChefDisplayName = (name?: string) => {
   const trimmed = (name || 'MESA').trim();
@@ -115,6 +116,13 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   }, [currentUser.id, currentUser.role]);
 
   useEffect(() => {
+    if (initialTab) {
+      const resolved = resolvePersonalTab(currentUser.role, initialTab);
+      setActiveTab(prev => (prev === resolved ? prev : resolved));
+    }
+  }, [initialTab, currentUser.role]);
+
+  useEffect(() => {
     onTabChange?.(activeTab);
   }, [activeTab, onTabChange]);
   
@@ -129,6 +137,19 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   const [isDeletingProfile, setIsDeletingProfile] = useState(false);
   const [deleteProfileError, setDeleteProfileError] = useState<string | null>(null);
   const [showChefTemplateExample, setShowChefTemplateExample] = useState(false);
+
+  useBackOverlay('personal-delete-orders', Boolean(orderDeleteConfirm), () => {
+    if (!isDeletingOrders) {
+      setOrderDeleteConfirm(null);
+      setOrderDeleteError(null);
+    }
+  });
+  useBackOverlay('personal-delete-profile', isDeleteProfileOpen, () => {
+    if (!isDeletingProfile) {
+      setIsDeleteProfileOpen(false);
+      setDeleteProfileError(null);
+    }
+  });
 
   // General Profile Edit States
   const [profileName, setProfileName] = useState(currentUser.name);

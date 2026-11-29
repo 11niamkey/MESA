@@ -16,6 +16,7 @@ import { isChefBookable } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
 import { buildMesaShareUrl, shareUrlWithFallback } from '../utils/qrUtils';
+import { useBackOverlay } from '../utils/backOverlay';
 
 interface ChefProfileProps {
   chef: Chef;
@@ -33,6 +34,7 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
   const [activeTab, setActiveTab] = useState<'menu' | 'heritage' | 'reviews'>('menu');
   const [expandedDishId, setExpandedDishId] = useState<string | null>(null);
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);
+  useBackOverlay('heritage-journey', Boolean(heritageDish), () => setHeritageDish(null));
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
   const canBook = isChefBookable(chef);
   const ratingSummary = getChefRatingSummary(chef, reviews);

@@ -67,6 +67,24 @@ import {
   resolvePersonalTab,
   saveNavStateToStorage,
 } from './utils/navPersistence';
+import {
+  AdminTabKey,
+  HistoryStackEntry,
+  MESA_BACK_EXIT_TOAST,
+  MESA_BACK_EXIT_WINDOW_MS,
+  MesaActiveModal,
+  MesaHistoryEntryState,
+  MesaHistorySnapshot,
+  buildHistoryUrl,
+  canAccessHistorySnapshot,
+  getStepBackFallbackSnapshot,
+  isMesaHistoryEntryState,
+  isRootHistorySnapshot,
+  normalizeHistorySnapshot,
+  serializeHistorySnapshot,
+  shouldReplaceHistoryOnTransition,
+} from './utils/historyNav';
+import { BackOverlayProvider, BackOverlayRegistry } from './utils/backOverlay';
 import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
 import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication } from './types';
@@ -525,6 +543,22 @@ function App() {
   const [currentView, setCurrentView] = useState<ViewState>(() => initialNavState.view);
   const [personalTab, setPersonalTab] = useState<PersistedPersonalTab>(
     () => initialNavState.personalTab || (initialStoredUser ? resolvePersonalTab(initialStoredUser.role) : 'profile')
+  );
+  const [adminTab, setAdminTab] = useState<AdminTabKey>('orders');
+  const [childOverlayKeys, setChildOverlayKeys] = useState<string[]>([]);
+  const childOverlayCloseMapRef = useRef<Map<string, () => void>>(new Map());
+  const backOverlayRegistry = useMemo<BackOverlayRegistry>(
+    () => ({
+      register: (key, onClose) => {
+        childOverlayCloseMapRef.current.set(key, onClose);
+        setChildOverlayKeys(prev => (prev.includes(key) ? prev : [...prev, key]));
+        return () => {
+          childOverlayCloseMapRef.current.delete(key);
+          setChildOverlayKeys(prev => (prev.includes(key) ? prev.filter(k => k !== key) : prev));
+        };
+      },
+    }),
+    []
   );
   const [pendingRestoreOrderId, setPendingRestoreOrderId] = useState<string | null>(
     () => initialNavState.selectedOrderId || null
@@ -2105,6 +2139,530 @@ function App() {
   const [toastAction, setToastAction] = useState<{ label: string; onAction: () => void } | null>(null);
   const [isToastVisible, setIsToastVisible] = useState(false);
 
+  const activeModal: MesaActiveModal | null = useMemo(() => {
+    if (childOverlayKeys.length > 0) {
+      return `child:${childOverlayKeys[childOverlayKeys.length - 1]}` as MesaActiveModal;
+    }
+    if (ordersViewDeleteConfirm) return 'delete-orders';
+    if (showTour) return 'tour';
+    if (isAddressGateOpen) return 'address-gate';
+    if (isOnboardingOpen) return 'onboarding';
+    if (isAuthOpen) return 'auth';
+    if (reviewOrder) return 'review';
+    if (bookingDish) return 'booking';
+    if (isPwaModalOpen) return 'pwa';
+    if (isShareOpen) return 'share';
+    if (isCartOpen) return 'cart';
+    return null;
+  }, [
+    childOverlayKeys,
+    ordersViewDeleteConfirm,
+    showTour,
+    isAddressGateOpen,
+    isOnboardingOpen,
+    isAuthOpen,
+    reviewOrder,
+    bookingDish,
+    isPwaModalOpen,
+    isShareOpen,
+    isCartOpen,
+  ]);
+
+  const currentHistorySnapshot: MesaHistorySnapshot = useMemo(
+    () =>
+      normalizeHistorySnapshot({
+        view: currentView,
+        personalTab: currentUser ? resolvePersonalTab(currentUser.role, personalTab) : undefined,
+        adminTab: currentUser?.role === 'admin' ? adminTab : undefined,
+        selectedOrderId:
+          currentView === ViewState.ORDERS ? selectedOrder?.id || pendingRestoreOrderId || null : null,
+        selectedChefId:
+          currentView === ViewState.CHEF_PROFILE || currentView === ViewState.PUBLIC_STOREFRONT
+            ? selectedChef?.id || pendingRestoreChefId || null
+            : null,
+        modal: activeModal,
+      }),
+    [
+      currentView,
+      currentUser?.id,
+      currentUser?.role,
+      personalTab,
+      adminTab,
+      selectedOrder?.id,
+      pendingRestoreOrderId,
+      selectedChef?.id,
+      pendingRestoreChefId,
+      activeModal,
+    ]
+  );
+
+  const currentHistorySnapshotRef = useRef<MesaHistorySnapshot>(currentHistorySnapshot);
+  const ordersRef = useRef<Order[]>(orders);
+  const isCartOpenRef = useRef<boolean>(isCartOpen);
+  const isAuthOpenRef = useRef<boolean>(isAuthOpen);
+  const authInitialRoleRef = useRef<'client' | 'chef' | 'admin'>(authInitialRole);
+
+  currentHistorySnapshotRef.current = currentHistorySnapshot;
+  ordersRef.current = orders;
+  isCartOpenRef.current = isCartOpen;
+  isAuthOpenRef.current = isAuthOpen;
+  authInitialRoleRef.current = authInitialRole;
+
+  const historyStackRef = useRef<HistoryStackEntry[]>([]);
+  const historyCursorRef = useRef<number>(0);
+  const historySeqRef = useRef<number>(0);
+  const historyGenerationRef = useRef<number>(1);
+  const historyInitializedRef = useRef<boolean>(false);
+  const pendingBackTargetSeqRef = useRef<number | null>(null);
+  const isExitingViaBackRef = useRef<boolean>(false);
+  const exitArmedUntilRef = useRef<number>(0);
+  const exitToastTimerRef = useRef<number | null>(null);
+  const handlePopStateRef = useRef<(event: PopStateEvent) => void>(() => {});
+
+  const applyHistorySnapshot = (target: MesaHistorySnapshot) => {
+    const normalized = normalizeHistorySnapshot(target);
+    const targetModal = normalized.modal || null;
+
+    const activeChildKey =
+      targetModal && targetModal.startsWith('child:') ? targetModal.slice(6) : null;
+    if (!activeChildKey && childOverlayCloseMapRef.current.size > 0) {
+      const closers = Array.from(childOverlayCloseMapRef.current.values());
+      childOverlayCloseMapRef.current.clear();
+      setChildOverlayKeys([]);
+      closers.forEach((closeFn) => {
+        try {
+          closeFn();
+        } catch {}
+      });
+    }
+
+    if (targetModal !== 'delete-orders') {
+      setOrdersViewDeleteConfirm(null);
+      setOrdersViewDeleteError(null);
+    }
+    if (targetModal !== 'tour') {
+      setShowTour(false);
+    }
+    if (targetModal !== 'review') {
+      setReviewOrder(null);
+    }
+    if (targetModal !== 'booking') {
+      setBookingDish(null);
+    }
+
+    setIsAddressGateOpen(targetModal === 'address-gate');
+    setIsOnboardingOpen(targetModal === 'onboarding');
+    setIsPwaModalOpen(targetModal === 'pwa');
+    setIsShareOpen(targetModal === 'share');
+    setIsCartOpen(targetModal === 'cart');
+
+    if (targetModal === 'auth') {
+      setIsAuthOpen(true);
+    } else if (isAuthOpenRef.current) {
+      setIsAuthOpen(false);
+      if (authInitialRoleRef.current === 'admin') setAuthInitialRole('client');
+      landingAuthOriginRef.current = false;
+      setPendingBookingDish(null);
+      setPendingBookingPayload(null);
+      setPendingPostAuthView(null);
+      setPendingCheckoutTotal(null);
+    }
+
+    const activeUser = currentUserRef.current;
+    const safeView = canAccessHistorySnapshot(normalized, activeUser)
+      ? normalized.view
+      : activeUser
+        ? ViewState.HOME
+        : ViewState.LANDING;
+
+    setCurrentView(safeView);
+
+    if (safeView === ViewState.PROFILE && normalized.personalTab) {
+      setPersonalTab(
+        activeUser ? resolvePersonalTab(activeUser.role, normalized.personalTab) : normalized.personalTab
+      );
+    }
+    if (safeView === ViewState.ADMIN_DASHBOARD && normalized.adminTab) {
+      setAdminTab(normalized.adminTab);
+    }
+
+    if (safeView === ViewState.CHEF_PROFILE || safeView === ViewState.PUBLIC_STOREFRONT) {
+      const targetChefId = normalized.selectedChefId || null;
+      if (targetChefId) {
+        const matchedChef = chefsRef.current.find(c => c.id === targetChefId) || null;
+        if (matchedChef) {
+          setSelectedChef(matchedChef);
+          setPendingRestoreChefId(null);
+        } else {
+          setPendingRestoreChefId(targetChefId);
+        }
+      } else {
+        setSelectedChef(null);
+        setPendingRestoreChefId(null);
+      }
+    } else {
+      setSelectedChef(null);
+      setPendingRestoreChefId(null);
+    }
+
+    if (safeView === ViewState.ORDERS) {
+      const targetOrderId = normalized.selectedOrderId || null;
+      if (targetOrderId) {
+        const matchedOrder = ordersRef.current.find(o => o.id === targetOrderId) || null;
+        if (matchedOrder) {
+          setSelectedOrder(matchedOrder);
+          setPendingRestoreOrderId(null);
+        } else {
+          setPendingRestoreOrderId(targetOrderId);
+        }
+      } else {
+        setSelectedOrder(null);
+        setPendingRestoreOrderId(null);
+        setRecentlyPlacedOrderId(null);
+      }
+    } else {
+      setSelectedOrder(null);
+      setPendingRestoreOrderId(null);
+    }
+  };
+
+  handlePopStateRef.current = (event: PopStateEvent) => {
+    if (isExitingViaBackRef.current) {
+      isExitingViaBackRef.current = false;
+      return;
+    }
+
+    const rawState = event.state;
+
+    if (
+      pendingBackTargetSeqRef.current !== null &&
+      isMesaHistoryEntryState(rawState) &&
+      rawState.seq === pendingBackTargetSeqRef.current
+    ) {
+      pendingBackTargetSeqRef.current = null;
+      const matchedIdx = historyStackRef.current.findIndex(e => e.seq === rawState.seq);
+      if (matchedIdx !== -1) {
+        historyCursorRef.current = matchedIdx;
+      }
+      return;
+    }
+    pendingBackTargetSeqRef.current = null;
+
+    const liveSnapshot = currentHistorySnapshotRef.current;
+
+    const isSentinelOrForeign =
+      !isMesaHistoryEntryState(rawState) ||
+      rawState.role === 'sentinel' ||
+      rawState.generation !== historyGenerationRef.current;
+
+    if (isSentinelOrForeign) {
+      if (!isRootHistorySnapshot(liveSnapshot)) {
+        exitArmedUntilRef.current = 0;
+        if (exitToastTimerRef.current !== null) {
+          window.clearTimeout(exitToastTimerRef.current);
+          exitToastTimerRef.current = null;
+        }
+        const fallbackSnapshot = getStepBackFallbackSnapshot(liveSnapshot, currentUserRef.current);
+        const fallbackKey = serializeHistorySnapshot(fallbackSnapshot);
+        const nextSeq = ++historySeqRef.current;
+        const nextRole: MesaHistoryEntryState['role'] = isRootHistorySnapshot(fallbackSnapshot) ? 'root' : 'nav';
+        const nextEntry: HistoryStackEntry = {
+          key: fallbackKey,
+          seq: nextSeq,
+          generation: historyGenerationRef.current,
+          role: nextRole,
+          snapshot: fallbackSnapshot,
+        };
+        historyStackRef.current = [historyStackRef.current[0], nextEntry];
+        historyCursorRef.current = 1;
+        const nextUrl = buildHistoryUrl(
+          fallbackSnapshot,
+          window.location.pathname,
+          window.location.search,
+          ADMIN_ACCESS_PATH
+        );
+        window.history.pushState(
+          {
+            __mesa: true,
+            role: nextRole,
+            seq: nextSeq,
+            generation: historyGenerationRef.current,
+            snapshot: fallbackSnapshot,
+          } satisfies MesaHistoryEntryState,
+          '',
+          nextUrl
+        );
+        applyHistorySnapshot(fallbackSnapshot);
+        return;
+      }
+
+      const now = Date.now();
+      if (now <= exitArmedUntilRef.current) {
+        exitArmedUntilRef.current = 0;
+        if (exitToastTimerRef.current !== null) {
+          window.clearTimeout(exitToastTimerRef.current);
+          exitToastTimerRef.current = null;
+        }
+        setIsToastVisible(false);
+        isExitingViaBackRef.current = true;
+        window.history.back();
+        return;
+      }
+
+      exitArmedUntilRef.current = now + MESA_BACK_EXIT_WINDOW_MS;
+      showNotification(MESA_BACK_EXIT_TOAST, {
+        title: 'Uscita da MESA',
+        variant: 'info',
+      });
+      exitToastTimerRef.current = window.setTimeout(() => {
+        exitToastTimerRef.current = null;
+        exitArmedUntilRef.current = 0;
+        setIsToastVisible(false);
+      }, MESA_BACK_EXIT_WINDOW_MS);
+
+      const rootSeq = ++historySeqRef.current;
+      const rootKey = serializeHistorySnapshot(liveSnapshot);
+      const rootEntry: HistoryStackEntry = {
+        key: rootKey,
+        seq: rootSeq,
+        generation: historyGenerationRef.current,
+        role: 'root',
+        snapshot: liveSnapshot,
+      };
+      historyStackRef.current = [historyStackRef.current[0], rootEntry];
+      historyCursorRef.current = 1;
+      const rootUrl = buildHistoryUrl(
+        liveSnapshot,
+        window.location.pathname,
+        window.location.search,
+        ADMIN_ACCESS_PATH
+      );
+      window.history.pushState(
+        {
+          __mesa: true,
+          role: 'root',
+          seq: rootSeq,
+          generation: historyGenerationRef.current,
+          snapshot: liveSnapshot,
+        } satisfies MesaHistoryEntryState,
+        '',
+        rootUrl
+      );
+      return;
+    }
+
+    exitArmedUntilRef.current = 0;
+    if (exitToastTimerRef.current !== null) {
+      window.clearTimeout(exitToastTimerRef.current);
+      exitToastTimerRef.current = null;
+    }
+
+    const targetSnapshot = normalizeHistorySnapshot(rawState.snapshot);
+    const targetKey = serializeHistorySnapshot(targetSnapshot);
+    const matchedIdx = historyStackRef.current.findIndex(e => e.seq === rawState.seq);
+
+    if (matchedIdx !== -1) {
+      historyCursorRef.current = matchedIdx;
+    } else {
+      const recoveredEntry: HistoryStackEntry = {
+        key: targetKey,
+        seq: rawState.seq,
+        generation: rawState.generation,
+        role: rawState.role,
+        snapshot: targetSnapshot,
+      };
+      historyStackRef.current = [historyStackRef.current[0], recoveredEntry];
+      historyCursorRef.current = 1;
+    }
+
+    applyHistorySnapshot(targetSnapshot);
+  };
+
+  // Initialize browser History sentinel & popstate listener for Android/mobile/PWA Back navigation
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.history) return;
+
+    const initSnapshot = currentHistorySnapshotRef.current;
+    const initKey = serializeHistorySnapshot(initSnapshot);
+    const sentinelEntry: HistoryStackEntry = {
+      key: initKey,
+      seq: 0,
+      generation: historyGenerationRef.current,
+      role: 'sentinel',
+      snapshot: initSnapshot,
+    };
+    historyStackRef.current = [sentinelEntry];
+    historyCursorRef.current = 0;
+    historySeqRef.current = 0;
+    historyInitializedRef.current = true;
+
+    const initUrl = buildHistoryUrl(
+      initSnapshot,
+      window.location.pathname,
+      window.location.search,
+      ADMIN_ACCESS_PATH
+    );
+    window.history.replaceState(
+      {
+        __mesa: true,
+        role: 'sentinel',
+        seq: 0,
+        generation: historyGenerationRef.current,
+        snapshot: initSnapshot,
+      } satisfies MesaHistoryEntryState,
+      '',
+      initUrl
+    );
+
+    const ensureActivatedGuardEntry = () => {
+      if (historyStackRef.current.length !== 1 || historyCursorRef.current !== 0) return;
+      const liveSnapshot = currentHistorySnapshotRef.current;
+      const liveKey = serializeHistorySnapshot(liveSnapshot);
+      const nextSeq = ++historySeqRef.current;
+      const guardRole: MesaHistoryEntryState['role'] = isRootHistorySnapshot(liveSnapshot) ? 'root' : 'nav';
+      const guardEntry: HistoryStackEntry = {
+        key: liveKey,
+        seq: nextSeq,
+        generation: historyGenerationRef.current,
+        role: guardRole,
+        snapshot: liveSnapshot,
+      };
+      historyStackRef.current = [historyStackRef.current[0], guardEntry];
+      historyCursorRef.current = 1;
+      const nextUrl = buildHistoryUrl(
+        liveSnapshot,
+        window.location.pathname,
+        window.location.search,
+        ADMIN_ACCESS_PATH
+      );
+      window.history.pushState(
+        {
+          __mesa: true,
+          role: guardRole,
+          seq: nextSeq,
+          generation: historyGenerationRef.current,
+          snapshot: liveSnapshot,
+        } satisfies MesaHistoryEntryState,
+        '',
+        nextUrl
+      );
+    };
+
+    const onPopState = (event: PopStateEvent) => {
+      handlePopStateRef.current(event);
+    };
+
+    window.addEventListener('pointerdown', ensureActivatedGuardEntry, { capture: true, once: true });
+    window.addEventListener('keydown', ensureActivatedGuardEntry, { capture: true, once: true });
+    window.addEventListener('popstate', onPopState);
+
+    return () => {
+      window.removeEventListener('pointerdown', ensureActivatedGuardEntry, { capture: true });
+      window.removeEventListener('keydown', ensureActivatedGuardEntry, { capture: true });
+      window.removeEventListener('popstate', onPopState);
+      if (exitToastTimerRef.current !== null) {
+        window.clearTimeout(exitToastTimerRef.current);
+        exitToastTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Keep browser History synchronized with MESA views, details, tabs, and modals without loops
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.history || !historyInitializedRef.current) return;
+
+    const stack = historyStackRef.current;
+    const cursor = historyCursorRef.current;
+    const currentEntry = stack[cursor];
+    const nextKey = serializeHistorySnapshot(currentHistorySnapshot);
+
+    if (currentEntry && currentEntry.key === nextKey) {
+      return;
+    }
+
+    const prevEntry = cursor > 1 ? stack[cursor - 1] : null;
+    if (prevEntry && prevEntry.role !== 'sentinel' && prevEntry.key === nextKey) {
+      pendingBackTargetSeqRef.current = prevEntry.seq;
+      window.history.back();
+      return;
+    }
+
+    const prevSnapshot = currentEntry?.snapshot || currentHistorySnapshot;
+    const shouldResetGeneration =
+      prevSnapshot.view !== ViewState.LANDING &&
+      currentHistorySnapshot.view === ViewState.LANDING &&
+      !currentHistorySnapshot.modal;
+
+    if (shouldResetGeneration) {
+      historyGenerationRef.current += 1;
+    }
+
+    const canReplace =
+      cursor > 0 &&
+      currentEntry?.role !== 'sentinel' &&
+      shouldReplaceHistoryOnTransition(prevSnapshot, currentHistorySnapshot, isCartOpenRef.current);
+
+    const nextUrl = buildHistoryUrl(
+      currentHistorySnapshot,
+      window.location.pathname,
+      window.location.search,
+      ADMIN_ACCESS_PATH
+    );
+
+    if (canReplace && currentEntry) {
+      const nextRole: MesaHistoryEntryState['role'] = isRootHistorySnapshot(currentHistorySnapshot)
+        ? 'root'
+        : currentEntry.role === 'root'
+          ? 'root'
+          : 'nav';
+      const updatedEntry: HistoryStackEntry = {
+        key: nextKey,
+        seq: currentEntry.seq,
+        generation: historyGenerationRef.current,
+        role: nextRole,
+        snapshot: currentHistorySnapshot,
+      };
+      historyStackRef.current = stack.map((item, idx) => (idx === cursor ? updatedEntry : item));
+      window.history.replaceState(
+        {
+          __mesa: true,
+          role: nextRole,
+          seq: updatedEntry.seq,
+          generation: updatedEntry.generation,
+          snapshot: currentHistorySnapshot,
+        } satisfies MesaHistoryEntryState,
+        '',
+        nextUrl
+      );
+      return;
+    }
+
+    const nextSeq = ++historySeqRef.current;
+    const nextRole: MesaHistoryEntryState['role'] =
+      cursor === 0 && isRootHistorySnapshot(currentHistorySnapshot) ? 'root' : 'nav';
+    const pushedEntry: HistoryStackEntry = {
+      key: nextKey,
+      seq: nextSeq,
+      generation: historyGenerationRef.current,
+      role: nextRole,
+      snapshot: currentHistorySnapshot,
+    };
+    historyStackRef.current = [...stack.slice(0, cursor + 1), pushedEntry];
+    historyCursorRef.current = historyStackRef.current.length - 1;
+
+    window.history.pushState(
+      {
+        __mesa: true,
+        role: nextRole,
+        seq: nextSeq,
+        generation: historyGenerationRef.current,
+        snapshot: currentHistorySnapshot,
+      } satisfies MesaHistoryEntryState,
+      '',
+      nextUrl
+    );
+  }, [currentHistorySnapshot]);
+
   const [filters, setFilters] = useState<FilterState>({
     search: '',
     maxPrice: 50,
@@ -2208,7 +2766,6 @@ function App() {
   const handleAuthModalClose = () => {
     setIsAuthOpen(false);
     if (authInitialRole === 'admin') setAuthInitialRole('client');
-    if (isAdminAccessPath()) window.history.replaceState({}, '', '/');
     landingAuthOriginRef.current = false;
     setPendingBookingDish(null);
     setPendingBookingPayload(null);
@@ -2248,11 +2805,6 @@ function App() {
     if (view !== ViewState.CHEF_PROFILE && view !== ViewState.PUBLIC_STOREFRONT) setSelectedChef(null);
     if (view !== ViewState.ORDERS) setSelectedOrder(null);
     
-    // Pulisci il parametro ?chef= quando si esce dalla vetrina per evitare loop al refresh
-    if (view !== ViewState.PUBLIC_STOREFRONT && view !== ViewState.CHEF_PROFILE && window.location.search.includes('chef=')) {
-      window.history.replaceState({}, '', window.location.pathname);
-    }
-    
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2271,6 +2823,10 @@ function App() {
       onAction?: () => void;
     }
   ) => {
+    if (exitToastTimerRef.current !== null) {
+      window.clearTimeout(exitToastTimerRef.current);
+      exitToastTimerRef.current = null;
+    }
     setToastMessage(message);
     setToastTitle(options?.title);
     setToastVariant(options?.variant || 'success');
@@ -2835,7 +3391,6 @@ function App() {
 
   const handleAuthSuccess = async (user: AppUser, isNewRegistration?: boolean) => {
     setCurrentUser(user);
-    if (isAdminAccessPath()) window.history.replaceState({}, '', '/');
     if (user.role !== 'admin' && authInitialRole === 'admin') setAuthInitialRole('client');
 
     if (isNewRegistration) {
@@ -3332,6 +3887,7 @@ function App() {
 
   if (currentView === ViewState.PUBLIC_STOREFRONT && selectedChef) {
     return (
+      <BackOverlayProvider registry={backOverlayRegistry}>
       <div className="min-h-screen bg-white font-sans text-gray-900">
         <PublicStorefront 
           chef={selectedChef} 
@@ -3385,10 +3941,12 @@ function App() {
           </button>
         )}
       </div>
+      </BackOverlayProvider>
     );
   }
 
   return (
+    <BackOverlayProvider registry={backOverlayRegistry}>
     <div className={`min-h-screen bg-white text-gray-900 font-sans flex flex-col transition-all duration-300 ${
       cartCount > 0 && !isCartBarDismissed && !isCartOpen ? 'pb-44 md:pb-24' : 'pb-24 md:pb-8'
     }`}>
@@ -4024,6 +4582,8 @@ function App() {
             onRejectApplication={handleRejectApplication}
             onDeleteApplication={handleDeleteApplication}
             onUpdateApplication={handleUpdateApplication}
+            initialTab={adminTab}
+            onTabChange={setAdminTab}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -4171,6 +4731,7 @@ function App() {
         }} />
       )}
     </div>
+    </BackOverlayProvider>
   );
 }
 

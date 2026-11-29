@@ -20,6 +20,8 @@ import { AllergensPicker, AllergensRow } from './Allergens';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation } from './italianTerritoryData';
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
+import { AdminTabKey } from '../utils/historyNav';
+import { useBackOverlay } from '../utils/backOverlay';
 
 interface AdminDashboardProps {
   chefs: Chef[];
@@ -41,6 +43,8 @@ interface AdminDashboardProps {
   onRejectApplication?: (appId: string, notes?: string) => void;
   onDeleteApplication?: (appId: string) => void;
   onUpdateApplication?: (appId: string, patch: Partial<ChefApplication>) => Promise<void> | void;
+  initialTab?: AdminTabKey;
+  onTabChange?: (tab: AdminTabKey) => void;
   onPreviewStorefront?: (chef: Chef) => void;
 }
 
@@ -64,9 +68,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onRejectApplication,
   onDeleteApplication,
   onUpdateApplication,
+  initialTab,
+  onTabChange,
   onPreviewStorefront
 }) => {
-  const [adminTab, setAdminTab] = useState<'orders' | 'accounting' | 'dishes' | 'reviews' | 'applications' | 'users' | 'chefs' | 'cockpit' | 'qr-share'>('orders');
+  const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
+
+  useEffect(() => {
+    if (initialTab) {
+      setAdminTab(prev => (prev === initialTab ? prev : initialTab));
+    }
+  }, [initialTab]);
+
+  useEffect(() => {
+    onTabChange?.(adminTab);
+  }, [adminTab, onTabChange]);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'client' | 'chef' | 'admin'>('all');
   const [orderSearch, setOrderSearch] = useState('');
@@ -105,6 +121,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [orderDeleteConfirm, setOrderDeleteConfirm] = useState<{ mode: 'single' | 'bulk'; order?: Order } | null>(null);
   const [isDeletingOrders, setIsDeletingOrders] = useState(false);
   const [orderDeleteError, setOrderDeleteError] = useState<string | null>(null);
+
+  useBackOverlay('admin-doc-preview', Boolean(selectedDocPreview), () => setSelectedDocPreview(null));
+  useBackOverlay('admin-delete-chef', Boolean(chefToDelete), () => {
+    if (!isDeletingChef) setChefToDelete(null);
+  });
+  useBackOverlay('admin-delete-orders', Boolean(orderDeleteConfirm), () => {
+    if (!isDeletingOrders) {
+      setOrderDeleteConfirm(null);
+      setOrderDeleteError(null);
+    }
+  });
+  useBackOverlay('admin-share', isShareModalOpen, () => setIsShareModalOpen(false));
 
   const findLinkedChefUser = (chef: Chef) =>
     registeredUsers.find(
