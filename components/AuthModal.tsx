@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, User, ChefHat, ShieldCheck, MapPin, Eye, EyeOff, Smartphone, Sparkles, ShoppingBag, Lock, ArrowLeft } from 'lucide-react';
 import { AppUser, UserAddress, Chef } from '../types';
 import { auth, db, isFirebaseConfigured } from '../firebase';
@@ -55,6 +55,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -71,6 +72,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setIsSubmitting(false);
     }
   }, [isOpen, initialRole]);
+
+  useEffect(() => {
+    if (isOpen && scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTop = 0;
+    }
+  }, [isOpen, role, mode]);
 
   if (!isOpen) return null;
 
@@ -448,15 +455,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-7">
+        <div
+          ref={scrollBodyRef}
+          className={`flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 pb-6 ${
+            role === 'admin' ? 'pt-14 sm:pt-14' : 'pt-6 sm:pt-7'
+          }`}
+        >
             {/* Banner di Ruolo Ben Visibile per Evitare Errori di Scelta */}
             {role === 'client' && (
-              <div className="mb-4 p-3.5 rounded-2xl bg-orange-50 border-2 border-orange-300 flex flex-col gap-1.5 text-left">
+              <div className="mb-4 p-3.5 rounded-2xl bg-orange-50 border-2 border-orange-300 flex flex-col gap-1.5 text-left shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-                    <User className="w-4 h-4" />
+                    <User className="w-4 h-4 shrink-0" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-black uppercase tracking-wider text-orange-950 leading-snug">
                       {mode === 'login' ? 'ACCESSO AREA CLIENTE' : 'REGISTRAZIONE AREA CLIENTE'}
                     </p>
@@ -480,12 +492,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             {role === 'chef' && (
-              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 flex flex-col gap-1.5 text-left">
+              <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 flex flex-col gap-1.5 text-left shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                    <ChefHat className="w-4 h-4" />
+                    <ChefHat className="w-4 h-4 shrink-0" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-black uppercase tracking-wider text-emerald-950 leading-snug">
                       {mode === 'login' ? 'ACCESSO AREA CUOCO' : 'REGISTRAZIONE AREA CUOCO'}
                     </p>
@@ -509,7 +521,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             {role === 'admin' && (
-              <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-violet-950 border-2 border-violet-500/50 text-white flex flex-col gap-2 text-left shadow-lg">
+              <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-violet-950 border-2 border-violet-500/50 text-white flex flex-col gap-2 text-left shadow-lg shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
@@ -552,7 +564,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMode('login'); setErrorMsg(''); }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${
+                  className={`min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${
                     mode === 'login'
                       ? role === 'chef'
                         ? 'bg-emerald-600 text-white shadow-sm'
@@ -565,7 +577,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMode('register'); setErrorMsg(''); }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-black tracking-tight transition-all ${
+                  className={`min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-black tracking-tight transition-all ${
                     mode === 'register'
                       ? role === 'chef'
                         ? 'bg-emerald-600 text-white shadow-sm'
@@ -589,7 +601,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 : mode === 'login' 
                   ? (role === 'chef'
                       ? 'Accedi per gestire i tuoi piatti e gli ordini della tua cucina.'
-                      : 'Accedi per ordinare dallo storefront, gestire i tuoi indirizzi e i tuoi ordini.')
+                      : 'Accedi per ordinare dalla vetrina, gestire i tuoi indirizzi e i tuoi ordini.')
                   : role === 'client' 
                     ? 'Registrati per ordinare piatti fatti in casa dalle cucine verificate. Il tuo profilo sarà subito visibile nell\'Area Admin.' 
                     : 'Crea il tuo account Cuoco: verrai sincronizzato con l\'Area Admin per la verifica e l\'attivazione nel catalogo MESA.'}
@@ -816,36 +828,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </svg>
                   Accedi con Google
                 </button>
-              </div>
-            )}
-
-            {role !== 'admin' && (
-              <div className="mt-5 text-center text-sm font-medium text-gray-500">
-                {mode === 'login' ? (
-                  <button
-                    type="button"
-                    onClick={() => { setMode('register'); setErrorMsg(''); }}
-                    className={`w-full min-h-[44px] py-3 px-4 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all border ${
-                      role === 'chef'
-                        ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900'
-                        : 'bg-orange-50 hover:bg-orange-100 border-orange-300 text-orange-800'
-                    }`}
-                  >
-                    {role === 'chef' ? <ChefHat className="w-4 h-4 text-emerald-700 shrink-0" /> : <User className="w-4 h-4 text-orange-600 shrink-0" />}
-                    <span>Nuovo su MESA? Registrati</span>
-                  </button>
-                ) : (
-                  <>
-                    Hai già un account?{' '}
-                    <button 
-                      type="button"
-                      onClick={() => { setMode('login'); setErrorMsg(''); }}
-                      className={`font-black hover:underline min-h-[44px] inline-flex items-center px-1 ${role === 'chef' ? 'text-emerald-700' : 'text-orange-600'}`}
-                    >
-                      Accedi
-                    </button>
-                  </>
-                )}
               </div>
             )}
           </div>

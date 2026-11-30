@@ -368,8 +368,8 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
             <XCircle className="w-4 h-4 shrink-0" />
             <span>
               {order.status === 'REJECTED'
-                ? 'Ordine rifiutato dallo chef. Puoi scegliere un altro piatto dallo storefront.'
-                : 'Ordine annullato. Puoi effettuare un nuovo ordine dallo storefront.'}
+                ? 'Ordine rifiutato dallo chef. Puoi scegliere un altro piatto dalla vetrina.'
+                : 'Ordine annullato. Puoi effettuare un nuovo ordine dalla vetrina.'}
             </span>
           </div>
         )}
