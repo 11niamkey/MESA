@@ -3972,7 +3972,17 @@ function App() {
         onChangeAddress={() => setIsAddressGateOpen(true)}
       />
       
-      {currentView === ViewState.HOME && <FilterBar filters={filters} onFilterChange={setFilters} chefs={chefs} />}
+      {currentView === ViewState.HOME && (
+        <FilterBar
+          filters={filters}
+          onFilterChange={setFilters}
+          chefs={chefs}
+          cartCount={cartCount}
+          isCartOpen={isCartOpen}
+          onCartClick={() => setIsCartOpen(true)}
+          showCartButton={currentUser?.role !== 'chef'}
+        />
+      )}
 
       {currentUser?.role === 'chef' && activeAlertPendingOrders.length > 0 && (() => {
         const newestPending = activeAlertPendingOrders[0];
@@ -4611,10 +4621,8 @@ function App() {
       <BottomNav
         currentView={currentView}
         onNavigate={navigateTo}
-        cartCount={cartCount}
         orderCount={activeOrdersCount}
         hasUnreadOrders={hasUnreadOrderAlerts}
-        onCartClick={() => setIsCartOpen(true)}
         isCartOpen={isCartOpen}
         userRole={currentUser?.role}
       />

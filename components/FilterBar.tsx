@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, ChevronDown, ChevronUp, X, Check } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, ChevronUp, X, Check, ShoppingBag } from 'lucide-react';
 import { Chef, FilterState } from '../types';
 import { MOCK_CHEFS } from '../constants';
 import { CountryFlag } from './CountryFlag';
@@ -91,9 +91,21 @@ interface FilterBarProps {
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
   chefs?: Chef[];
+  cartCount?: number;
+  isCartOpen?: boolean;
+  onCartClick?: () => void;
+  showCartButton?: boolean;
 }
 
-export const FilterBar: React.FC<FilterBarProps> = ({ filters, onFilterChange, chefs = MOCK_CHEFS }) => {
+export const FilterBar: React.FC<FilterBarProps> = ({
+  filters,
+  onFilterChange,
+  chefs = MOCK_CHEFS,
+  cartCount = 0,
+  isCartOpen = false,
+  onCartClick,
+  showCartButton = true,
+}) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const categoryOptions: {
@@ -448,10 +460,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onFilterChange, c
         className="sticky top-16 md:top-20 z-20 bg-white/95 backdrop-blur-md border-b border-orange-100 shadow-sm"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-          <div className="max-w-2xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div aria-hidden="true" />
-
-            <div className="flex items-center justify-center gap-3.5 sm:gap-5">
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
+            <div className="flex-1 min-w-0 flex items-center justify-start sm:justify-center gap-2.5 sm:gap-5">
               {categoryOptions.map(cat => {
                 const isActive = filters.categories.includes(cat.name);
                 return (
@@ -488,22 +498,56 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onFilterChange, c
                   </button>
                 );
               })}
-            </div>
 
-            <div className="flex justify-end">
               {filters.categories.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onFilterChange({ ...filters, categories: [] })}
                   title="Svuota preferenze alimentari"
                   aria-label="Svuota preferenze alimentari"
-                  className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-full bg-black text-white hover:bg-orange-600 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95 shadow-sm"
+                  className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1 w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-full bg-black text-white hover:bg-orange-600 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95 shadow-sm"
                 >
                   <X className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline whitespace-nowrap">Svuota</span>
                 </button>
               )}
             </div>
+
+            {showCartButton && onCartClick && (
+              <div className="shrink-0 pl-3 sm:pl-5 border-l border-gray-200 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={onCartClick}
+                  aria-label={cartCount > 0 ? `Apri Carrello (${cartCount})` : 'Apri Carrello'}
+                  title={cartCount > 0 ? `Carrello (${cartCount})` : 'Apri Carrello'}
+                  className="group flex flex-col items-center justify-center shrink-0 cursor-pointer focus:outline-none active:scale-95 transition-transform"
+                >
+                  <div
+                    className={`relative w-11 h-11 rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
+                      isCartOpen || cartCount > 0
+                        ? 'bg-orange-100 border-orange-600 text-orange-700 ring-2 ring-orange-500/30 shadow-md shadow-orange-500/20 scale-105'
+                        : 'bg-orange-50/70 border-orange-200 text-orange-700 hover:bg-orange-100/80 hover:border-orange-400'
+                    }`}
+                  >
+                    <ShoppingBag className="w-5 h-5 shrink-0" />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white border-2 border-white flex items-center justify-center text-[9px] font-black leading-none shadow-sm">
+                        {cartCount}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`text-[10px] leading-none mt-1 tracking-tight whitespace-nowrap transition-colors ${
+                      isCartOpen || cartCount > 0
+                        ? 'text-orange-700 font-black'
+                        : 'font-bold text-orange-950/80'
+                    }`}
+                  >
+                    Carrello
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

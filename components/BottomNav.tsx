@@ -1,14 +1,12 @@
 import React from 'react';
-import { Home, ChefHat, Heart, ClipboardList, Compass, ShoppingBag } from 'lucide-react';
+import { Home, ChefHat, Heart, ClipboardList, Compass } from 'lucide-react';
 import { AppUser, ViewState } from '../types';
 
 interface BottomNavProps {
   currentView: ViewState;
   onNavigate: (view: ViewState) => void;
-  cartCount: number;
   orderCount?: number;
   hasUnreadOrders?: boolean;
-  onCartClick: () => void;
   isCartOpen?: boolean;
   userRole?: AppUser['role'];
 }
@@ -16,10 +14,8 @@ interface BottomNavProps {
 export const BottomNav: React.FC<BottomNavProps> = ({
   currentView,
   onNavigate,
-  cartCount,
   orderCount = 0,
   hasUnreadOrders = false,
-  onCartClick,
   isCartOpen = false,
   userRole,
 }) => {
@@ -46,7 +42,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-t border-white/10 px-1 pb-safe-area-inset-bottom md:hidden shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.5)]">
-      <div className={`grid ${isChefMode ? 'grid-cols-4' : 'grid-cols-6'} items-center h-16 w-full max-w-lg mx-auto`}>
+      <div className={`grid ${isChefMode ? 'grid-cols-4' : 'grid-cols-5'} items-center h-16 w-full max-w-lg mx-auto`}>
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = !isCartOpen && currentView === item.view;
@@ -89,34 +85,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             </button>
           );
         })}
-
-        {/* Carrello nella barra in basso su mobile (solo clienti/ospiti) */}
-        {!isChefMode && (
-          <button
-            type="button"
-            onClick={onCartClick}
-            className={`min-w-0 flex flex-col items-center justify-center h-full px-0.5 transition-all duration-200 active:scale-90 select-none ${
-              isCartOpen || cartCount > 0 ? 'text-orange-500' : 'text-gray-400 hover:text-gray-200'
-            }`}
-            aria-label="Apri Carrello"
-          >
-            <div className={`relative transition-transform duration-300 ${isCartOpen ? '-translate-y-0.5' : ''}`}>
-              <ShoppingBag className={`w-5 h-5 shrink-0 ${isCartOpen ? 'fill-orange-500/10' : ''}`} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[9px] font-black leading-none text-white bg-orange-600 rounded-full border border-black shadow-md">
-                  {cartCount}
-                </span>
-              )}
-            </div>
-            <span
-              className={`text-[8.5px] min-[375px]:text-[9.5px] font-black uppercase tracking-tight leading-none mt-1.5 whitespace-nowrap transition-opacity ${
-                isCartOpen || cartCount > 0 ? 'opacity-100' : 'opacity-75'
-              }`}
-            >
-              Carrello
-            </span>
-          </button>
-        )}
       </div>
     </nav>
   );
