@@ -375,7 +375,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onFilterChange, c
 
         {/* Advanced Filters Expandable Drawer */}
         {isExpanded && (
-          <div className="mt-4 pt-5 border-t border-gray-100 animate-slide-up space-y-5 max-h-[55vh] overflow-y-auto">
+          <div className="mt-4 pt-5 border-t border-gray-100 animate-slide-up space-y-5 max-h-[55dvh] overflow-y-auto">
             {/* Price Filter */}
             <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>

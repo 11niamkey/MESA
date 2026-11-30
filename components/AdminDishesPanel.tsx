@@ -331,21 +331,20 @@ const DishEditorModal: React.FC<DishEditorModalProps> = ({ draft, chefs, singleC
   const isInlinePhoto = draft.image.startsWith('data:');
 
   return (
-    <div className="fixed inset-0 z-[110] overflow-y-auto" role="dialog" aria-modal="true" aria-label={isNew ? 'Nuovo piatto' : `Modifica ${draft.original?.name}`}>
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => !isSaving && onClose()} />
-        <div className="relative w-full max-w-4xl bg-white rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in-up">
-          <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-gray-100">
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-orange-600">{isNew ? 'Nuovo piatto' : 'Modifica piatto'}</p>
-              <h3 className="text-xl font-black italic tracking-tight text-gray-900">{draft.name.trim() || 'Senza nome'}</h3>
-            </div>
-            <button onClick={onClose} disabled={isSaving} className="p-2.5 rounded-2xl text-gray-400 hover:text-black hover:bg-gray-100 transition-colors" aria-label="Chiudi">
-              <X className="w-5 h-5" />
-            </button>
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 overflow-hidden" role="dialog" aria-modal="true" aria-label={isNew ? 'Nuovo piatto' : `Modifica ${draft.original?.name}`}>
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => !isSaving && onClose()} />
+      <div className="relative z-10 w-full max-w-4xl max-h-[90dvh] flex flex-col bg-white rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden animate-fade-in-up">
+        <div className="shrink-0 flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-gray-100 bg-white">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-orange-600">{isNew ? 'Nuovo piatto' : 'Modifica piatto'}</p>
+            <h3 className="text-lg sm:text-xl font-black italic tracking-tight text-gray-900 truncate">{draft.name.trim() || 'Senza nome'}</h3>
           </div>
+          <button type="button" onClick={onClose} disabled={isSaving} className="min-w-[44px] min-h-[44px] p-2.5 rounded-2xl text-gray-400 hover:text-black hover:bg-gray-100 transition-colors flex items-center justify-center shrink-0" aria-label="Chiudi">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 sm:p-8">
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 p-5 sm:p-8">
             {/* Photo */}
             <div className="space-y-3">
               <div
@@ -514,37 +513,39 @@ const DishEditorModal: React.FC<DishEditorModalProps> = ({ draft, chefs, singleC
                 <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>
               )}
             </div>
-          </div>
+        </div>
 
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 px-6 sm:px-8 py-5 bg-gray-50 border-t border-gray-100">
-            {!isNew ? (
-              <button
-                onClick={handleDelete}
-                disabled={isSaving}
-                className={`px-5 py-3 text-[10px] font-black uppercase tracking-widest rounded-2xl transition-all flex items-center justify-center gap-2 ${
-                  confirmDelete ? 'bg-red-600 text-white' : 'text-red-600 hover:bg-red-50'
-                }`}
-              >
-                <Trash2 className="w-4 h-4" /> {confirmDelete ? 'Conferma eliminazione' : 'Elimina piatto'}
-              </button>
-            ) : <span />}
-            <div className="flex gap-3">
-              <button
-                onClick={onClose}
-                disabled={isSaving}
-                className="flex-1 sm:flex-none px-6 py-3 bg-white border border-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-widest rounded-2xl hover:bg-gray-100 transition-all"
-              >
-                Annulla
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={!canSave}
-                className="flex-1 sm:flex-none px-8 py-3 bg-orange-600 text-black text-[10px] font-black uppercase tracking-widest rounded-2xl hover:bg-black hover:text-white disabled:opacity-40 disabled:hover:bg-orange-600 disabled:hover:text-black transition-all flex items-center justify-center gap-2 shadow-lg"
-              >
-                {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isNew ? 'Aggiungi piatto' : 'Salva modifiche'}
-              </button>
-            </div>
+        <div className="shrink-0 sticky bottom-0 z-20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 px-5 sm:px-8 pt-3.5 pb-sticky-safe bg-gray-50 border-t border-gray-200 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.1)]">
+          {!isNew ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isSaving}
+              className={`min-h-[44px] px-5 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-2xl transition-all flex items-center justify-center gap-2 ${
+                confirmDelete ? 'bg-red-600 text-white' : 'text-red-600 hover:bg-red-50'
+              }`}
+            >
+              <Trash2 className="w-4 h-4" /> {confirmDelete ? 'Conferma eliminazione' : 'Elimina piatto'}
+            </button>
+          ) : <span className="hidden sm:inline" />}
+          <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSaving}
+              className="min-h-[44px] px-5 py-2.5 bg-white border border-gray-200 text-gray-700 text-[10px] font-black uppercase tracking-widest rounded-2xl hover:bg-gray-100 transition-all"
+            >
+              Annulla
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!canSave}
+              className="min-h-[44px] px-6 py-2.5 bg-orange-600 text-black text-[10px] font-black uppercase tracking-widest rounded-2xl hover:bg-black hover:text-white disabled:opacity-40 disabled:hover:bg-orange-600 disabled:hover:text-black transition-all flex items-center justify-center gap-2 shadow-lg"
+            >
+              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isNew ? 'Aggiungi piatto' : 'Salva modifiche'}
+            </button>
           </div>
         </div>
       </div>

@@ -861,12 +861,14 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               </div>
             </div>
 
-            <button 
-              type="submit" 
-              className="px-8 py-4 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl transition-all active:scale-95 flex items-center gap-2"
-            >
-              <Check className="w-4 h-4" strokeWidth={3} /> Salva Dati Profilo
-            </button>
+            <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 pt-3.5 pb-2 -mx-6 px-6 md:mx-0 md:px-0">
+              <button 
+                type="submit" 
+                className="w-full sm:w-auto min-h-[44px] px-8 py-3.5 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2"
+              >
+                <Check className="w-4 h-4" strokeWidth={3} /> Salva Dati Profilo
+              </button>
+            </div>
           </form>
 
           {currentUser.role !== 'admin' && onDeleteOwnProfile && (
@@ -1074,12 +1076,14 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   <p className="text-red-500 text-xs font-bold uppercase tracking-widest">{addressError}</p>
                 )}
 
-                <button 
-                  type="submit" 
-                  className="px-8 py-4.5 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg transition-all active:scale-95 flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" /> Registra Indirizzo per Verifica
-                </button>
+                <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 pt-3.5 pb-2 -mx-6 px-6 md:mx-0 md:px-0">
+                  <button 
+                    type="submit" 
+                    className="w-full sm:w-auto min-h-[44px] px-8 py-3.5 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" /> Registra Indirizzo per Verifica
+                  </button>
+                </div>
               </form>
             </div>
           </div>
@@ -1489,12 +1493,14 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                 <label htmlFor="haccp" className="text-xs uppercase font-black text-gray-600 cursor-pointer select-none">Consenti disponibilità sul mercato per oggi</label>
               </div>
 
-              <button 
-                type="submit" 
-                className="px-8 py-4.5 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl transition-all active:scale-95 flex items-center gap-2"
-              >
-                <Check className="w-4 h-4" strokeWidth={3} /> Salva Configurazione Cucina
-              </button>
+              <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 pt-3.5 pb-2 -mx-6 px-6 md:mx-0 md:px-0">
+                <button 
+                  type="submit" 
+                  className="w-full sm:w-auto min-h-[44px] px-8 py-3.5 bg-black text-white hover:bg-orange-600 font-black uppercase tracking-widest text-xs rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <Check className="w-4 h-4" strokeWidth={3} /> Salva Configurazione Cucina
+                </button>
+              </div>
             </form>
 
             {/* Sezione Esempio Singolo Richiudibile (Spunto per Registrazione) */}
@@ -1847,12 +1853,12 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                           </span>
 
                           {order.status === 'PENDING_CONFIRMATION' && onUpdateOrderStatus && (
-                            <div className="flex items-center gap-2">
+                            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                               <button
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleChefStatusChange(order.id, 'CONFIRMED')}
-                                className="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-50"
+                                className="min-h-[44px] px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-50"
                               >
                                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                                 <span>Conferma</span>
@@ -1861,7 +1867,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleChefStatusChange(order.id, 'REJECTED')}
-                                className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-50"
+                                className="min-h-[44px] px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-50"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                                 <span>Rifiuta</span>

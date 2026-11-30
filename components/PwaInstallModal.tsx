@@ -55,16 +55,16 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Salva MESA sulla schermata Home"
     >
       <div className="fixed inset-0 bg-black/75 backdrop-blur-sm animate-fade-in" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up border-t-8 border-orange-500">
+      <div className="relative z-10 w-full max-w-lg max-h-[90dvh] flex flex-col bg-white rounded-[2rem] shadow-2xl overflow-hidden animate-fade-in-up border-t-8 border-orange-500">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-gray-50 border-b border-gray-100">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 bg-gray-50 border-b border-gray-100">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/icons/icon-192.png"
@@ -90,7 +90,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-5 sm:p-6 max-h-[78vh] overflow-y-auto space-y-4 text-left">
+        <div className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto space-y-4 text-left">
           {isStandaloneInstalled || promptOutcome === 'accepted' ? (
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
               <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
@@ -210,6 +210,28 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               </li>
             </ol>
           </div>
+        </div>
+
+        {/* Sticky Footer */}
+        <div className="shrink-0 sticky bottom-0 z-20 bg-gray-50 border-t border-gray-200 px-5 sm:px-6 pt-3.5 pb-sticky-safe flex flex-wrap items-center justify-end gap-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.08)]">
+          {!(isStandaloneInstalled || promptOutcome === 'accepted') && deferredPrompt && (
+            <button
+              type="button"
+              disabled={isPrompting}
+              onClick={() => void handleDirectInstall()}
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 disabled:opacity-60"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              <span>{isPrompting ? 'Conferma...' : 'Installa App'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-black hover:bg-orange-600 text-white font-black uppercase tracking-wider text-xs transition-colors"
+          >
+            Chiudi
+          </button>
         </div>
       </div>
     </div>

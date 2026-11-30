@@ -250,7 +250,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4">
       <div className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity" onClick={onClose} />
 
-      <div className="relative z-10 flex flex-col max-h-[90vh] overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-2xl border-t-8 border-orange-500 animate-fade-in-up">
+      <div className="relative z-10 flex flex-col max-h-[90dvh] overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-2xl border-t-8 border-orange-500 animate-fade-in-up">
           
           {/* Header */}
           <div className="bg-gray-50 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between border-b border-gray-100 shrink-0">
@@ -422,11 +422,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                 </h4>
 
                 {/* Delivery Mode */}
-                <div className="flex items-stretch gap-1.5 p-1 bg-gray-100 rounded-xl">
+                <div className="grid grid-cols-2 gap-2 p-1.5 bg-gray-100 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setDeliveryMode('pickup')}
-                    className={`shrink-0 flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all whitespace-nowrap ${
+                    className={`min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                       deliveryMode === 'pickup' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                     }`}
                   >
@@ -436,12 +436,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   <button
                     type="button"
                     onClick={() => setDeliveryMode('delivery')}
-                    className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all whitespace-nowrap overflow-hidden ${
+                    className={`min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all ${
                       deliveryMode === 'delivery' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                     }`}
                   >
                     <Truck className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Domicilio <span className="text-[11px] opacity-85">(+€2.50)</span></span>
+                    <span>Domicilio (+€2.50)</span>
                   </button>
                 </div>
 
@@ -590,7 +590,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
             </div>
           </div>
 
-          <div className="bg-gray-50 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-gray-200 space-y-2.5 shrink-0">
+          <div className="sticky bottom-0 z-20 bg-gray-50 px-4 sm:px-6 pt-3.5 sm:pt-4 pb-sticky-safe border-t border-gray-200 space-y-2.5 shrink-0 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
             <div className="bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 flex items-start gap-2 text-left">
               <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
               <p className="text-xs font-semibold text-black leading-snug">
@@ -603,11 +603,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
               <div className="text-xs sm:text-sm text-black font-medium hidden lg:block whitespace-nowrap">
                 {deliveryMode === 'delivery' ? 'Consegna (+€2.50)' : 'Ritiro presso Chef'}
               </div>
-              <div className="flex flex-wrap sm:flex-nowrap gap-2 w-full sm:w-auto sm:ml-auto">
+              <div className="grid grid-cols-2 sm:flex sm:flex-nowrap gap-2 w-full sm:w-auto sm:ml-auto">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 sm:flex-none px-4 py-2.5 text-sm text-gray-600 font-medium hover:bg-gray-200 rounded-xl transition-colors whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2.5 text-sm text-gray-700 bg-white border border-gray-200 font-bold hover:bg-gray-100 rounded-xl transition-colors"
                 >
                   Annulla
                 </button>
@@ -616,7 +616,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                     type="button"
                     onClick={handleAddToCartClick}
                     disabled={!isSelectedDateValid || !time}
-                    className="flex-1 sm:flex-none px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center gap-1.5"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>Aggiungi al carrello</span>
@@ -626,7 +626,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   type="button"
                   onClick={handleConfirm}
                   disabled={!isSelectedDateValid || !time}
-                  className="flex-1 sm:flex-none px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center whitespace-nowrap"
+                  className="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center"
                 >
                   Invia Prenotazione
                 </button>

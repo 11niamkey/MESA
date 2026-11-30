@@ -3950,7 +3950,9 @@ function App() {
   return (
     <BackOverlayProvider registry={backOverlayRegistry}>
     <div className={`min-h-screen bg-white text-gray-900 font-sans flex flex-col transition-all duration-300 ${
-      cartCount > 0 && !isCartBarDismissed && !isCartOpen ? 'pb-44 md:pb-24' : 'pb-24 md:pb-8'
+      cartCount > 0 && !isCartBarDismissed && !isCartOpen
+        ? 'pb-[calc(11.5rem+env(safe-area-inset-bottom))] md:pb-24'
+        : 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10'
     }`}>
       <Header 
         cartCount={cartCount} 

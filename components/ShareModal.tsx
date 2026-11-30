@@ -137,19 +137,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Condividi MESA">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-hidden" role="dialog" aria-modal="true" aria-label="Condividi MESA">
       <div className="fixed inset-0 bg-black/95 backdrop-blur-xl animate-fade-in" onClick={onClose} />
       
-      <div className="relative bg-white w-full max-w-2xl rounded-[4rem] shadow-2xl overflow-hidden animate-fade-in-up border border-gray-100 flex flex-col md:flex-row max-h-[90vh]">
+      <div className="relative bg-white w-full max-w-2xl rounded-[2rem] sm:rounded-[3rem] shadow-2xl overflow-hidden animate-fade-in-up border border-gray-100 flex flex-col md:flex-row max-h-[90dvh]">
         
         {/* Lato Sinistro: QR Code & Diagnostica */}
-        <div className="bg-black p-8 text-white flex flex-col items-center justify-center text-center md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-white/10">
-          <div className="w-14 h-14 bg-orange-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-orange-900/20 overflow-hidden p-0.5">
-             <img src="/icons/icon-192.png" alt="MESA Logo" className="w-full h-full object-cover rounded-xl" />
-          </div>
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-orange-500 mb-6">MESA Access</p>
-          <div className="relative bg-white p-4 rounded-[2.5rem] shadow-[0_0_50px_rgba(249,115,22,0.4)] group aspect-square flex items-center justify-center w-full max-w-[180px]">
-             {!qrLoaded && <div className="absolute inset-0 flex items-center justify-center bg-white rounded-[2.5rem]"><Loader2 className="w-6 h-6 text-orange-500 animate-spin" /></div>}
+        <div className="bg-black p-4 sm:p-6 md:p-8 text-white flex flex-row md:flex-col items-center justify-center gap-4 md:gap-0 text-left md:text-center md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-white/10">
+          <div className="relative bg-white p-2.5 sm:p-4 rounded-2xl md:rounded-[2.5rem] shadow-[0_0_50px_rgba(249,115,22,0.35)] group aspect-square flex items-center justify-center w-24 sm:w-32 md:w-full md:max-w-[180px] shrink-0">
+             {!qrLoaded && <div className="absolute inset-0 flex items-center justify-center bg-white rounded-2xl md:rounded-[2.5rem]"><Loader2 className="w-6 h-6 text-orange-500 animate-spin" /></div>}
              {qrDataUrl && (
                <img 
                  src={qrDataUrl} 
@@ -158,107 +154,116 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
                />
              )}
           </div>
-          <p className="mt-4 text-[10px] font-bold text-gray-300 leading-snug max-w-[180px]">
-            Inquadra per scoprire e ordinare piatti fatti in casa su MESA
-          </p>
-          <div className="mt-4 space-y-2">
-             <div className={`flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest ${isLocalhost ? 'text-red-500' : 'text-green-500'}`}>
-                {isLocalhost ? <AlertCircle className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
-                {isLocalhost ? 'Ambiente Locale' : 'Link Pubblico'}
-             </div>
-             <p className="text-[9px] text-gray-500 leading-relaxed font-bold uppercase tracking-tight">
-                {isLocalhost ? 'Attenzione: condividi questo link solo se sei in produzione.' : 'Il link è pronto per essere distribuito globalmente.'}
-             </p>
+          <div className="min-w-0 flex-1 md:flex-none md:mt-5">
+            <div className="hidden md:flex w-14 h-14 bg-orange-600 rounded-2xl items-center justify-center mb-4 mx-auto shadow-lg shadow-orange-900/20 overflow-hidden p-0.5">
+               <img src="/icons/icon-192.png" alt="MESA Logo" className="w-full h-full object-cover rounded-xl" />
+            </div>
+            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-orange-500 mb-1 md:mb-2">MESA Access</p>
+            <p className="text-[11px] font-bold text-gray-300 leading-snug md:max-w-[180px] md:mx-auto">
+              Inquadra per scoprire e ordinare piatti fatti in casa su MESA
+            </p>
+            <div className="mt-2 md:mt-4">
+               <div className={`flex items-center md:justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${isLocalhost ? 'text-red-500' : 'text-green-500'}`}>
+                  {isLocalhost ? <AlertCircle className="w-3 h-3 shrink-0" /> : <ShieldCheck className="w-3 h-3 shrink-0" />}
+                  {isLocalhost ? 'Ambiente Locale' : 'Link Pubblico'}
+               </div>
+            </div>
           </div>
         </div>
 
         {/* Lato Destro: Configurazione Condivisione */}
-        <div className="p-8 md:p-12 flex-1 overflow-y-auto">
-          <div className="flex justify-between items-center mb-8">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="shrink-0 flex justify-between items-center px-5 sm:px-8 pt-5 pb-3 border-b border-gray-100 bg-white">
             <div>
-               <h2 className="text-3xl font-black text-gray-900 tracking-tighter italic leading-none">Condividi</h2>
-               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2">MESA Share v2.7</p>
+               <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tighter italic leading-none">Condividi</h2>
+               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1.5">MESA Share v2.7</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="Chiudi" className="p-3 text-gray-300 hover:text-black transition-colors rounded-full hover:bg-gray-50">
+            <button type="button" onClick={onClose} aria-label="Chiudi" className="min-w-[44px] min-h-[44px] p-2.5 text-gray-400 hover:text-black transition-colors rounded-full hover:bg-gray-100 flex items-center justify-center">
               <X className="w-6 h-6" />
             </button>
           </div>
-          
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-3 px-1">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">URL Pubblico</p>
-              <button 
-                onClick={() => setIsEditingLink(!isEditingLink)}
-                className="text-[10px] font-black text-orange-600 uppercase flex items-center gap-1.5 hover:underline"
-              >
-                <Edit2 className="w-3 h-3" /> {isEditingLink ? 'Salva' : 'Modifica'}
-              </button>
-            </div>
-            <div className={`p-5 rounded-3xl border-2 flex items-center gap-4 transition-all ${isEditingLink ? 'border-orange-500 bg-white shadow-xl shadow-orange-50' : 'border-gray-50 bg-gray-50'}`}>
-              <div className={`p-2 rounded-xl ${isEditingLink ? 'bg-orange-100 text-orange-600' : 'bg-gray-200 text-gray-400'}`}>
-                <Link className="w-4 h-4" />
+
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-5 space-y-5">
+            <div>
+              <div className="flex items-center justify-between mb-2.5 px-1">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">URL Pubblico</p>
+                <button 
+                  type="button"
+                  onClick={() => setIsEditingLink(!isEditingLink)}
+                  className="text-[10px] font-black text-orange-600 uppercase flex items-center gap-1.5 hover:underline min-h-[36px] px-1"
+                >
+                  <Edit2 className="w-3 h-3" /> {isEditingLink ? 'Salva' : 'Modifica'}
+                </button>
               </div>
-              <input 
-                type="text"
-                value={customUrl}
-                readOnly={!isEditingLink}
-                onChange={(e) => setCustomUrl(e.target.value)}
-                className="bg-transparent flex-1 text-sm font-bold text-gray-700 outline-none"
-              />
+              <div className={`p-3.5 sm:p-4 rounded-2xl border-2 flex items-center gap-3 transition-all ${isEditingLink ? 'border-orange-500 bg-white shadow-xl shadow-orange-50' : 'border-gray-100 bg-gray-50'}`}>
+                <div className={`p-2 rounded-xl shrink-0 ${isEditingLink ? 'bg-orange-100 text-orange-600' : 'bg-gray-200 text-gray-400'}`}>
+                  <Link className="w-4 h-4" />
+                </div>
+                <input 
+                  type="text"
+                  value={customUrl}
+                  readOnly={!isEditingLink}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  className="bg-transparent flex-1 min-w-0 text-xs sm:text-sm font-bold text-gray-700 outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(templates) as Array<keyof typeof templates>).map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  onClick={() => setSelectedTemplate(t)}
+                  className={`min-h-[48px] py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-1.5 transition-all border-2 ${
+                    selectedTemplate === t ? 'bg-black text-white border-black shadow-lg' : 'bg-white border-gray-100 text-gray-500 hover:border-orange-200'
+                  }`}
+                >
+                  {templates[t].icon}
+                  {templates[t].label}
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-gray-50 p-4 sm:p-5 rounded-3xl border border-gray-100 relative">
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Anteprima Messaggio</p>
+              <p className="text-[11px] font-bold text-gray-600 leading-relaxed italic">"{fullMessage}"</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 mb-8">
-            {(Object.keys(templates) as Array<keyof typeof templates>).map((t) => (
-              <button
-                key={t}
-                onClick={() => setSelectedTemplate(t)}
-                className={`py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-2 transition-all border-2 ${
-                  selectedTemplate === t ? 'bg-black text-white border-black shadow-lg scale-105' : 'bg-white border-gray-100 text-gray-400 hover:border-orange-200'
-                }`}
-              >
-                {templates[t].icon}
-                {templates[t].label}
-              </button>
-            ))}
-          </div>
-
-          <div className="bg-gray-50 p-6 rounded-[2.5rem] border border-gray-100 mb-8 relative">
-            <div className="absolute -top-2 -left-2 bg-orange-600 text-black p-1.5 rounded-xl shadow-lg">
-               <MessageSquare className="w-3 h-3" />
-            </div>
-            <p className="text-[10px] font-black text-gray-300 uppercase tracking-widest mb-3">Anteprima Messaggio</p>
-            <p className="text-[11px] font-bold text-gray-600 leading-relaxed italic">"{fullMessage}"</p>
-          </div>
-
-          <div className="space-y-4">
+          <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-5 sm:px-8 pt-3.5 pb-sticky-safe shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.1)] space-y-2.5">
              <button 
+                type="button"
                 onClick={handleNativeShare}
-                className="w-full flex items-center justify-center gap-4 py-5 bg-orange-600 text-black rounded-[2rem] font-black uppercase tracking-widest text-xs hover:bg-black hover:text-white transition-all shadow-xl active:scale-95 group"
+                className="w-full min-h-[48px] flex items-center justify-center gap-3 py-3 bg-orange-600 text-black rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-black hover:text-white transition-all shadow-lg active:scale-95 group"
               >
-                <Share2 className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                <Share2 className="w-4 h-4 group-hover:rotate-12 transition-transform shrink-0" />
                 <span>Condividi Ora</span>
               </button>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2">
                 <button 
+                  type="button"
                   onClick={handleCopy}
-                  className={`flex-1 min-w-[130px] flex items-center justify-center gap-2 py-4 rounded-[2rem] font-black uppercase tracking-widest text-[10px] border-2 transition-all ${copied ? 'bg-green-500 text-white border-green-500 shadow-lg' : 'bg-white border-gray-200 text-gray-900 hover:border-orange-200'}`}
+                  className={`flex-1 min-w-[120px] min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl font-black uppercase tracking-widest text-[10px] border-2 transition-all ${copied ? 'bg-green-500 text-white border-green-500 shadow-lg' : 'bg-white border-gray-200 text-gray-900 hover:border-orange-200'}`}
                 >
                   {copied ? <Check className="w-4 h-4 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
-                  {copied ? 'Link copiato!' : 'Copia Link'}
+                  <span>{copied ? 'Copiato!' : 'Copia Link'}</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={handleDownloadQr}
                   disabled={!qrDataUrl}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-2 py-4 rounded-[2rem] font-black uppercase tracking-widest text-[10px] border-2 border-gray-200 bg-gray-900 text-white hover:bg-orange-600 hover:border-orange-600 transition-all disabled:opacity-50"
+                  className="flex-1 min-w-[125px] min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl font-black uppercase tracking-widest text-[10px] border-2 border-gray-900 bg-gray-900 text-white hover:bg-orange-600 hover:border-orange-600 transition-all disabled:opacity-50"
                 >
                   <Download className="w-4 h-4 shrink-0" />
-                  <span>Scarica QR (PNG)</span>
+                  <span>Scarica QR</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={() => handleSocialShare('whatsapp')}
-                  className="px-6 py-4 bg-green-50 text-green-600 rounded-[2rem] flex items-center justify-center hover:bg-green-600 hover:text-white transition-all border border-green-100 shadow-sm"
+                  aria-label="Condividi su WhatsApp"
+                  className="min-w-[48px] min-h-[44px] px-4 py-2.5 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center hover:bg-green-600 hover:text-white transition-all border border-green-100 shadow-sm"
                 >
                   <MessageCircle className="w-5 h-5 shrink-0" />
                 </button>

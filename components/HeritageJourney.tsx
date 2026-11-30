@@ -68,10 +68,10 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-0 md:p-10 animate-fade-in">
       <div className="fixed inset-0 bg-black/95 backdrop-blur-2xl" onClick={onClose}></div>
       
-      <div className="relative w-full max-w-4xl h-full md:h-auto md:max-h-[90vh] bg-white/5 border border-white/10 md:rounded-[4rem] overflow-hidden shadow-[0_0_100px_rgba(234,88,12,0.2)] flex flex-col md:flex-row">
+      <div className="relative w-full max-w-4xl h-[100dvh] md:h-auto md:max-h-[90dvh] bg-white/5 border border-white/10 md:rounded-[4rem] overflow-hidden shadow-[0_0_100px_rgba(234,88,12,0.2)] flex flex-col md:flex-row">
         
         {/* Immagine Piatto laterale */}
-        <div className="w-full md:w-2/5 h-64 md:h-auto relative">
+        <div className="w-full md:w-2/5 h-52 sm:h-64 md:h-auto shrink-0 relative">
           <img 
             src={dish.image || DEFAULT_FOOD_IMAGE} 
             alt={dish.name} 
@@ -98,15 +98,16 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
         </div>
 
         {/* Contenuto Narrativo */}
-        <div className="flex-1 p-8 md:p-16 overflow-y-auto custom-scrollbar bg-black/40 backdrop-blur-3xl text-white">
-          <button 
-            type="button"
-            onClick={onClose}
-            aria-label="Chiudi"
-            className="absolute top-10 right-10 p-4 bg-white/5 hover:bg-orange-600 rounded-2xl text-white transition-all hidden md:block"
-          >
-            <X className="w-6 h-6" />
-          </button>
+        <div className="flex-1 min-h-0 flex flex-col bg-black/80 backdrop-blur-3xl text-white overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-6 sm:p-8 md:p-14 md:pr-20">
+            <button 
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi"
+              className="absolute top-6 right-6 p-3.5 bg-white/10 hover:bg-orange-600 rounded-2xl text-white transition-all hidden md:flex items-center justify-center min-w-[44px] min-h-[44px] z-20"
+            >
+              <X className="w-6 h-6" />
+            </button>
 
           {loading ? (
             <div className="h-full flex flex-col items-center justify-center gap-6 py-20">
@@ -160,19 +161,23 @@ export const HeritageJourney: React.FC<HeritageJourneyProps> = ({ chef, dish, on
                  <h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-orange-500 mb-4">
                     <Coffee className="w-4 h-4" /> Il Tuo Rituale MESA
                  </h4>
-                 <p className="text-lg font-bold italic text-orange-100 leading-relaxed relative z-10">
-                   {data.ritual}
-                 </p>
+                <p className="text-lg font-bold italic text-orange-100 leading-relaxed relative z-10">
+                  {data.ritual}
+                </p>
               </div>
-
-              <button 
-                onClick={onClose}
-                className="w-full py-6 bg-white text-black rounded-3xl font-black uppercase tracking-widest text-xs hover:bg-orange-600 hover:text-white transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-3"
-              >
-                Ho compreso lo spirito. Prenoto.
-              </button>
             </div>
           )}
+          </div>
+
+          <div className="shrink-0 sticky bottom-0 z-20 bg-black/95 border-t border-white/10 px-6 sm:px-8 md:px-14 pt-3.5 pb-sticky-safe flex items-center gap-3">
+            <button 
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[48px] py-3.5 px-6 bg-white text-black rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-orange-600 hover:text-white transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-3"
+            >
+              Ho compreso lo spirito. Prenoto.
+            </button>
+          </div>
         </div>
       </div>
     </div>

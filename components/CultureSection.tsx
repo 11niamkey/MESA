@@ -201,68 +201,77 @@ export const CultureSection: React.FC = () => {
 
       {/* Full Story Modal */}
       {selectedStory && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-hidden">
           <div className="fixed inset-0 bg-black/90 backdrop-blur-xl" onClick={() => setSelectedStory(null)}></div>
           
-          <div className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-[3rem] shadow-2xl animate-fade-in-up">
+          <div className="relative bg-white w-full max-w-4xl max-h-[90dvh] flex flex-col overflow-hidden rounded-[2rem] sm:rounded-[3rem] shadow-2xl animate-fade-in-up">
             <button 
+              type="button"
               onClick={() => setSelectedStory(null)}
-              className="absolute top-8 right-8 p-3 bg-gray-100 rounded-full hover:bg-orange-600 hover:text-white transition-all z-10"
+              aria-label="Chiudi storia"
+              className="absolute top-5 right-5 sm:top-6 sm:right-6 min-w-[44px] min-h-[44px] p-2.5 bg-white/90 text-gray-800 rounded-full hover:bg-orange-600 hover:text-white transition-all z-20 flex items-center justify-center shadow-lg"
             >
               <X className="w-6 h-6" />
             </button>
 
-            <div className="relative h-64 md:h-96">
-              <img 
-                src={selectedStory.image || DEFAULT_FOOD_IMAGE} 
-                alt={selectedStory.title} 
-                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
-                className="w-full h-full object-cover" 
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
-              <div className="absolute bottom-8 left-8 flex items-center gap-4">
-                <CountryFlag flag={selectedStory.flag} title={selectedStory.country} size="xl" className="shadow-lg" />
-                <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-orange-600 drop-shadow-sm">{selectedStory.country}</p>
-                  <h3 className="text-3xl md:text-5xl font-black text-orange-600 tracking-tighter">{selectedStory.title}</h3>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              <div className="relative h-56 sm:h-64 md:h-96">
+                <img 
+                  src={selectedStory.image || DEFAULT_FOOD_IMAGE} 
+                  alt={selectedStory.title} 
+                  onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
+                  className="w-full h-full object-cover" 
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
+                <div className="absolute bottom-6 left-6 sm:bottom-8 sm:left-8 flex items-center gap-4 pr-14">
+                  <CountryFlag flag={selectedStory.flag} title={selectedStory.country} size="xl" className="shadow-lg shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-black uppercase tracking-widest text-orange-600 drop-shadow-sm">{selectedStory.country}</p>
+                    <h3 className="text-2xl sm:text-3xl md:text-5xl font-black text-orange-600 tracking-tighter leading-tight">{selectedStory.title}</h3>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8 md:p-14">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+                  <div className="md:col-span-8">
+                    <p className="text-lg sm:text-xl md:text-2xl text-black font-medium leading-relaxed mb-6 sm:mb-8 first-letter:text-6xl sm:first-letter:text-7xl first-letter:font-black first-letter:text-orange-600 first-letter:mr-3 first-letter:float-left">
+                      {selectedStory.content}
+                    </p>
+                    <p className="text-black leading-relaxed">
+                      Ogni piatto preparato dai nostri chef in questa tradizione segue passaggi che sono stati perfezionati nel corso di decenni. Su MESA, la qualità non è una scelta, ma un'eredità che proteggiamo insieme a voi.
+                    </p>
+                  </div>
+                  
+                  <div className="md:col-span-4 space-y-6">
+                    <div className="bg-orange-50 rounded-3xl p-6 border border-orange-100">
+                      <h4 className="flex items-center text-sm font-black text-orange-600 uppercase tracking-widest mb-4">
+                        <Lightbulb className="w-4 h-4 mr-2" /> Curiosità
+                      </h4>
+                      <p className="text-sm text-black italic leading-relaxed">
+                        {selectedStory.funFact}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-8 md:p-16">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-                <div className="md:col-span-8">
-                  <p className="text-xl md:text-2xl text-black font-medium leading-relaxed mb-8 first-letter:text-7xl first-letter:font-black first-letter:text-orange-600 first-letter:mr-3 first-letter:float-left">
-                    {selectedStory.content}
-                  </p>
-                  <p className="text-black leading-relaxed mb-8">
-                    Ogni piatto preparato dai nostri chef in questa tradizione segue passaggi che sono stati perfezionati nel corso di decenni. Su MESA, la qualità non è una scelta, ma un'eredità che proteggiamo insieme a voi.
-                  </p>
-                </div>
-                
-                <div className="md:col-span-4 space-y-8">
-                  <div className="bg-orange-50 rounded-3xl p-6 border border-orange-100">
-                    <h4 className="flex items-center text-sm font-black text-orange-600 uppercase tracking-widest mb-4">
-                      <Lightbulb className="w-4 h-4 mr-2" /> Curiosità
-                    </h4>
-                    <p className="text-sm text-black italic leading-relaxed">
-                      {selectedStory.funFact}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-3">
-                    <button 
-                      onClick={() => handleShare(selectedStory.title)}
-                      className="w-full py-4 bg-black text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:bg-orange-600 transition-colors"
-                    >
-                      <Share2 className="w-4 h-4" /> Condividi Storia
-                    </button>
-                    <button className="w-full py-4 border-2 border-gray-100 rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:border-orange-500 transition-colors">
-                      <Bookmark className="w-4 h-4" /> Salva nel profilo
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-5 sm:px-8 pt-3.5 pb-sticky-safe flex flex-wrap items-center justify-between gap-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.1)]">
+              <button 
+                type="button"
+                onClick={() => handleShare(selectedStory.title)}
+                className="flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 bg-black text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:bg-orange-600 transition-colors"
+              >
+                <Share2 className="w-4 h-4 shrink-0" /> Condividi Storia
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStory(null)}
+                className="min-h-[44px] px-5 py-2.5 border-2 border-gray-200 rounded-2xl font-black uppercase tracking-widest text-[10px] text-gray-700 hover:border-orange-500 transition-colors"
+              >
+                Chiudi
+              </button>
             </div>
           </div>
         </div>

@@ -398,56 +398,57 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] overflow-y-auto">
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        
-        <div className="relative bg-white rounded-[2.5rem] sm:rounded-[3rem] shadow-2xl w-full max-w-md sm:max-w-lg overflow-hidden animate-fade-in-up">
-          <button 
-            onClick={onClose} 
-            className={`absolute top-3 right-3 sm:top-3.5 sm:right-3.5 p-2 rounded-full z-30 transition-all shadow-md active:scale-95 flex items-center justify-center border shrink-0 ${
-              role === 'admin'
-                ? 'bg-neutral-900/90 hover:bg-neutral-800 text-gray-300 hover:text-white border-white/20'
-                : 'bg-white/90 hover:bg-gray-100 text-gray-500 hover:text-gray-900 border-gray-200'
-            }`}
-            title="Chiudi"
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 overflow-hidden">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      
+      <div className="relative z-10 flex flex-col max-h-[90dvh] bg-white rounded-[2rem] sm:rounded-[3rem] shadow-2xl w-full max-w-md sm:max-w-lg overflow-hidden animate-fade-in-up">
+        <button 
+          type="button"
+          onClick={onClose} 
+          className={`absolute top-3 right-3 sm:top-3.5 sm:right-3.5 min-w-[40px] min-h-[40px] p-2 rounded-full z-30 transition-all shadow-md active:scale-95 flex items-center justify-center border shrink-0 ${
+            role === 'admin'
+              ? 'bg-neutral-900/90 hover:bg-neutral-800 text-gray-300 hover:text-white border-white/20'
+              : 'bg-white/90 hover:bg-gray-100 text-gray-500 hover:text-gray-900 border-gray-200'
+          }`}
+          title="Chiudi"
+          aria-label="Chiudi"
+        >
+          <X className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+        </button>
+
+        {/* Switch dei Ruoli (solo Cliente/Cuoco: l'accesso Admin vive su un percorso riservato) */}
+        {role !== 'admin' && (
+        <div className="flex border-b border-gray-100 bg-gray-50 pr-14 sm:pr-16 relative shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setRole('client');
+              setErrorMsg('');
+            }}
+            className={`flex-1 min-h-[48px] py-3.5 sm:py-4 text-[10px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-1 transition-colors ${
+              role === 'client' ? 'bg-orange-50 text-orange-700 border-b-4 border-orange-600' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
+             }`}
           >
-            <X className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <ShoppingBag className="w-4 h-4 shrink-0" />
+            <span>Cliente</span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRole('chef');
+              setErrorMsg('');
+            }}
+            className={`flex-1 min-h-[48px] py-3.5 sm:py-4 text-[10px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-1 transition-colors ${
+              role === 'chef' ? 'bg-emerald-50 text-emerald-800 border-b-4 border-emerald-600' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
+            }`}
+          >
+            <ChefHat className="w-4 h-4 shrink-0" />
+            <span>Cuoco</span>
+          </button>
+        </div>
+        )}
 
-          {/* Switch dei Ruoli (solo Cliente/Cuoco: l'accesso Admin vive su un percorso riservato) */}
-          {role !== 'admin' && (
-          <div className="flex border-b border-gray-100 bg-gray-50 pr-14 sm:pr-16 relative">
-            <button
-              type="button"
-              onClick={() => {
-                setRole('client');
-                setErrorMsg('');
-              }}
-              className={`flex-1 py-4 sm:py-5 text-[10px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-1 transition-colors ${
-                role === 'client' ? 'bg-orange-50 text-orange-700 border-b-4 border-orange-600' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-               }`}
-            >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Cliente</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setRole('chef');
-                setErrorMsg('');
-              }}
-              className={`flex-1 py-4 sm:py-5 text-[10px] font-black uppercase tracking-widest flex flex-col items-center justify-center gap-1 transition-colors ${
-                role === 'chef' ? 'bg-emerald-50 text-emerald-800 border-b-4 border-emerald-600' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-              }`}
-            >
-              <ChefHat className="w-4 h-4 shrink-0" />
-              <span>Cuoco</span>
-            </button>
-          </div>
-          )}
-
-          <div className="p-6 sm:p-8 max-h-[82vh] overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-7">
             {/* Banner di Ruolo Ben Visibile per Evitare Errori di Scelta */}
             {role === 'client' && (
               <div className="mb-4 p-3.5 rounded-2xl bg-orange-50 border-2 border-orange-300 flex flex-col gap-1.5 text-left">
@@ -594,7 +595,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     : 'Crea il tuo account Cuoco: verrai sincronizzato con l\'Area Admin per la verifica e l\'attivazione nel catalogo MESA.'}
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form id="mesa-auth-form" onSubmit={handleSubmit} className="space-y-3.5">
               {mode === 'register' && role !== 'admin' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
@@ -778,19 +779,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
               
-              <button 
-                type="submit" 
-                disabled={isSubmitting}
-                className={`w-full py-4 font-black uppercase tracking-widest rounded-2xl shadow-xl transition-all active:scale-95 text-xs ${
-                  role === 'admin'
-                    ? 'bg-gradient-to-r from-slate-900 to-violet-900 hover:from-violet-950 hover:to-slate-900 text-white border border-violet-400/30'
-                    : role === 'chef'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : 'bg-orange-600 hover:bg-orange-700 text-white'
-                } disabled:opacity-60 disabled:cursor-not-allowed`}
-              >
-                {isSubmitting ? 'Salvataggio in corso...' : role === 'admin' ? 'Entra nella Dashboard' : mode === 'login' ? 'Accedi' : role === 'chef' ? 'Registrati & Invia ad Admin' : 'Registrati'}
-              </button>
             </form>
 
             {role === 'chef' && mode === 'register' && onOpenOnboarding && (
@@ -800,9 +788,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   onClose();
                   onOpenOnboarding();
                 }}
-                className="mt-3 w-full py-3.5 px-4 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                className="mt-3 w-full min-h-[44px] py-3 px-4 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
               >
-                <Sparkles className="w-4 h-4 text-orange-600" />
+                <Sparkles className="w-4 h-4 text-orange-600 shrink-0" />
                 <span>Oppure compila Candidatura Completa (HACCP & Menu)</span>
               </button>
             )}
@@ -818,7 +806,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={isSubmitting}
-                  className="w-full py-3.5 font-black uppercase tracking-widest rounded-2xl border-2 border-gray-200 text-gray-700 hover:border-orange-500 hover:text-orange-600 transition-all active:scale-95 text-xs flex items-center justify-center gap-2 bg-white disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full min-h-[44px] py-3 font-black uppercase tracking-widest rounded-2xl border-2 border-gray-200 text-gray-700 hover:border-orange-500 hover:text-orange-600 transition-all active:scale-95 text-xs flex items-center justify-center gap-2 bg-white disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                     <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
@@ -837,7 +825,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => { setMode('register'); setErrorMsg(''); }}
-                    className={`w-full py-3 px-4 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all border ${
+                    className={`w-full min-h-[44px] py-3 px-4 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all border ${
                       role === 'chef'
                         ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900'
                         : 'bg-orange-50 hover:bg-orange-100 border-orange-300 text-orange-800'
@@ -852,7 +840,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button 
                       type="button"
                       onClick={() => { setMode('login'); setErrorMsg(''); }}
-                      className={`font-black hover:underline ${role === 'chef' ? 'text-emerald-700' : 'text-orange-600'}`}
+                      className={`font-black hover:underline min-h-[44px] inline-flex items-center px-1 ${role === 'chef' ? 'text-emerald-700' : 'text-orange-600'}`}
                     >
                       Accedi
                     </button>
@@ -861,7 +849,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             )}
           </div>
-        </div>
+
+          <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-5 sm:px-7 pt-3.5 pb-sticky-safe shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)] flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[48px] px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black uppercase tracking-wider text-xs rounded-2xl transition-colors shrink-0"
+            >
+              Chiudi
+            </button>
+            <button 
+              type="submit"
+              form="mesa-auth-form"
+              disabled={isSubmitting}
+              className={`flex-1 min-h-[48px] py-3 px-4 font-black uppercase tracking-widest rounded-2xl shadow-xl transition-all active:scale-95 text-xs ${
+                role === 'admin'
+                  ? 'bg-gradient-to-r from-slate-900 to-violet-900 hover:from-violet-950 hover:to-slate-900 text-white border border-violet-400/30'
+                  : role === 'chef'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-orange-600 hover:bg-orange-700 text-white'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
+            >
+              {isSubmitting ? 'Salvataggio in corso...' : role === 'admin' ? 'Entra nella Dashboard' : mode === 'login' ? 'Accedi' : role === 'chef' ? 'Registrati & Invia' : 'Registrati'}
+            </button>
+          </div>
       </div>
     </div>
   );

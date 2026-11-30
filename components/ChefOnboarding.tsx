@@ -319,34 +319,39 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-6 overflow-hidden">
       <div className="fixed inset-0 bg-black/90 backdrop-blur-xl animate-fade-in" onClick={onClose} />
       
-      <div className="relative bg-white w-full max-w-3xl rounded-[2.5rem] sm:rounded-[3.5rem] shadow-2xl overflow-hidden my-auto border border-gray-100 z-10">
+      <div className="relative bg-white w-full max-w-3xl max-h-[90dvh] rounded-[2rem] sm:rounded-[3rem] shadow-2xl overflow-hidden border border-gray-100 z-10 flex flex-col">
         
         {/* Header Branding */}
-        <div className="bg-black p-6 sm:p-8 text-white flex items-center justify-between border-b-8 border-emerald-600">
-           <div className="flex items-center gap-4 sm:gap-6">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl sm:rounded-[1.5rem] flex items-center justify-center shadow-xl shrink-0">
-                 <ChefHat className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+        <div className="shrink-0 bg-black p-5 sm:p-7 text-white flex items-center justify-between border-b-8 border-emerald-600">
+           <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-xl shrink-0">
+                 <ChefHat className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
               </div>
-              <div>
+              <div className="min-w-0">
                  <div className="flex items-center gap-2 mb-1">
                    <span className="text-[9px] font-black bg-emerald-500 text-black px-2 py-0.5 rounded-full uppercase tracking-widest">
                      MESA Partner Program
                    </span>
                  </div>
-                 <h2 className="text-2xl sm:text-3xl font-black italic tracking-tighter leading-none text-white">
+                 <h2 className="text-xl sm:text-3xl font-black italic tracking-tighter leading-none text-white truncate">
                    Candidatura & Verifica Cuoco
                  </h2>
               </div>
            </div>
-           <button onClick={onClose} className="p-2.5 sm:p-3 hover:bg-white/10 rounded-full transition-colors text-gray-400">
+           <button
+             type="button"
+             onClick={onClose}
+             aria-label="Chiudi"
+             className="min-w-[44px] min-h-[44px] p-2.5 hover:bg-white/10 rounded-full transition-colors text-gray-300 flex items-center justify-center shrink-0"
+           >
              <X className="w-6 h-6" />
            </button>
         </div>
 
-        <div className="p-6 sm:p-10 max-h-[80vh] overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
           {isSuccess ? (
             <div className="text-center py-10 sm:py-16 animate-fade-in space-y-6">
                <div className="w-20 h-20 sm:w-24 sm:h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
@@ -374,13 +379,6 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                    Riceverai aggiornamento sullo stato della verifica direttamente nella tua Area Cuoco non appena l&apos;Amministratore avrà esaminato i documenti e attivato il profilo nel catalogo MESA.
                  </p>
                </div>
-
-               <button 
-                 onClick={onClose}
-                 className="px-8 py-4 bg-black text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-orange-600 transition-all shadow-xl"
-               >
-                 Chiudi e Monitora Candidatura
-               </button>
             </div>
           ) : (
             <>
@@ -1071,51 +1069,63 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                   <span>{errorMsg}</span>
                 </div>
               )}
-
-              {/* Action Navigation Buttons */}
-              <div className="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
-                 <button 
-                  type="button"
-                  onClick={() => {
-                    setErrorMsg('');
-                    step > 1 ? setStep(step - 1) : onClose();
-                  }}
-                  className="px-6 py-4 text-gray-500 font-black uppercase tracking-widest text-xs hover:text-black transition-colors"
-                 >
-                   {step === 1 ? 'Annulla' : 'Indietro'}
-                 </button>
-                 
-                 {step < 5 ? (
-                   <button 
-                    type="button"
-                    onClick={handleNextStep}
-                    className="px-8 py-4 bg-black text-white rounded-2xl font-black uppercase tracking-widest text-xs flex items-center gap-2 hover:bg-orange-600 transition-all shadow-xl active:scale-95"
-                   >
-                     <span>Continua</span>
-                     <ArrowRight className="w-4 h-4" />
-                   </button>
-                 ) : (
-                   <button 
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={isSubmitting}
-                    className="px-10 py-4.5 bg-orange-600 hover:bg-orange-500 text-black rounded-2xl font-black uppercase tracking-widest text-xs flex items-center gap-3 transition-all shadow-xl shadow-orange-600/30 active:scale-95 disabled:opacity-50"
-                   >
-                     {isSubmitting ? (
-                       <>
-                         <Loader2 className="w-4 h-4 animate-spin" />
-                         <span>Inoltro Candidatura...</span>
-                       </>
-                     ) : (
-                       <>
-                         <Check className="w-4 h-4 stroke-[3]" />
-                         <span>Invia Candidatura Finale</span>
-                       </>
-                     )}
-                   </button>
-                 )}
-              </div>
             </>
+          )}
+        </div>
+
+        {/* Sticky Action Navigation Bar */}
+        <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-200 px-5 sm:px-8 pt-3.5 pb-sticky-safe shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
+          {isSuccess ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[48px] px-6 py-3 bg-black text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-orange-600 transition-all shadow-xl"
+            >
+              Chiudi e Monitora Candidatura
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  step > 1 ? setStep(step - 1) : onClose();
+                }}
+                className="min-h-[44px] px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black uppercase tracking-widest text-xs rounded-2xl transition-colors"
+              >
+                {step === 1 ? 'Annulla' : 'Indietro'}
+              </button>
+
+              {step < 5 ? (
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="flex-1 sm:flex-none min-h-[44px] px-7 py-2.5 bg-black text-white rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-orange-600 transition-all shadow-xl active:scale-95"
+                >
+                  <span>Continua ({step}/5)</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="flex-1 sm:flex-none min-h-[44px] px-7 py-2.5 bg-orange-600 hover:bg-orange-500 text-black rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all shadow-xl shadow-orange-600/30 active:scale-95 disabled:opacity-50"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <span>Inoltro Candidatura...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4 stroke-[3] shrink-0" />
+                      <span>Invia Candidatura Finale</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

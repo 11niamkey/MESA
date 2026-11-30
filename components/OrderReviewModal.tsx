@@ -103,7 +103,7 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Valuta ordine"
@@ -112,9 +112,9 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden animate-fade-in-up border-t-8 border-orange-500"
+        className="relative z-10 flex flex-col max-h-[90dvh] bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden animate-fade-in-up border-t-8 border-orange-500"
       >
-        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-gray-50 border-b border-gray-100">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 bg-gray-50 border-b border-gray-100">
           <div className="min-w-0">
             <p className="text-[10px] font-black uppercase tracking-widest text-orange-600">
               Ordine #{order.id.split('-')[0]} • Verificato
@@ -127,13 +127,13 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Chiudi valutazione"
-            className="p-2 rounded-full bg-white hover:bg-gray-100 text-gray-500 border border-gray-200 shrink-0"
+            className="min-w-[40px] min-h-[40px] p-2 rounded-full bg-white hover:bg-gray-100 text-gray-500 border border-gray-200 shrink-0 flex items-center justify-center"
           >
             <X className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 max-h-[78vh] overflow-y-auto space-y-4">
+        <div className="flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto space-y-4">
           {dishSummary && (
             <p className="text-xs font-semibold text-gray-600 bg-orange-50/70 border border-orange-100 px-3.5 py-2 rounded-xl line-clamp-2">
               Piatti: <span className="text-gray-900 font-bold">{dishSummary}</span>
@@ -190,11 +190,21 @@ export const OrderReviewModal: React.FC<OrderReviewModalProps> = ({
               rows={3}
             />
           </div>
+        </div>
 
+        <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-5 sm:px-6 pt-3.5 pb-sticky-safe flex items-center gap-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.1)]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="min-h-[44px] px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black uppercase tracking-wider text-xs rounded-2xl transition-colors"
+          >
+            Annulla
+          </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg transition-all active:scale-95 border-b-4 border-orange-800 disabled:opacity-60"
+            className="flex-1 min-h-[44px] py-3 bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg transition-all active:scale-95 border-b-4 border-orange-800 disabled:opacity-60"
           >
             {isSubmitting ? 'Invio in corso...' : 'Invia recensione'}
           </button>

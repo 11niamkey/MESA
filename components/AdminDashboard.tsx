@@ -1398,23 +1398,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {/* Action Buttons */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-gray-200/60 mt-auto">
                     {isEditing ? (
-                      <div className="flex gap-2">
+                      <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                         <button
+                          type="button"
                           onClick={handleSave}
-                          className="px-4 py-2 bg-black text-white hover:bg-orange-600 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all"
+                          className="min-h-[44px] px-4 py-2 bg-black text-white hover:bg-orange-600 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all"
                         >
                           Salva
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingChefId(null)}
-                          className="px-4 py-2 bg-white text-gray-500 border border-gray-200 text-[9px] font-black uppercase tracking-widest rounded-xl"
+                          className="min-h-[44px] px-4 py-2 bg-white text-gray-700 border border-gray-200 text-[10px] font-black uppercase tracking-widest rounded-xl"
                         >
                           Annulla
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => {
                             setEditingChefId(chef.id);
                             setEditChefError('');
@@ -1429,18 +1432,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setEditCountryName(chef.countryName || getCountryNameByFlag(chef.nationality) || 'Italia');
                             setEditContinent(chef.continent || 'Europa');
                           }}
-                          className="px-4 py-2 bg-black text-white hover:bg-orange-600 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all"
+                          className="min-h-[44px] px-4 py-2 bg-black text-white hover:bg-orange-600 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all"
                         >
                           Modifica Profilo
                         </button>
 
                         {onDeleteChef && (
                           <button
+                            type="button"
                             onClick={() => {
                               setDeleteLinkedUser(false);
                               setChefToDelete(chef);
                             }}
-                            className="px-3.5 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-1.5"
+                            className="min-h-[44px] px-3.5 py-2 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-1.5"
                             title={`Elimina ${chef.name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1748,34 +1752,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal Preview Documento */}
       {selectedDocPreview && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" onClick={() => setSelectedDocPreview(null)}>
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4 text-left border border-gray-100 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b pb-4">
-              <div className="flex items-center gap-3">
-                <FileText className="w-6 h-6 text-orange-600" />
-                <div>
-                  <h4 className="font-black text-base text-gray-900">{selectedDocPreview.title}</h4>
-                  <p className="text-[10px] font-mono text-gray-500">{selectedDocPreview.fileName}</p>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in" onClick={() => setSelectedDocPreview(null)}>
+          <div className="bg-white rounded-[2rem] sm:rounded-3xl max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden text-left border border-gray-100 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between border-b px-6 pt-5 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileText className="w-6 h-6 text-orange-600 shrink-0" />
+                <div className="min-w-0">
+                  <h4 className="font-black text-base text-gray-900 truncate">{selectedDocPreview.title}</h4>
+                  <p className="text-[10px] font-mono text-gray-500 truncate">{selectedDocPreview.fileName}</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedDocPreview(null)} className="p-2 hover:bg-gray-100 rounded-full">
+              <button type="button" onClick={() => setSelectedDocPreview(null)} aria-label="Chiudi anteprima" className="min-w-[40px] min-h-[40px] p-2 hover:bg-gray-100 rounded-full flex items-center justify-center shrink-0">
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
 
-            <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 text-center space-y-3">
-              <ShieldCheck className="w-12 h-12 text-green-600 mx-auto" />
-              <p className="font-extrabold text-sm text-gray-900">Documento Inoltrato per la Verifica</p>
-              <p className="text-xs text-gray-500">
-                Data Caricamento: {selectedDocPreview.uploadedAt} • Dimensione: {selectedDocPreview.fileSize || 'Standard PDF/Img'}
-              </p>
-              {selectedDocPreview.fileData && selectedDocPreview.fileData.startsWith('data:image') && (
-                <img src={selectedDocPreview.fileData} alt="Doc Preview" className="max-h-48 mx-auto rounded-xl object-contain border" />
-              )}
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
+              <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 text-center space-y-3">
+                <ShieldCheck className="w-12 h-12 text-green-600 mx-auto" />
+                <p className="font-extrabold text-sm text-gray-900">Documento Inoltrato per la Verifica</p>
+                <p className="text-xs text-gray-500">
+                  Data Caricamento: {selectedDocPreview.uploadedAt} • Dimensione: {selectedDocPreview.fileSize || 'Standard PDF/Img'}
+                </p>
+                {selectedDocPreview.fileData && selectedDocPreview.fileData.startsWith('data:image') && (
+                  <img src={selectedDocPreview.fileData} alt="Doc Preview" className="max-h-48 mx-auto rounded-xl object-contain border" />
+                )}
+              </div>
             </div>
 
-            <div className="flex justify-end pt-2">
-              <button onClick={() => setSelectedDocPreview(null)} className="px-6 py-3 bg-black text-white font-black text-xs uppercase tracking-wider rounded-xl">
+            <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-6 pt-3.5 pb-sticky-safe flex justify-end">
+              <button type="button" onClick={() => setSelectedDocPreview(null)} className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-black hover:bg-orange-600 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-colors">
                 Chiudi Anteprima
               </button>
             </div>
@@ -1788,14 +1794,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const linkedUser = findLinkedChefUser(chefToDelete);
         return (
           <div
-            className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+            className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in"
             onClick={() => !isDeletingChef && setChefToDelete(null)}
           >
             <div
-              className="bg-white rounded-[2.5rem] p-6 sm:p-8 max-w-md w-full space-y-6 text-left border border-gray-100 shadow-2xl"
+              className="bg-white rounded-[2rem] sm:rounded-[2.5rem] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden text-left border border-gray-100 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
+              <div className="shrink-0 flex items-start justify-between gap-4 border-b border-gray-100 px-6 sm:px-8 pt-6 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
                     <AlertOctagon className="w-6 h-6" />
@@ -1806,58 +1812,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => !isDeletingChef && setChefToDelete(null)}
-                  className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-700"
+                  aria-label="Chiudi conferma"
+                  className="min-w-[40px] min-h-[40px] p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-700 flex items-center justify-center shrink-0"
                   disabled={isDeletingChef}
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-200">
-                <img
-                  src={chefToDelete.avatar}
-                  alt={chefToDelete.name}
-                  className="w-14 h-14 rounded-2xl object-cover border border-gray-200 shrink-0"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h5 className="font-black text-base text-gray-900 truncate">{chefToDelete.name}</h5>
-                    <CountryFlag flag={chefToDelete.nationality} title={chefToDelete.countryName} size="sm" />
+              <div className="flex-1 min-h-0 overflow-y-auto px-6 sm:px-8 py-5 space-y-5">
+                <div className="flex items-center gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                  <img
+                    src={chefToDelete.avatar}
+                    alt={chefToDelete.name}
+                    className="w-14 h-14 rounded-2xl object-cover border border-gray-200 shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h5 className="font-black text-base text-gray-900 truncate">{chefToDelete.name}</h5>
+                      <CountryFlag flag={chefToDelete.nationality} title={chefToDelete.countryName} size="sm" />
+                    </div>
+                    <p className="text-xs font-bold text-gray-500 truncate">{chefToDelete.location}</p>
+                    <p className="text-[10px] font-black text-orange-600 uppercase tracking-wider mt-1">
+                      {chefToDelete.dishes.length} {chefToDelete.dishes.length === 1 ? 'piatto in menu' : 'piatti in menu'} • ID: {chefToDelete.id}
+                    </p>
                   </div>
-                  <p className="text-xs font-bold text-gray-500 truncate">{chefToDelete.location}</p>
-                  <p className="text-[10px] font-black text-orange-600 uppercase tracking-wider mt-1">
-                    {chefToDelete.dishes.length} {chefToDelete.dishes.length === 1 ? 'piatto in menu' : 'piatti in menu'} • ID: {chefToDelete.id}
-                  </p>
                 </div>
+
+                <p className="text-xs font-medium text-gray-600 leading-relaxed">
+                  Confermando, il profilo di <strong>{chefToDelete.name}</strong> e tutti i suoi piatti verranno rimossi definitivamente dal catalogo pubblico MESA e dal database.
+                </p>
+
+                {linkedUser && (
+                  <label className="flex items-start gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={deleteLinkedUser}
+                      onChange={(e) => setDeleteLinkedUser(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-red-600 rounded"
+                      disabled={isDeletingChef}
+                    />
+                    <span className="text-xs font-bold text-amber-900 leading-snug">
+                      Elimina anche l&apos;account utente collegato (<span className="font-mono">{linkedUser.email}</span>)
+                    </span>
+                  </label>
+                )}
               </div>
 
-              <p className="text-xs font-medium text-gray-600 leading-relaxed">
-                Confermando, il profilo di <strong>{chefToDelete.name}</strong> e tutti i suoi piatti verranno rimossi definitivamente dal catalogo pubblico MESA e dal database.
-              </p>
-
-              {linkedUser && (
-                <label className="flex items-start gap-3 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={deleteLinkedUser}
-                    onChange={(e) => setDeleteLinkedUser(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-red-600 rounded"
-                    disabled={isDeletingChef}
-                  />
-                  <span className="text-xs font-bold text-amber-900 leading-snug">
-                    Elimina anche l&apos;account utente collegato (<span className="font-mono">{linkedUser.email}</span>)
-                  </span>
-                </label>
-              )}
-
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-6 sm:px-8 pt-3.5 pb-sticky-safe grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setChefToDelete(null)}
                   disabled={isDeletingChef}
-                  className="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black text-xs uppercase tracking-wider rounded-2xl transition-all disabled:opacity-50"
+                  className="min-h-[44px] px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black text-xs uppercase tracking-wider rounded-2xl transition-all disabled:opacity-50"
                 >
                   Annulla
                 </button>
@@ -1865,7 +1875,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="button"
                   onClick={handleConfirmDeleteChef}
                   disabled={isDeletingChef}
-                  className="px-5 py-3 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-red-600/25 transition-all flex items-center gap-2 disabled:opacity-60"
+                  className="min-h-[44px] px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {isDeletingChef ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                   <span>{isDeletingChef ? 'Eliminazione...' : 'Conferma Eliminazione'}</span>

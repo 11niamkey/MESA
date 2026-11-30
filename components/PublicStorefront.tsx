@@ -39,7 +39,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
   };
 
   return (
-    <div className="animate-fade-in bg-white min-h-screen pb-20">
+    <div className="animate-fade-in bg-white min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))]">
       {/* Top Bar Minimalista */}
       <nav className="bg-black/95 backdrop-blur-md py-4 px-6 sticky top-0 z-50 flex justify-between items-center shadow-xl border-b border-white/10">
         <div className="flex items-center gap-3 cursor-pointer" onClick={onExit}>
@@ -73,7 +73,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
       </nav>
 
       {/* Hero Header Evoluto */}
-      <div className="relative h-[45vh] md:h-[55vh] overflow-hidden bg-neutral-900">
+      <div className="relative h-[45dvh] md:h-[55dvh] overflow-hidden bg-neutral-900">
         <img 
           src={chef.dishes[0]?.image || chef.avatar || DEFAULT_FOOD_IMAGE} 
           alt={chef.name} 
@@ -171,8 +171,9 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
                     </div>
                     {canBook ? (
                       <button 
+                        type="button"
                         onClick={() => onAddDish(dish)}
-                        className="w-full py-3.5 sm:py-4 bg-orange-600 hover:bg-orange-700 text-white rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all shadow-xl active:scale-95 shadow-orange-950/15 border-b-4 border-orange-850 hover:border-orange-950"
+                        className="w-full min-h-[44px] py-3.5 sm:py-4 bg-orange-600 hover:bg-orange-700 text-white rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all shadow-xl active:scale-95 shadow-orange-950/15 border-b-4 border-orange-850 hover:border-orange-950"
                       >
                         <ShoppingBag className="w-5 h-5 shrink-0" /> Prenota questo piatto
                       </button>
@@ -185,7 +186,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
                         <button
                           type="button"
                           onClick={() => onAddDish(dish)}
-                          className="w-full py-3.5 sm:py-4 bg-black hover:bg-orange-600 text-white rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95"
+                          className="w-full min-h-[44px] py-3.5 sm:py-4 bg-black hover:bg-orange-600 text-white rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95"
                         >
                           <ShoppingBag className="w-5 h-5 shrink-0" /> Aggiungi al carrello
                         </button>

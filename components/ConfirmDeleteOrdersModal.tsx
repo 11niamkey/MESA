@@ -42,10 +42,10 @@ export const ConfirmDeleteOrdersModal: React.FC<ConfirmDeleteOrdersModalProps> =
       aria-labelledby="confirm-delete-order-title"
     >
       <div
-        className="bg-white rounded-[2.5rem] p-6 sm:p-8 max-w-md w-full space-y-5 text-left border border-gray-100 shadow-2xl"
+        className="bg-white rounded-[2rem] sm:rounded-[2.5rem] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden text-left border border-gray-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-gray-100 px-6 sm:px-8 pt-6 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
               <AlertOctagon className="w-6 h-6" />
@@ -64,11 +64,13 @@ export const ConfirmDeleteOrdersModal: React.FC<ConfirmDeleteOrdersModalProps> =
             onClick={onCancel}
             disabled={isDeleting}
             aria-label="Chiudi conferma"
-            className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-700 disabled:opacity-40"
+            className="min-w-[40px] min-h-[40px] p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-700 disabled:opacity-40 flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 sm:px-8 py-5 space-y-4">
 
         {mode === 'single' && order ? (
           <div className="space-y-3">
@@ -118,12 +120,14 @@ export const ConfirmDeleteOrdersModal: React.FC<ConfirmDeleteOrdersModalProps> =
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-2">
+        </div>
+
+        <div className="shrink-0 sticky bottom-0 z-20 bg-white border-t border-gray-100 px-6 sm:px-8 pt-3.5 pb-sticky-safe grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black text-xs uppercase tracking-wider rounded-2xl transition-all disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black text-xs uppercase tracking-wider rounded-2xl transition-all disabled:opacity-50"
           >
             Annulla
           </button>
@@ -131,7 +135,7 @@ export const ConfirmDeleteOrdersModal: React.FC<ConfirmDeleteOrdersModalProps> =
             type="button"
             onClick={onConfirm}
             disabled={isDeleting || (mode === 'bulk' && ordersCount === 0)}
-            className="px-5 py-3 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-red-600/25 transition-all flex items-center gap-2 disabled:opacity-60"
+            className="min-h-[44px] px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             <span>
@@ -139,7 +143,7 @@ export const ConfirmDeleteOrdersModal: React.FC<ConfirmDeleteOrdersModalProps> =
                 ? 'Eliminazione...'
                 : mode === 'bulk'
                   ? `Pulisci (${ordersCount})`
-                  : 'Elimina definitivamente'}
+                  : 'Elimina'}
             </span>
           </button>
         </div>

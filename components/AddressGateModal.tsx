@@ -153,15 +153,17 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 overflow-hidden">
       <div
         className="fixed inset-0 bg-black/95 backdrop-blur-xl transition-opacity animate-fade-in"
         onClick={onClose}
       />
 
-      <div className="relative bg-[#0b0b0b] text-white w-full max-w-2xl rounded-[2.5rem] border border-orange-950/40 overflow-hidden shadow-[0_0_80px_rgba(234,88,12,0.18)] z-10 p-6 sm:p-8 my-8">
+      <div className="relative bg-[#0b0b0b] text-white w-full max-w-2xl max-h-[90dvh] rounded-[2rem] sm:rounded-[2.5rem] border border-orange-950/40 overflow-hidden shadow-[0_0_80px_rgba(234,88,12,0.18)] z-10 flex flex-col">
         <div className="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-3xl -mr-24 -mt-24 pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-amber-600/5 rounded-full blur-3xl -ml-24 -mb-24 pointer-events-none"></div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
 
         <div className="text-center mb-6">
           <div className="w-16 h-16 bg-gradient-to-tr from-orange-500 to-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl shadow-orange-950/30">
@@ -196,9 +198,10 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
                 className="w-full bg-transparent px-3 py-4 text-xs sm:text-sm font-bold outline-none text-white placeholder-gray-500"
               />
               <button
+                type="button"
                 onClick={() => handleVerify(addressInput)}
                 disabled={!addressInput.trim() || verificationStatus === 'checking'}
-                className="bg-orange-600 hover:bg-orange-700 text-black px-6 text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-40"
+                className="bg-orange-600 hover:bg-orange-700 text-black px-5 min-h-[44px] text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-40 shrink-0"
               >
                 {verificationStatus === 'checking' ? 'Analisi...' : 'Verifica'}
               </button>
@@ -368,9 +371,42 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-white/5 text-center flex items-center justify-center gap-2 text-[10px] text-gray-500 font-medium">
-          <MapPin className="w-3.5 h-3.5 text-orange-500" />
-          <span>Competenza cuochi attiva su tutti i {PORDENONE_COMUNI.length} comuni della Provincia di Pordenone (PN)</span>
+        </div>
+
+        <div className="shrink-0 sticky bottom-0 z-20 bg-[#0b0b0b] border-t border-white/10 px-5 sm:px-8 pt-3.5 pb-sticky-safe shadow-[0_-8px_24px_rgba(0,0,0,0.45)] space-y-2.5">
+          {verificationStatus === 'active' && selectedMatch ? (
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-gray-200 font-black uppercase tracking-wider text-[11px] transition-colors"
+              >
+                Chiudi
+              </button>
+              <button
+                type="button"
+                onClick={handleProceed}
+                className="flex-1 min-h-[44px] py-2.5 px-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-black font-black uppercase tracking-widest text-[11px] rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+              >
+                <span>Conferma {selectedMatch.name} (PN)</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-[10px] text-gray-400 font-medium min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                <span className="truncate">Attivo su tutti i {PORDENONE_COMUNI.length} comuni (PN)</span>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-5 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black uppercase tracking-wider text-[11px] transition-colors shrink-0 ml-auto"
+              >
+                Chiudi
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
