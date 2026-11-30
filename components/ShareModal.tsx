@@ -54,6 +54,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, initial
     };
   }, [isOpen, customUrl]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const templates = {
     storefront: {
       label: "Vetrina",

@@ -64,7 +64,7 @@ const MOCK_WORKSHOPS: Workshop[] = [
     duration: '2h',
     type: 'In Presenza',
     category: 'Pane',
-    image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80',
     rating: 4.8,
     spots: 6
   }

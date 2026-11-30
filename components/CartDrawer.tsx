@@ -203,14 +203,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <div className="flex items-center justify-between mt-2">
                           <div className="flex items-center space-x-3 bg-gray-50 rounded-lg p-1">
                             <button 
+                              type="button"
                               onClick={() => onUpdateQuantity(item.id, -1)}
+                              aria-label="Diminuisci quantità"
                               className="w-6 h-6 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:text-orange-600 shadow-sm shrink-0"
                             >
                               <Minus className="w-3 h-3 shrink-0" />
                             </button>
                             <span className="text-sm font-bold w-4 text-center">{item.quantity}</span>
                             <button 
+                              type="button"
                               onClick={() => onUpdateQuantity(item.id, 1)}
+                              aria-label="Aumenta quantità"
                               className="w-6 h-6 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:text-orange-600 shadow-sm shrink-0"
                             >
                               <Plus className="w-3 h-3 shrink-0" />

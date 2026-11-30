@@ -11,6 +11,7 @@ interface NotificationToastProps {
   onAction?: () => void;
   isVisible: boolean;
   onClose: () => void;
+  bottomOffsetClass?: string;
 }
 
 export const NotificationToast: React.FC<NotificationToastProps> = ({
@@ -21,6 +22,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
   onAction,
   isVisible,
   onClose,
+  bottomOffsetClass = 'bottom-20 sm:bottom-6',
 }) => {
   useEffect(() => {
     if (isVisible) {
@@ -70,7 +72,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0 z-[130] w-[94%] max-w-md animate-fade-in-up pointer-events-none"
+      className={`fixed ${bottomOffsetClass} left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0 z-[130] w-[94%] max-w-md animate-fade-in-up pointer-events-none`}
     >
       <div
         className={`pointer-events-auto px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl shadow-2xl border-2 backdrop-blur-md flex items-center justify-between gap-3 ${style.container}`}

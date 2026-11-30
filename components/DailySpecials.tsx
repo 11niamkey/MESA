@@ -165,7 +165,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-black text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-orange-600 transition-colors line-clamp-1">
+                    <h3 className="font-black text-gray-900 text-xs sm:text-sm leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
                       {dish.name}
                     </h3>
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider truncate mt-0.5">

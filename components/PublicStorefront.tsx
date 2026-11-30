@@ -8,6 +8,7 @@ import { AllergensRow } from './Allergens';
 import { ReviewList } from './ReviewList';
 import { isChefBookable } from '../utils/chefUtils';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
+import { shareUrlWithFallback } from '../utils/qrUtils';
 
 interface PublicStorefrontProps {
   chef: Chef;
@@ -20,21 +21,20 @@ const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a
 
 export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, reviews = [], onAddDish, onExit }) => {
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
   const canBook = isChefBookable(chef);
   const ratingSummary = getChefRatingSummary(chef, reviews);
   const displayReviews = formatChefDisplayReviews(chef, reviews);
 
-  const handleShare = () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      navigator.share({
-        title: `MESA - La cucina di ${chef.name}`,
-        text: `Scopri i piatti autentici di ${chef.name} su MESA!`,
-        url: url,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(url);
-      alert("Link copiato negli appunti!");
+  const handleShare = async () => {
+    const result = await shareUrlWithFallback({
+      title: `MESA - La cucina di ${chef.name}`,
+      text: `Scopri i piatti autentici di ${chef.name} su MESA!`,
+      url: typeof window !== 'undefined' ? window.location.href : '',
+    });
+    if (result === 'copied' || result === 'shared') {
+      setShareStatus(result);
+      window.setTimeout(() => setShareStatus('idle'), 2600);
     }
   };
 
@@ -50,11 +50,18 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
         </div>
         <div className="flex items-center gap-2">
           <button 
+            type="button"
             onClick={handleShare}
-            className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all"
+            aria-label="Condividi Vetrina"
+            className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all flex items-center gap-1.5"
             title="Condividi Vetrina"
           >
             <Share2 className="w-5 h-5" />
+            {shareStatus !== 'idle' && (
+              <span className="text-[10px] font-black uppercase tracking-wider">
+                {shareStatus === 'copied' ? 'Copiato' : 'Condiviso'}
+              </span>
+            )}
           </button>
           <button 
             onClick={onExit}
@@ -66,19 +73,21 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
       </nav>
 
       {/* Hero Header Evoluto */}
-      <div className="relative h-[45vh] md:h-[55vh] overflow-hidden">
+      <div className="relative h-[45vh] md:h-[55vh] overflow-hidden bg-neutral-900">
         <img 
-          src={chef.dishes[0]?.image || chef.avatar} 
+          src={chef.dishes[0]?.image || chef.avatar || DEFAULT_FOOD_IMAGE} 
           alt={chef.name} 
+          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-black/30"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-white via-white/80 to-black/35"></div>
         
         <div className="absolute bottom-0 left-0 w-full p-6 md:p-12">
           <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-end gap-6 md:gap-10">
             <div className="relative shrink-0">
               <img 
-                src={chef.avatar} 
+                src={chef.avatar || DEFAULT_FOOD_IMAGE} 
+                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
                 className="w-32 h-32 md:w-44 md:h-44 rounded-[3rem] border-8 border-white shadow-2xl object-cover -rotate-2" 
                 alt={chef.name} 
               />
@@ -121,8 +130,8 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
           
           {/* Menu Section */}
           <div className="lg:col-span-8 space-y-8">
-            <div className="flex items-center justify-between mb-2">
-               <h2 className="text-xl sm:text-2xl font-black italic tracking-tight border-l-8 border-orange-600 pl-6 text-orange-600 whitespace-nowrap truncate">I Piatti dello Chef</h2>
+            <div className="flex items-center justify-between gap-3 mb-2">
+               <h2 className="text-lg sm:text-2xl font-black italic tracking-tight border-l-4 sm:border-l-8 border-orange-600 pl-3 sm:pl-6 text-orange-600 min-w-0">I Piatti dello Chef</h2>
                <span className="text-[10px] font-black text-black uppercase tracking-[0.2em] shrink-0">{chef.dishes.length} Proposte</span>
             </div>
 

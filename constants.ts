@@ -97,7 +97,7 @@ export const MOCK_CULTURE_STORIES: CultureStory[] = [
     title: 'Zighinì: Il Piatto della Condivisione',
     country: 'Etiopia',
     flag: '🇪🇹',
-    image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=1200&q=80',
+    image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=1200&q=80',
     content: 'Uno stufato di carne piccante servito sull\'Injera, un pane spugnoso e acido che funge da piatto e posata. Si mangia rigorosamente con le mani in segno di amicizia.',
     funFact: 'L\'Injera è fatta di Teff, un cereale antichissimo privo di glutine.'
   },
@@ -391,7 +391,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [3, 4, 5, 6, 0],
     reviews: [],
     dishes: [
-      { id: 'd13_1', name: 'Zighinì di Manzo', description: 'Stufato di manzo piccante al berberé, servito con uova sode su una grande injera spugnosa.', price: 16.00, image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=800&q=80', chefId: 'c13', tags: ['Carne', 'Piccante'], allergens: ['Uova', 'Lattosio'] },
+      { id: 'd13_1', name: 'Zighinì di Manzo', description: 'Stufato di manzo piccante al berberé, servito con uova sode su una grande injera spugnosa.', price: 16.00, image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80', chefId: 'c13', tags: ['Carne', 'Piccante'], allergens: ['Uova', 'Lattosio'] },
       { id: 'd13_2', name: 'Doro Wat delle Feste', description: 'Stufato denso di pollo intero marinato al limone, cotto a fuoco dolce in cipolle in purea e berberé etiope, servito con uova sode e injera.', price: 17.50, image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80', chefId: 'c13', tags: ['Carne', 'Piccante', 'Tradizionale'], allergens: ['Uova', 'Lattosio'] },
       { id: 'd13_3', name: 'Sambusa con Lenticchie (Tris)', description: 'Triangoli croccanti di pasta fillo ripieni di lenticchie speziate al cumino, aglio, zenzero e coriandolo fritto.', price: 7.50, image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80', chefId: 'c13', tags: ['Vegetariano', 'Antipasti'], allergens: ['Glutine'] }
     ]
@@ -457,7 +457,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [0, 2, 4, 5, 6],
     reviews: [],
     dishes: [
-      { id: 'd7_1', name: 'Waakye Mix', description: 'Riso e fagioli cotti con foglie di sorgo per un colore scuro naturale, con carne di capra stufata.', price: 14.00, image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Carne'], allergens: [] },
+      { id: 'd7_1', name: 'Waakye Mix', description: 'Riso e fagioli cotti con foglie di sorgo per un colore scuro naturale, con carne di capra stufata.', price: 14.00, image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Carne'], allergens: [] },
       { id: 'd7_2', name: 'Red Red Stew', description: 'Delizioso spezzatino di fagioli dell\'occhio cotti a fuoco lento in olio di palma rosso purissimo con pomodori freschi, servito con platani fritti dolcissimi.', price: 12.00, image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Vegetariano', 'Tradizionale'], allergens: [] },
       { id: 'd7_3', name: 'Kelewele Speziato ghanese', description: 'Cubetti dorati di platano maturo fritti, marinati precedentemente con zenzero fresco tritato, noce moscata, peperoncino di Cayenna selvatico e limone.', price: 7.00, image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Vegetariano', 'Antipasti'], allergens: [] }
     ]
@@ -805,7 +805,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [1, 3, 5],
     reviews: [],
     dishes: [
-      { id: 'd24_1', name: 'Pollo alla Moambe', description: 'Pollo stufato in una ricca salsa di noci di palma con spinaci selvatici e manioca.', price: 16.00, image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=800&q=80', chefId: 'c24', tags: ['Carne'], allergens: [] },
+      { id: 'd24_1', name: 'Pollo alla Moambe', description: 'Pollo stufato in una ricca salsa di noci di palma con spinaci selvatici e manioca.', price: 16.00, image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80', chefId: 'c24', tags: ['Carne'], allergens: [] },
       { id: 'd24_2', name: 'Liboke de Poisson', description: 'Pescato fresco di giornata cotto intero al cartoccio in profumate foglie di banano selvatico con pomodorini di collina, aglio, cipolla ed essenza di zenzero fresco.', price: 17.50, image: 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80', chefId: 'c24', tags: ['Pesce'], allergens: ['Pesce'] },
       { id: 'd24_3', name: 'Fufu caldissimo con Mikate', description: 'Tipico fufu soffice di farina di manioca servito con mikate croccanti (frittelle dorate congolesi aromatizzate alla vaniglia dolce).', price: 7.00, image: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80', chefId: 'c24', tags: ['Vegetariano', 'Dolci'], allergens: ['Glutine'] }
     ]
@@ -849,7 +849,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [2, 3, 4, 5, 6],
     reviews: [],
     dishes: [
-      { id: 'd40_1', name: 'Bariis Iskukaris aromatico', description: 'Cremoso riso basmati somalo aromatizzato con la storica miscela Xawaash (cumino, cardamomo, chiodi di garofano), ciliegino, uvetta dolce, cipolla fritta e servito con stufato d\'agnello tenerissimo.', price: 16.00, image: 'https://images.unsplash.com/photo-1542354256-4b68e7d7f26c?auto=format&fit=crop&w=800&q=80', chefId: 'c40', tags: ['Carne', 'Saporito'], allergens: [] },
+      { id: 'd40_1', name: 'Bariis Iskukaris aromatico', description: 'Cremoso riso basmati somalo aromatizzato con la storica miscela Xawaash (cumino, cardamomo, chiodi di garofano), ciliegino, uvetta dolce, cipolla fritta e servito con stufato d\'agnello tenerissimo.', price: 16.00, image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80', chefId: 'c40', tags: ['Carne', 'Saporito'], allergens: [] },
       { id: 'd40_2', name: 'Sambusa Somale Croccante (Tris)', description: 'Scrigni di sfoglia fritti preparati a mano ripieni di carne di manzo tritata finissima, aromatizzati con cipolle rosse fresche, aglio, cumino e coriandolo.', price: 7.50, image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80', chefId: 'c40', tags: ['Carne', 'Antipasti'], allergens: ['Glutine'] }
     ]
   },

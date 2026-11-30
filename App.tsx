@@ -4701,6 +4701,11 @@ function App() {
         onAction={toastAction?.onAction}
         isVisible={isToastVisible}
         onClose={() => setIsToastVisible(false)}
+        bottomOffsetClass={
+          cartCount > 0 && !isCartOpen && !isCartBarDismissed
+            ? 'bottom-40 md:bottom-24'
+            : undefined
+        }
       />
 
       <AddressGateModal 

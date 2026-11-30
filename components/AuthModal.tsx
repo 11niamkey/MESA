@@ -747,7 +747,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <div className="grid grid-cols-2 gap-3">
                     <input 
                       type="text" 
-                      placeholder={role === 'chef' ? 'Comune es. Pordenone (PN)' : 'Città (es. Pordenone)'} 
+                      placeholder={role === 'chef' ? 'Comune (es. Pordenone)' : 'Città (es. Pordenone)'} 
                       maxLength={TEXT_LIMITS.ADDRESS_CITY}
                       value={city}
                       onChange={e => setCity(sanitizeInputLive(e.target.value, TEXT_LIMITS.ADDRESS_CITY))}
