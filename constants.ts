@@ -140,7 +140,7 @@ export const MOCK_CULTURE_STORIES: CultureStory[] = [
 ];
 
 export const MOCK_CHEFS: Chef[] = [
-  // --- EUROPA (9) ---
+  // --- EUROPA (19) ---
   {
     id: 'c1',
     name: 'Nonna Maria',
@@ -305,6 +305,216 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [1, 2, 4, 5, 6],
     reviews: [],
     dishes: [{ id: 'd34_1', name: 'Paella de Marisco', description: 'Riso bomba con calamari, gamberi, cozze e zafferano, cucinato nella classica padella larga.', price: 22.00, image: 'https://images.unsplash.com/photo-1534080564607-c980d49451d7?auto=format&fit=crop&w=800&q=80', chefId: 'c34', tags: ['Pesce', 'Riso'], allergens: ['Crostacei', 'Molluschi'] }]
+  },
+  {
+    id: 'c42',
+    name: 'Lucia Furlan',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Tradizione friulana autentica, frico e cjarsons.',
+    fullBio: 'Cresciuta tra le colline della Carnia, Lucia porta a Pordenone i piatti contadini del Friuli preparati con formaggi di malga e farine macinate a pietra.',
+    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+    rating: 4.9,
+    location: 'Pordenone (PN), Rorai Grande',
+    distance: 0.9,
+    specialties: ['Frico Friulano', 'Cjarsons'],
+    availability: ['12:00 - 14:30', '19:00 - 22:00'],
+    availableDays: [1, 2, 3, 4, 5, 6],
+    reviews: [],
+    dishes: [
+      { id: 'd42_1', name: 'Frico Friulano Croccante', description: 'Tortino dorato di patate e Montasio DOP fuso in padella fino a formare una crosticina irresistibile.', price: 10.50, image: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80', chefId: 'c42', tags: ['Vegetariano', 'Tradizionale'], allergens: ['Lattosio'], ingredients: ['Formaggio Montasio DOP', 'Patate gialle', 'Cipolla bianca', 'Olio extravergine'], preparation: 'Le patate vengono affettate sottili con cipolla dolce e mantecate a fuoco vivo con Montasio stagionato e fresco fino a doratura.' },
+      { id: 'd42_2', name: 'Cjarsons della Carnia', description: 'Ravioli dolci-salati fatti a mano con patate, uvetta, cannella, erbe alpine e ricotta affumicata.', price: 13.00, image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80', chefId: 'c42', tags: ['Vegetariano', 'Pasta'], allergens: ['Glutine', 'Lattosio', 'Uova'], ingredients: ['Patate', 'Farina 00', 'Ricotta affumicata', 'Uvetta', 'Burro fuso'], preparation: 'La sfoglia sottile racchiude un ripieno aromatico di erbe di montagna e spezie, condito con burro nocciola e ricotta affumicata.' }
+    ]
+  },
+  {
+    id: 'c43',
+    name: 'Lorenzo Conti',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Paste tirate a mano e ribollita toscana.',
+    fullBio: 'Originario del Chianti, Lorenzo dedica le sue domeniche ai ragù a cottura lenta e alle zuppe contadine toscane con olio nuovo e pane sciocco.',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    rating: 4.8,
+    location: 'Sacile (PN), Centro',
+    distance: 1.4,
+    specialties: ['Pappardelle', 'Ribollita'],
+    availability: ['19:00 - 22:30'],
+    availableDays: [2, 3, 4, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd43_1', name: 'Pappardelle al Ragù di Cinghiale', description: 'Nastri larghi di pasta fresca all\'uovo avvolti in un ragù rosso profumato al ginepro e rosmarino.', price: 15.50, image: 'https://images.unsplash.com/photo-1574868294417-75902041265e?auto=format&fit=crop&w=800&q=80', chefId: 'c43', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Uova', 'Sedano'], ingredients: ['Pappardelle fresche', 'Polpa di cinghiale', 'Vino Chianti', 'Ginepro', 'Rosmarino'], preparation: 'La carne viene marinata 12 ore con vino rosso ed erbe aromatiche prima della cottura lenta in casseruola di terracotta.' },
+      { id: 'd43_2', name: 'Ribollita Toscana Antica', description: 'Zuppa rustica di cavolo nero, fagioli cannellini e pane raffermo, insaporita con olio extravergine a crudo.', price: 10.00, image: 'https://images.unsplash.com/photo-1572453860999-1ad12413b538?auto=format&fit=crop&w=800&q=80', chefId: 'c43', tags: ['Vegetariano', 'Vegano'], allergens: ['Glutine', 'Sedano'], ingredients: ['Cavolo nero', 'Fagioli cannellini', 'Pane toscano', 'Carote', 'Sedano'], preparation: 'Le verdure vengono stufate lentamente e fatte riposare con il pane raffermo, poi riscaldate fino a raggiungere una consistenza vellutata.' }
+    ]
+  },
+  {
+    id: 'c44',
+    name: 'Concetta Esposito',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Sapori partenopei, parmigiana e sughi della festa.',
+    fullBio: 'Cresciuta nei vicoli di Napoli, Concetta prepara ogni giorno melanzane alla parmigiana e sughi lenti come quelli della domenica in famiglia.',
+    avatar: 'https://images.unsplash.com/photo-1594744803329-e58b31de8bf5?auto=format&fit=crop&w=400&q=80',
+    rating: 4.9,
+    location: 'Cordenons (PN), Sclavons',
+    distance: 2.1,
+    specialties: ['Parmigiana', 'Genovese'],
+    availability: ['12:00 - 15:00', '19:00 - 22:00'],
+    availableDays: [1, 3, 4, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd44_1', name: 'Parmigiana di Melanzane Napoletana', description: 'Melanzane dorate a strati con pomodoro San Marzano, fior di latte fresco, basilico e parmigiano.', price: 11.50, image: 'https://images.unsplash.com/photo-1574071318508-1cdbad80ad50?auto=format&fit=crop&w=800&q=80', chefId: 'c44', tags: ['Vegetariano', 'Tradizionale'], allergens: ['Lattosio'], ingredients: ['Melanzane viola', 'Pomodoro San Marzano', 'Fior di latte', 'Basilico fresco', 'Parmigiano'], preparation: 'Le melanzane tagliate sottili vengono dorate e stratificate a mano con sugo ristretto al basilico, poi gratinate in forno.' },
+      { id: 'd44_2', name: 'Ziti alla Genovese Napoletana', description: 'Pasta spezzata a mano con crema bianca di cipolle ramate stufate 5 ore e manzo tenerissimo.', price: 14.50, image: 'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=800&q=80', chefId: 'c44', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Sedano'], ingredients: ['Ziti napoletani', 'Cipolle ramate', 'Girello di manzo', 'Vino bianco', 'Pecorino'], preparation: 'Le cipolle si sciolgono dolcemente insieme alla carne a fiamma bassissima fino a formare una salsa densa e dolce.' }
+    ]
+  },
+  {
+    id: 'c45',
+    name: 'Matteo Trevisan',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Cucina veneta di laguna e paste all\'anatra.',
+    fullBio: 'Cresciuto tra Venezia e il Trevigiano, Matteo unisce i sapori agrodolci della laguna alle ricette tradizionali di terra della campagna veneta.',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
+    rating: 4.8,
+    location: 'Porcia (PN), Palse',
+    distance: 2.8,
+    specialties: ['Sarde in Saor', 'Bigoli'],
+    availability: ['18:30 - 22:00'],
+    availableDays: [2, 4, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd45_1', name: 'Sarde in Saor Veneziane', description: 'Sarde fresche marinate in cipolle bianche stufate con aceto, uvetta e pinoli tostati.', price: 13.50, image: 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80', chefId: 'c45', tags: ['Pesce', 'Antipasti'], allergens: ['Pesce', 'Glutine', 'Frutta a guscio'], ingredients: ['Sarde fresche', 'Cipolle bianche', 'Aceto di vino', 'Pinoli', 'Uvetta'], preparation: 'Le sarde vengono leggermente infarinate, fritte e lasciate riposare 24 ore a strati nella marinata agrodolce di cipolle.' },
+      { id: 'd45_2', name: 'Bigoli al Ragù d\'Anatra', description: 'Spaghettoni rustici trafilati al bronzo con ragù bianco d\'anatra sfumato al vino e salvia.', price: 14.00, image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80', chefId: 'c45', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Uova', 'Sedano'], ingredients: ['Bigoli freschi', 'Petto e coscia d\'anatra', 'Salvia', 'Alloro', 'Vino bianco'], preparation: 'Il ragù d\'anatra cuoce lentamente nel proprio fondo aromatico prima di mantecare i bigoli al dente.' }
+    ]
+  },
+  {
+    id: 'c46',
+    name: 'Giulia Ferraro',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Pasta ripiena piemontese e gnocchi artigianali.',
+    fullBio: 'Dalle Langhe a San Vito al Tagliamento, Giulia prepara a mano piccoli agnolotti del plin e gnocchi soffici secondo il ricettario della nonna.',
+    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=400&q=80',
+    rating: 4.9,
+    location: 'San Vito al Tagliamento (PN), Centro',
+    distance: 3.4,
+    specialties: ['Agnolotti del Plin', 'Gnocchi'],
+    availability: ['12:00 - 14:30', '19:00 - 21:30'],
+    availableDays: [1, 2, 4, 5, 6],
+    reviews: [],
+    dishes: [
+      { id: 'd46_1', name: 'Agnolotti del Plin al Sugo d\'Arrosto', description: 'Piccoli scrigni di sfoglia all\'uovo pizzicati a mano con ripieno di arrosti misti e fondo bruno.', price: 15.00, image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80', chefId: 'c46', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Lattosio', 'Uova', 'Sedano'], ingredients: ['Sfoglia ai tuorli', 'Arrosto di vitello', 'Spinaci', 'Parmigiano', 'Sugo d\'arrosto'], preparation: 'Ogni agnolotto è chiuso pizzicando la sfoglia con le dita e servito con la riduzione naturale dell\'arrosto.' },
+      { id: 'd46_2', name: 'Gnocchi ai Quattro Formaggi d\'Alpeggio', description: 'Gnocchi morbidi di patate di montagna avvolti in crema di Toma, Gorgonzola dolce e Fontina.', price: 11.50, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80', chefId: 'c46', tags: ['Vegetariano', 'Pasta'], allergens: ['Glutine', 'Lattosio'], ingredients: ['Patate rosse', 'Fontina DOP', 'Gorgonzola dolce', 'Toma', 'Noce moscata'], preparation: 'Le patate schiacciate calde vengono impastate con poca farina per gnocchi leggerissimi, mantecati a bagnomaria nella fonduta.' }
+    ]
+  },
+  {
+    id: 'c47',
+    name: 'Salvatore Greco',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Cucina calabrese intensa con \'Nduja e peperoncino.',
+    fullBio: 'Salvatore porta tra le montagne di Maniago il calore del Sud con peperoncini di Soverato, cipolla rossa di Tropea e pasta attorcigliata sul ferretto.',
+    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80',
+    rating: 4.7,
+    location: 'Maniago (PN), Centro',
+    distance: 4.1,
+    specialties: ['Fileja alla \'Nduja', 'Arrabbiata'],
+    availability: ['19:00 - 22:30'],
+    availableDays: [1, 3, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd47_1', name: 'Fileja alla \'Nduja di Spilinga', description: 'Pasta fresca calabrese lavorata al ferretto con sugo ricco di \'Nduja piccante, cipolla di Tropea e pecorino.', price: 13.50, image: 'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=800&q=80', chefId: 'c47', tags: ['Carne', 'Piccante', 'Pasta'], allergens: ['Glutine', 'Lattosio'], ingredients: ['Semola rimacinata', '\'Nduja di Spilinga', 'Cipolla di Tropea', 'Passata di pomodoro', 'Pecorino'], preparation: 'La cipolla rossa stufata addolcisce la \'Nduja sciolta lentamente nel pomodoro, avvolgendo i fileja callosi.' },
+      { id: 'd47_2', name: 'Penne all\'Arrabbiata Calabrese', description: 'Sugo vivace di datterini, aglio dolce, olio al peperoncino rosso di Calabria e prezzemolo fresco.', price: 10.50, image: 'https://images.unsplash.com/photo-1574071318508-1cdbad80ad50?auto=format&fit=crop&w=800&q=80', chefId: 'c47', tags: ['Vegetariano', 'Vegano', 'Piccante', 'Pasta'], allergens: ['Glutine'], ingredients: ['Penne rigate', 'Pomodorini datterini', 'Peperoncino calabrese', 'Aglio', 'Prezzemolo'], preparation: 'Il soffritto di aglio e peperoncino sprigiona gli aromi nell\'olio extravergine prima di saltare i datterini espressi.' }
+    ]
+  },
+  {
+    id: 'c48',
+    name: 'Elena Bellini',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Sfoglia emiliana tirata a mattarello.',
+    fullBio: 'Elena ha imparato l\'arte della sfoglia a Modena. Oggi a Spilimbergo stende ogni giorno tagliatelle e tortelloni rigorosamente a mano.',
+    avatar: 'https://images.unsplash.com/photo-1531123414780-f74242c2b052?auto=format&fit=crop&w=400&q=80',
+    rating: 4.9,
+    location: 'Spilimbergo (PN), Centro',
+    distance: 2.6,
+    specialties: ['Tagliatelle al Ragù', 'Tortelloni'],
+    availability: ['12:00 - 15:00', '19:00 - 22:00'],
+    availableDays: [2, 3, 4, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd48_1', name: 'Tagliatelle al Ragù Bolognese', description: 'Sfoglia gialla porosa all\'uovo condita con ragù classico di manzo, pancetta, latte e vino.', price: 13.00, image: 'https://images.unsplash.com/photo-1574868294417-75902041265e?auto=format&fit=crop&w=800&q=80', chefId: 'c48', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Uova', 'Lattosio', 'Sedano'], ingredients: ['Tagliatelle fresche', 'Cartella di manzo', 'Pancetta', 'Latte intero', 'Sedano, carota, cipolla'], preparation: 'Il ragù sobbolle per oltre 4 ore coperto, poi viene completato con un tocco di latte fresco prima di condire la sfoglia.' },
+      { id: 'd48_2', name: 'Tortelloni Verdi Burro e Salvia', description: 'Grandi tortelloni artigianali ripieni di ricotta vaccina fresca, bietole e Parmigiano Reggiano 24 mesi.', price: 13.50, image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80', chefId: 'c48', tags: ['Vegetariano', 'Pasta'], allergens: ['Glutine', 'Lattosio', 'Uova'], ingredients: ['Sfoglia agli spinaci', 'Ricotta vaccina', 'Parmigiano 24 mesi', 'Burro di centrifuga', 'Salvia'], preparation: 'I tortelloni sono chiusi a mano uno ad uno e spadellati dolcemente in burro spumeggiante e foglie di salvia.' }
+    ]
+  },
+  {
+    id: 'c49',
+    name: 'Marco De Luca',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Tradizione pugliese tra orecchiette e frutti di mare.',
+    fullBio: 'Nato a Taranto, Marco porta ad Azzano Decimo l\'anima verace della Puglia: pasta incavata sul tagliere di legno e pescato gratinato profumato.',
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80',
+    rating: 4.8,
+    location: 'Azzano Decimo (PN), Centro',
+    distance: 3.2,
+    specialties: ['Orecchiette', 'Cozze Gratinate'],
+    availability: ['19:00 - 22:30'],
+    availableDays: [1, 2, 4, 5, 6],
+    reviews: [],
+    dishes: [
+      { id: 'd49_1', name: 'Orecchiette alle Cime di Rapa', description: 'Orecchiette fresche di semola con cime di rapa saltate con aglio, olio extravergine e un pizzico di peperoncino.', price: 11.00, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80', chefId: 'c49', tags: ['Vegetariano', 'Vegano', 'Piccante', 'Pasta'], allergens: ['Glutine'], ingredients: ['Orecchiette di semola', 'Cime di rapa', 'Aglio', 'Peperoncino', 'Olio EVO'], preparation: 'Le cime di rapa vengono sbollentate insieme alle orecchiette e poi mantecate in padella con aglio dorato e peperoncino.' },
+      { id: 'd49_2', name: 'Cozze Gratinate alla Tarantina', description: 'Cozze fresche aperte al vapore e gratinate in forno con panure croccante al prezzemolo, limone e aglio.', price: 14.00, image: 'https://images.unsplash.com/photo-1534080564607-c980d49451d7?auto=format&fit=crop&w=800&q=80', chefId: 'c49', tags: ['Pesce', 'Antipasti'], allergens: ['Molluschi', 'Glutine'], ingredients: ['Cozze fresche', 'Pangrattato rustico', 'Prezzemolo', 'Scorza di limone', 'Olio EVO'], preparation: 'Ogni mezzo guscio viene farcito con mollica aromatizzata e passato sotto il grill fino a doratura croccante.' }
+    ]
+  },
+  {
+    id: 'c50',
+    name: 'Chiara Lombardi',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Pesto al mortaio e cucine di mare della Liguria.',
+    fullBio: 'Genovese di nascita, Chiara coltiva basilico profumato in vaso e prepara ogni porzione di pesto a freddo rispettando la tradizione ligure.',
+    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+    rating: 4.9,
+    location: 'Fontanafredda (PN), Vigonovo',
+    distance: 2.3,
+    specialties: ['Trofie al Pesto', 'Buridda'],
+    availability: ['12:00 - 14:30', '19:00 - 21:30'],
+    availableDays: [1, 2, 3, 5, 6],
+    reviews: [],
+    dishes: [
+      { id: 'd50_1', name: 'Trofie al Pesto Genovese Fresco', description: 'Trofie fresche con patate novelle, fagiolini fini e pesto preparato a freddo con pinoli italiani e Parmigiano.', price: 12.00, image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80', chefId: 'c50', tags: ['Vegetariano', 'Pasta'], allergens: ['Glutine', 'Lattosio', 'Frutta a guscio'], ingredients: ['Trofie fresche', 'Basilico fresco', 'Pinoli', 'Parmigiano e Pecorino', 'Patate e fagiolini'], preparation: 'Il pesto viene lavorato a freddo per mantenere intatto il verde brillante del basilico e mantecato fuori dal fuoco.' },
+      { id: 'd50_2', name: 'Buridda di Seppie alla Ligure', description: 'Zuppa leggera di seppie tenere stufate con pomodoro, pinoli, olive taggiasche, piselli e crostini dorati.', price: 16.50, image: 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80', chefId: 'c50', tags: ['Pesce'], allergens: ['Molluschi', 'Frutta a guscio', 'Sedano'], ingredients: ['Seppie fresche', 'Olive taggiasche', 'Pinoli', 'Pomodoro', 'Vino bianco'], preparation: 'Le seppie cuociono lentamente nel soffritto aromatico con olive taggiasche e vino bianco fino a diventare morbidissime.' }
+    ]
+  },
+  {
+    id: 'c51',
+    name: 'Davide Sanna',
+    nationality: '🇮🇹',
+    countryName: 'Italia',
+    continent: 'Europa',
+    bio: 'Sapori della Sardegna tra terra e mare.',
+    fullBio: 'Originario di Cagliari, Davide prepara malloreddus rigati a mano e fregola tostata con frutti di mare e profumo di zafferano sardo.',
+    avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?auto=format&fit=crop&w=400&q=80',
+    rating: 4.8,
+    location: 'Brugnera (PN), Centro',
+    distance: 3.7,
+    specialties: ['Malloreddus', 'Fregola ai Frutti di Mare'],
+    availability: ['19:00 - 22:00'],
+    availableDays: [2, 3, 4, 5, 6, 0],
+    reviews: [],
+    dishes: [
+      { id: 'd51_1', name: 'Malloreddus alla Campidanese', description: 'Gnocchetti sardi di semola allo zafferano con ragù di salsiccia fresca al finocchietto e Pecorino Sardo.', price: 13.50, image: 'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=800&q=80', chefId: 'c51', tags: ['Carne', 'Pasta'], allergens: ['Glutine', 'Lattosio'], ingredients: ['Malloreddus', 'Salsiccia sarda', 'Zafferano', 'Pomodoro', 'Pecorino Sardo DOP'], preparation: 'La salsiccia viene rosolata con semi di finocchietto e sfumata prima della cottura nel sugo allo zafferano.' },
+      { id: 'd51_2', name: 'Fregola Sarda con Vongole e Bottarga', description: 'Perle di semola tostate al forno risottate in brodo di pesce con vongole veraci e bottarga di muggine.', price: 17.50, image: 'https://images.unsplash.com/photo-1534080564607-c980d49451d7?auto=format&fit=crop&w=800&q=80', chefId: 'c51', tags: ['Pesce', 'Pasta'], allergens: ['Glutine', 'Molluschi', 'Pesce'], ingredients: ['Fregola sarda tostata', 'Vongole veraci', 'Bottarga di muggine', 'Aglio', 'Prezzemolo'], preparation: 'La fregola viene risottata lentamente con l\'acqua delle vongole aperte al momento e completata fuori dal fuoco con bottarga.' }
+    ]
   },
 
   // --- AFRICA (10) ---
