@@ -22,6 +22,7 @@ import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
 import { AdminTabKey } from '../utils/historyNav';
 import { useBackOverlay } from '../utils/backOverlay';
+import { isDemoSeedRecord } from '../utils/demoSeedCatalog';
 
 interface AdminDashboardProps {
   chefs: Chef[];
@@ -45,6 +46,10 @@ interface AdminDashboardProps {
   onUpdateApplication?: (appId: string, patch: Partial<ChefApplication>) => Promise<void> | void;
   initialTab?: AdminTabKey;
   onTabChange?: (tab: AdminTabKey) => void;
+  demoSeedCount?: number;
+  demoSeedEnabled?: boolean;
+  onRestoreDemoSeed?: () => Promise<void> | void;
+  onPurgeDemoSeed?: () => Promise<void> | void;
   onPreviewStorefront?: (chef: Chef) => void;
 }
 
@@ -70,6 +75,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateApplication,
   initialTab,
   onTabChange,
+  demoSeedCount = 0,
+  demoSeedEnabled = true,
+  onRestoreDemoSeed,
+  onPurgeDemoSeed,
   onPreviewStorefront
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
@@ -1141,9 +1150,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
             </div>
             
-            <div className="bg-orange-50 text-orange-800 border border-orange-200 text-xs px-5 py-3 rounded-2xl font-black uppercase tracking-widest flex items-center gap-2">
-              <ChefHat className="w-4 h-4 text-orange-600" />
-              <span>Totale Cuochi Attivi: {chefs.length}</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="bg-orange-50 text-orange-800 border border-orange-200 text-xs px-4 py-2.5 rounded-2xl font-black uppercase tracking-widest flex items-center gap-2">
+                <ChefHat className="w-4 h-4 text-orange-600 shrink-0" />
+                <span>Totale Cuochi Attivi: {chefs.length}</span>
+              </div>
+
+              {(onPurgeDemoSeed || onRestoreDemoSeed) && (
+                demoSeedCount > 0 && onPurgeDemoSeed ? (
+                  <button
+                    type="button"
+                    onClick={() => void onPurgeDemoSeed()}
+                    className="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-50 hover:bg-red-600 text-violet-900 hover:text-white border border-violet-200 hover:border-red-600 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all"
+                    title="Rimuove solo i cuochi dimostrativi con prefisso demo-seed- lasciando intatti cuochi e ordini reali"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Rimuovi Seed Demo ({demoSeedCount})</span>
+                  </button>
+                ) : onRestoreDemoSeed ? (
+                  <button
+                    type="button"
+                    onClick={() => void onRestoreDemoSeed()}
+                    className="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-sm transition-all"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>{demoSeedEnabled ? 'Ripristina Seed Demo' : 'Attiva Seed Demo (10)'}</span>
+                  </button>
+                ) : null
+              )}
             </div>
           </div>
 
@@ -1217,9 +1251,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <p className="text-xs text-gray-500 mt-1 font-bold uppercase tracking-wider">{chef.continent} • {chef.specialties.slice(0, 2).join(', ')}</p>
                       </div>
                       <div className="text-right">
-                        <span className="inline-block px-2.5 py-1 text-[8px] font-black bg-orange-600 text-black uppercase tracking-widest rounded-md">
-                          ID: {chef.id}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block px-2.5 py-1 text-[8px] font-black bg-orange-600 text-black uppercase tracking-widest rounded-md">
+                            ID: {chef.id}
+                          </span>
+                          {isDemoSeedRecord(chef) && (
+                            <span className="inline-block px-2.5 py-1 text-[8px] font-black bg-violet-100 text-violet-800 border border-violet-200 uppercase tracking-widest rounded-md">
+                              Demo Seed
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 

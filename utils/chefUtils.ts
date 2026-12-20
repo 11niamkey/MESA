@@ -1,14 +1,18 @@
 import { Chef, CartItem, Dish } from '../types';
 
 const MOCK_CHEF_ID_PATTERN = /^c\d+$/i;
+const DEMO_SEED_ID_PATTERN = /^demo-seed-/i;
+
+export const isDemoSeedEntity = (entity?: { id?: string; isDemoSeed?: boolean } | null): boolean =>
+  Boolean(entity && (entity.isDemoSeed === true || (entity.id && DEMO_SEED_ID_PATTERN.test(entity.id.trim()))));
 
 /**
  * Restituisce true esclusivamente per i cuochi reali attivi e approvati,
- * distinguendoli dai profili dimostrativi/fittizi del catalogo (MOCK_CHEFS).
+ * distinguendoli dai profili dimostrativi/fittizi del catalogo (MOCK_CHEFS e Demo Seed).
  */
 export const isChefBookable = (chef?: Chef | null): boolean => {
   if (!chef) return false;
-  if (MOCK_CHEF_ID_PATTERN.test(chef.id.trim())) return false;
+  if (MOCK_CHEF_ID_PATTERN.test(chef.id.trim()) || isDemoSeedEntity(chef)) return false;
   return (
     chef.verificationStatus === 'approved' &&
     Array.isArray(chef.dishes) &&
