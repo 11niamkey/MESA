@@ -35,7 +35,6 @@ const isAdminAccessPath = () =>
 import { LaunchTour } from './components/LaunchTour';
 import { ChefOnboarding } from './components/ChefOnboarding';
 import { ChefGroupSection } from './components/ChefGroupSection';
-import { ItalianChefsSidebar } from './components/ItalianChefsSidebar';
 import { PublicStorefront } from './components/PublicStorefront';
 import { HeritageMenu } from './components/HeritageMenu';
 import { LandingPage } from './components/LandingPage';
@@ -4162,10 +4161,9 @@ function App() {
         );
       })()}
 
-      <main className={`${currentView === ViewState.HOME ? 'max-w-7xl' : 'max-w-6xl'} mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full mb-10 pb-4`}>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full mb-10 pb-4">
         {currentView === ViewState.HOME && (
-          <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] xl:grid-cols-[minmax(0,1fr)_360px] gap-6 lg:gap-8 items-start">
-            <div className="min-w-0">
+          <div className="animate-fade-in">
             {!hasActiveFilters ? (
               <>
                 <DailySpecials chefs={chefs} onAddDish={handleInitiateBooking} favorites={favorites} onToggleFavorite={handleToggleFavorite} />
@@ -4400,17 +4398,6 @@ function App() {
                 )}
               </div>
             )}
-            </div>
-            <aside className="lg:sticky lg:top-32 min-w-0">
-              <ItalianChefsSidebar
-                chefs={chefs}
-                reviews={reviews}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                onViewProfile={handleViewProfile}
-                onAddDish={handleInitiateBooking}
-              />
-            </aside>
           </div>
         )}
 
