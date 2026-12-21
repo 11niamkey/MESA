@@ -1,5 +1,5 @@
 // Minimal PWA Service Worker for MESA (safe for Vite HMR and Firestore realtime sync)
-const CACHE_NAME = 'mesa-pwa-shell-v1';
+const CACHE_NAME = 'mesa-pwa-shell-v2';
 const APP_SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -40,6 +40,14 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/@') ||
     url.pathname.includes('node_modules')
   ) {
+    return;
+  }
+
+  // Always bypass HTTP browser cache on HTML navigations so phones get new deploys immediately
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).catch(() => caches.match(request))
+    );
     return;
   }
 

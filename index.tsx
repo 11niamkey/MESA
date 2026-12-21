@@ -16,10 +16,29 @@ document.addEventListener(
   true
 );
 
-// Register minimal PWA Service Worker so mobile browsers expose beforeinstallprompt
+// Register minimal PWA Service Worker with immediate update check so mobile browsers never get stuck on old cached versions
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  let hasReloadedForSw = false;
+  const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadControllerAtBoot || hasReloadedForSw) return;
+    hasReloadedForSw = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        void reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            void reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   });
 }
 

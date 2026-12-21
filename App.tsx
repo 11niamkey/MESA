@@ -365,9 +365,11 @@ const firestoreDelete = async (collectionName: string, id: string) => {
   }
 };
 
-// Cuochi demo italiani rimossi dal catalogo (c42–c51 e i residui seed demo-seed-c1/c2): vengono esclusi dalla vetrina
-// e cancellati da Firestore alla prima sincronizzazione Admin, se erano già stati caricati.
-const RETIRED_MOCK_CHEF_IDS = new Set<string>(['c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51', 'demo-seed-c1', 'demo-seed-c2']);
+// Cuochi demo rimossi dal catalogo (c42–c51 e tutti i residui del vecchio dataset demo-seed-*):
+// vengono esclusi subito dalla vetrina su tutti i dispositivi e cancellati da Firestore alla sincronizzazione Admin.
+const RETIRED_MOCK_CHEF_IDS = new Set<string>(['c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51']);
+const isRetiredDemoChef = (id: string, data?: Partial<Chef> & { isDemoSeed?: boolean }): boolean =>
+  RETIRED_MOCK_CHEF_IDS.has(id) || id.startsWith('demo-seed-') || data?.isDemoSeed === true;
 
 const seedFirestoreDefaults = async () => {
   if (!isFirebaseConfigured) return;
@@ -386,7 +388,7 @@ const seedFirestoreDefaults = async () => {
     const writes: Promise<void>[] = [];
     const existingChefIds = new Set(chefsSnap.docs.map(d => d.id));
     chefsSnap.docs.forEach(docSnap => {
-      if (RETIRED_MOCK_CHEF_IDS.has(docSnap.id)) {
+      if (isRetiredDemoChef(docSnap.id, docSnap.data() as Chef)) {
         writes.push(deleteDoc(doc(db, 'chefs', docSnap.id)));
       }
     });
@@ -398,8 +400,8 @@ const seedFirestoreDefaults = async () => {
 
     // Enforce Provincia di Pordenone competence area, clean broken photo URLs, and backfill allergens on existing Firestore chef docs
     chefsSnap.docs.forEach(docSnap => {
-      if (RETIRED_MOCK_CHEF_IDS.has(docSnap.id)) return;
       const data = docSnap.data() as Chef;
+      if (isRetiredDemoChef(docSnap.id, data)) return;
       const normalized = normalizeChef(data);
       const dishesChanged = JSON.stringify(normalized.dishes) !== JSON.stringify(data.dishes || []);
       const avatarChanged = normalized.avatar !== data.avatar;
@@ -807,7 +809,7 @@ function App() {
       collection(db, 'chefs'),
       (snapshot) => {
         const chefsData: Chef[] = snapshot.docs
-          .filter(d => !RETIRED_MOCK_CHEF_IDS.has(d.id))
+          .filter(d => !isRetiredDemoChef(d.id, d.data() as Chef))
           .map(d => stripSensitiveChefFields(normalizeChef(d.data() as Chef)));
         setChefs(chefsData);
       },
