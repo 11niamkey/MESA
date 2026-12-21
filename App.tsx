@@ -361,6 +361,10 @@ const firestoreDelete = async (collectionName: string, id: string) => {
   }
 };
 
+// Cuochi demo italiani (c42–c51) rimossi dal catalogo: vengono esclusi dalla vetrina
+// e cancellati da Firestore alla prima sincronizzazione Admin, se erano già stati caricati.
+const RETIRED_MOCK_CHEF_IDS = new Set<string>(['c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51']);
+
 const seedFirestoreDefaults = async () => {
   if (!isFirebaseConfigured) return;
   try {
@@ -377,6 +381,11 @@ const seedFirestoreDefaults = async () => {
 
     const writes: Promise<void>[] = [];
     const existingChefIds = new Set(chefsSnap.docs.map(d => d.id));
+    chefsSnap.docs.forEach(docSnap => {
+      if (RETIRED_MOCK_CHEF_IDS.has(docSnap.id)) {
+        writes.push(deleteDoc(doc(db, 'chefs', docSnap.id)));
+      }
+    });
     MOCK_CHEFS.map(normalizeChef).forEach(c => {
       if (!existingChefIds.has(c.id) && !deletedChefIds.has(c.id)) {
         writes.push(setDoc(doc(db, 'chefs', c.id), c));
@@ -385,6 +394,7 @@ const seedFirestoreDefaults = async () => {
 
     // Enforce Provincia di Pordenone competence area, clean broken photo URLs, and backfill allergens on existing Firestore chef docs
     chefsSnap.docs.forEach(docSnap => {
+      if (RETIRED_MOCK_CHEF_IDS.has(docSnap.id)) return;
       const data = docSnap.data() as Chef;
       const normalized = normalizeChef(data);
       const dishesChanged = JSON.stringify(normalized.dishes) !== JSON.stringify(data.dishes || []);
@@ -792,9 +802,9 @@ function App() {
     const unsubChefs = onSnapshot(
       collection(db, 'chefs'),
       (snapshot) => {
-        const chefsData: Chef[] = snapshot.docs.map(d =>
-          stripSensitiveChefFields(normalizeChef(d.data() as Chef))
-        );
+        const chefsData: Chef[] = snapshot.docs
+          .filter(d => !RETIRED_MOCK_CHEF_IDS.has(d.id))
+          .map(d => stripSensitiveChefFields(normalizeChef(d.data() as Chef)));
         setChefs(chefsData);
       },
       (error) => handleFirestoreError(error, OperationType.GET, 'chefs')
