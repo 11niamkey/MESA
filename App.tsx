@@ -361,9 +361,9 @@ const firestoreDelete = async (collectionName: string, id: string) => {
   }
 };
 
-// Cuochi demo italiani (c42–c51) rimossi dal catalogo: vengono esclusi dalla vetrina
+// Cuochi demo italiani rimossi dal catalogo (c42–c51 e i residui seed demo-seed-c1/c2): vengono esclusi dalla vetrina
 // e cancellati da Firestore alla prima sincronizzazione Admin, se erano già stati caricati.
-const RETIRED_MOCK_CHEF_IDS = new Set<string>(['c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51']);
+const RETIRED_MOCK_CHEF_IDS = new Set<string>(['c42', 'c43', 'c44', 'c45', 'c46', 'c47', 'c48', 'c49', 'c50', 'c51', 'demo-seed-c1', 'demo-seed-c2']);
 
 const seedFirestoreDefaults = async () => {
   if (!isFirebaseConfigured) return;
