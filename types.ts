@@ -51,7 +51,6 @@ export interface Dish {
   preparation?: string;
   allergens?: string[];
   isAvailableSoon?: boolean;
-  isDemoSeed?: boolean;
 }
 
 export type Continent = 'Europa' | 'Asia' | 'Africa' | 'Americhe' | 'Oceania';
@@ -121,7 +120,6 @@ export interface Chef {
   documents?: ChefDocument[];
   authUid?: string;
   userId?: string;
-  isDemoSeed?: boolean;
 }
 
 export type OrderStatus =

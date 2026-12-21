@@ -87,13 +87,6 @@ import {
 import { BackOverlayProvider, BackOverlayRegistry } from './utils/backOverlay';
 import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
-import {
-  DEMO_SEED_CHEFS,
-  DEMO_SEED_STORAGE_KEY,
-  ENABLE_BETA_DEMO_SEED,
-  isDemoSeedRecord,
-  mergeCatalogWithDemoSeed,
-} from './utils/demoSeedCatalog';
 import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication } from './types';
 import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle } from 'lucide-react';
 
@@ -381,7 +374,6 @@ const seedFirestoreDefaults = async () => {
     const deletedChefIds = new Set<string>(catalogData.deletedChefIds || []);
     const deletedUserIds = new Set<string>(catalogData.deletedUserIds || []);
     const deletedAppIds = new Set<string>(catalogData.deletedAppIds || []);
-    const demoSeedDisabled = catalogData.demoSeedDisabled === true || !ENABLE_BETA_DEMO_SEED;
 
     const writes: Promise<void>[] = [];
     const existingChefIds = new Set(chefsSnap.docs.map(d => d.id));
@@ -390,13 +382,6 @@ const seedFirestoreDefaults = async () => {
         writes.push(setDoc(doc(db, 'chefs', c.id), c));
       }
     });
-    if (!demoSeedDisabled) {
-      DEMO_SEED_CHEFS.map(normalizeChef).forEach(c => {
-        if (!existingChefIds.has(c.id) && !deletedChefIds.has(c.id)) {
-          writes.push(setDoc(doc(db, 'chefs', c.id), c));
-        }
-      });
-    }
 
     // Enforce Provincia di Pordenone competence area, clean broken photo URLs, and backfill allergens on existing Firestore chef docs
     chefsSnap.docs.forEach(docSnap => {
@@ -594,28 +579,11 @@ function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
 
-  const [demoSeedEnabled, setDemoSeedEnabled] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(DEMO_SEED_STORAGE_KEY);
-      return saved === null ? ENABLE_BETA_DEMO_SEED : saved === 'true';
-    } catch {
-      return ENABLE_BETA_DEMO_SEED;
-    }
-  });
-  const demoSeedEnabledRef = useRef<boolean>(demoSeedEnabled);
-  demoSeedEnabledRef.current = demoSeedEnabled;
-
-  // Stateful copy of chefs (seeded from MOCK_CHEFS + idempotent Demo Seed, then synced from Firestore)
-  const [chefs, setChefs] = useState<Chef[]>(() =>
-    mergeCatalogWithDemoSeed(MOCK_CHEFS, demoSeedEnabled).map(normalizeChef)
-  );
+  // Stateful copy of chefs (seeded from MOCK_CHEFS, then synced from Firestore)
+  const [chefs, setChefs] = useState<Chef[]>(() => MOCK_CHEFS.map(normalizeChef));
   const [selectedChef, setSelectedChef] = useState<Chef | null>(() => {
     if (!initialNavState.selectedChefId) return null;
-    return (
-      mergeCatalogWithDemoSeed(MOCK_CHEFS, demoSeedEnabled)
-        .map(normalizeChef)
-        .find(c => c.id === initialNavState.selectedChefId) || null
-    );
+    return MOCK_CHEFS.map(normalizeChef).find(c => c.id === initialNavState.selectedChefId) || null;
   });
 
   // Synchronized registered users & current user session
@@ -827,9 +795,7 @@ function App() {
         const chefsData: Chef[] = snapshot.docs.map(d =>
           stripSensitiveChefFields(normalizeChef(d.data() as Chef))
         );
-        setChefs(
-          mergeCatalogWithDemoSeed(chefsData, demoSeedEnabledRef.current).map(normalizeChef)
-        );
+        setChefs(chefsData);
       },
       (error) => handleFirestoreError(error, OperationType.GET, 'chefs')
     );
@@ -1447,97 +1413,6 @@ function App() {
     });
     firestoreWrite('chefs', newChef.id, newChef);
     showNotification(`${formatChefDisplayName(newChef.name)} registrato con successo nel database partner MESA! 🎉`);
-  };
-
-  const handlePurgeDemoSeed = async () => {
-    setDemoSeedEnabled(false);
-    demoSeedEnabledRef.current = false;
-    try {
-      localStorage.setItem(DEMO_SEED_STORAGE_KEY, 'false');
-    } catch {}
-    setChefs(prev => prev.filter(c => !isDemoSeedRecord(c)));
-    if (selectedChef && isDemoSeedRecord(selectedChef)) {
-      setSelectedChef(null);
-      setCurrentView(ViewState.HOME);
-    }
-    if (isFirebaseConfigured && db) {
-      try {
-        const seedIds = DEMO_SEED_CHEFS.map(c => c.id);
-        await setDoc(
-          doc(db, 'settings', 'catalog'),
-          {
-            demoSeedDisabled: true,
-            deletedChefIds: arrayUnion(...seedIds),
-          },
-          { merge: true }
-        );
-        const chefsSnap = await getDocs(collection(db, 'chefs'));
-        const batch = writeBatch(db);
-        let deleteCount = 0;
-        chefsSnap.docs.forEach(d => {
-          const data = d.data() as Chef;
-          if (isDemoSeedRecord({ id: d.id, isDemoSeed: data?.isDemoSeed })) {
-            batch.delete(d.ref);
-            deleteCount += 1;
-          }
-        });
-        if (deleteCount > 0) {
-          await batch.commit();
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, 'settings/catalog');
-      }
-    }
-    showNotification('Profili Demo Seed rimossi dal catalogo. Cuochi e ordini reali restano intatti.', {
-      title: 'Seed Demo Rimosso',
-      variant: 'info',
-    });
-  };
-
-  const handleRestoreDemoSeed = async () => {
-    setDemoSeedEnabled(true);
-    demoSeedEnabledRef.current = true;
-    try {
-      localStorage.setItem(DEMO_SEED_STORAGE_KEY, 'true');
-    } catch {}
-    setChefs(prev => mergeCatalogWithDemoSeed(prev, true).map(normalizeChef));
-    if (isFirebaseConfigured && db) {
-      try {
-        const catalogSnap = await getDoc(doc(db, 'settings', 'catalog'));
-        const existingDeleted: string[] = catalogSnap.exists()
-          ? catalogSnap.data().deletedChefIds || []
-          : [];
-        const seedIdSet = new Set(DEMO_SEED_CHEFS.map(c => c.id));
-        const nextDeleted = existingDeleted.filter(id => !seedIdSet.has(id));
-        await setDoc(
-          doc(db, 'settings', 'catalog'),
-          {
-            demoSeedDisabled: false,
-            deletedChefIds: nextDeleted,
-          },
-          { merge: true }
-        );
-        const chefsSnap = await getDocs(collection(db, 'chefs'));
-        const existingChefIds = new Set(chefsSnap.docs.map(d => d.id));
-        const batch = writeBatch(db);
-        let writeCount = 0;
-        DEMO_SEED_CHEFS.map(normalizeChef).forEach(c => {
-          if (!existingChefIds.has(c.id)) {
-            batch.set(doc(db, 'chefs', c.id), c);
-            writeCount += 1;
-          }
-        });
-        if (writeCount > 0) {
-          await batch.commit();
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, 'settings/catalog');
-      }
-    }
-    showNotification('Dataset Demo Seed (10 cuochi, 14 piatti) ripristinato in modo idempotente.', {
-      title: 'Seed Demo Attivo',
-      variant: 'success',
-    });
   };
 
   const handleDeleteChef = async (chefId: string, deleteLinkedUser = false) => {
@@ -4723,10 +4598,6 @@ function App() {
             onUpdateApplication={handleUpdateApplication}
             initialTab={adminTab}
             onTabChange={setAdminTab}
-            demoSeedCount={chefs.filter(isDemoSeedRecord).length}
-            demoSeedEnabled={demoSeedEnabled}
-            onRestoreDemoSeed={handleRestoreDemoSeed}
-            onPurgeDemoSeed={handlePurgeDemoSeed}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
