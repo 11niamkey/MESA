@@ -2,6 +2,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { X, Minus, Plus, ShoppingBag, CalendarClock, Truck, Store, Info, Sparkles, ArrowLeft, UtensilsCrossed, Clock, AlertCircle, Banknote, CheckCircle } from 'lucide-react';
 import { CartItem, Dish, Chef } from '../types';
 import { isChefBookable, isItemAvailableSoon, validateBetaOrderSubmission, BetaOrderValidationResult } from '../utils/chefUtils';
+import { DISH_IMAGE_PLACEHOLDER, resolveAuthenticDishImage } from '../utils/dishImage';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -13,7 +14,7 @@ interface CartDrawerProps {
   availableChefs: Chef[];
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({ 
   isOpen, 
@@ -165,7 +166,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <div key={`${item.id}-${idx}`} className="flex flex-col bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div className="flex items-start space-x-4">
                       <img 
-                        src={item.image || availableChefs.find(c => c.id === item.chefId)?.dishes.find(d => d.id === item.id)?.image || DEFAULT_FOOD_IMAGE} 
+                        src={resolveAuthenticDishImage(item) || resolveAuthenticDishImage({ id: item.id, image: availableChefs.find(c => c.id === item.chefId)?.dishes.find(d => d.id === item.id)?.image }) || DEFAULT_FOOD_IMAGE} 
                         alt={item.name} 
                         onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
                         className="w-16 h-16 rounded-xl object-cover shrink-0" 

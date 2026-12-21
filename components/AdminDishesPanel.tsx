@@ -3,8 +3,9 @@ import { Search, Plus, X, ImagePlus, Trash2, Loader2, Link2, Pencil, UtensilsCro
 import { Chef, Dish } from '../types';
 import { AllergensPicker, AllergensRow } from './Allergens';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 // Photos are stored inline in the chef's Firestore document (free plan, no
 // Cloud Storage), so each one is resized/compressed to stay small and the

@@ -5,6 +5,7 @@ import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
 import { isChefBookable } from '../utils/chefUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ interface BookingModalProps {
   onAddToCart?: (date: string, time: string, deliveryMode: 'delivery' | 'pickup', preferences: any) => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 const MONDAY_FIRST_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const ITALIAN_DAY_NAMES = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'] as const;
 

@@ -6,6 +6,7 @@ import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
 import { isChefBookable } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface DishCatalogByOriginProps {
   chefs: Chef[];
@@ -26,7 +27,7 @@ interface DishWithChefDetails extends Dish {
   chefContinent: Continent;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
   chefs,

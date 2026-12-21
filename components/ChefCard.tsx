@@ -5,6 +5,7 @@ import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
 import { isChefBookable } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface ChefCardProps {
   chef: Chef;
@@ -15,7 +16,7 @@ interface ChefCardProps {
   onToggleFavorite: (dishId: string) => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80';
 

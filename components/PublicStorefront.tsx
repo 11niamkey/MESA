@@ -9,6 +9,7 @@ import { ReviewList } from './ReviewList';
 import { isChefBookable } from '../utils/chefUtils';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
 import { shareUrlWithFallback } from '../utils/qrUtils';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface PublicStorefrontProps {
   chef: Chef;
@@ -17,7 +18,7 @@ interface PublicStorefrontProps {
   onExit: () => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, reviews = [], onAddDish, onExit }) => {
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);

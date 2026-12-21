@@ -17,6 +17,7 @@ import { getDishHeritageStory } from '../utils/heritageStories';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
 import { buildMesaShareUrl, shareUrlWithFallback } from '../utils/qrUtils';
 import { useBackOverlay } from '../utils/backOverlay';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface ChefProfileProps {
   chef: Chef;
@@ -28,7 +29,7 @@ interface ChefProfileProps {
   onNavigateToCulture?: () => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], onBack, onAddDish, favorites, onToggleFavorite, onNavigateToCulture }) => {
   const [activeTab, setActiveTab] = useState<'menu' | 'heritage' | 'reviews'>('menu');

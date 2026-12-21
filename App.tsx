@@ -58,6 +58,7 @@ import {
   ProfileDeleteResult,
 } from './utils/orderUtils';
 import { isChefBookable, validateBetaOrderSubmission, BetaOrderValidationResult } from './utils/chefUtils';
+import { resolveAuthenticDishImage, DISH_IMAGE_PLACEHOLDER } from './utils/dishImage';
 import { clampRating, computeOverallRating, getChefRatingSummary, isOrderEligibleForReview, MAX_REVIEW_COMMENT_LENGTH } from './utils/reviewUtils';
 import { sanitizeText, stripSensitiveChefFields, TEXT_LIMITS } from './utils/sanitize';
 import {
@@ -230,8 +231,8 @@ const MOCK_CHEF_BY_ID = new Map(MOCK_CHEFS.map(c => [c.id, c]));
 
 const VALID_CHEF_PORTRAIT_FALLBACK =
   'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80';
-const VALID_DISH_IMAGE_FALLBACK =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+// Nessuna foto generica di ripiego: senza foto autentica si mostra il segnaposto neutro.
+const VALID_DISH_IMAGE_FALLBACK = '';
 
 const normalizeChef = (chef: Chef): Chef => {
   const cleanName = chef.name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -255,14 +256,17 @@ const normalizeChef = (chef: Chef): Chef => {
     ? chef.dishes.map(dish => {
         const mockDish = mockMatch?.dishes.find(md => md.id === dish.id);
         const hadBrokenDishImage = typeof dish.image === 'string' && dish.image.includes('1583336137348');
-        const nextImage = hadBrokenDishImage
+        const candidateImage = hadBrokenDishImage
           ? (mockDish?.image && !mockDish.image.includes('1583336137348') ? mockDish.image : VALID_DISH_IMAGE_FALLBACK)
           : dish.image;
+        // Rimuove le foto che non corrispondono al piatto (o non raffigurano un piatto)
+        const nextImage = resolveAuthenticDishImage({ id: dish.id, image: candidateImage });
+        const imageChanged = nextImage !== (dish.image || '');
         const nextAllergens = dish.allergens !== undefined ? dish.allergens : mockDish?.allergens;
-        if (!hadBrokenDishImage && nextAllergens === dish.allergens) return dish;
+        if (!imageChanged && nextAllergens === dish.allergens) return dish;
         return {
           ...dish,
-          ...(hadBrokenDishImage ? { image: nextImage } : {}),
+          ...(imageChanged ? { image: nextImage } : {}),
           ...(nextAllergens !== undefined ? { allergens: nextAllergens } : {})
         };
       })
@@ -1610,7 +1614,7 @@ function App() {
               name: app.proposedDishName || 'Specialità Tradizionale della Casa',
               description: app.proposedDishDesc || 'Piatto preparato fresco su ordinazione.',
               price: app.proposedDishPrice || 14.5,
-              image: app.proposedDishImage || app.kitchenPhotos?.[0] || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+              image: resolveAuthenticDishImage({ image: app.proposedDishImage }),
               chefId: existingChef?.id || chefId,
               tags: app.specialties || ['Tradizionale'],
               allergens: app.proposedDishAllergens || []
@@ -4141,10 +4145,10 @@ function App() {
                           >
                             <div className="relative aspect-[16/10] w-full overflow-hidden shrink-0">
                               <img
-                                src={dish.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'}
+                                src={dish.image || DISH_IMAGE_PLACEHOLDER}
                                 alt={dish.name}
                                 referrerPolicy="no-referrer"
-                                onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'; }}
+                                onError={(e) => { (e.target as HTMLImageElement).src = DISH_IMAGE_PLACEHOLDER; }}
                                 className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></div>

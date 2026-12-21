@@ -21,6 +21,7 @@ import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
 import { isChefBookable } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface HeritageMenuProps {
   chefs: Chef[];
@@ -30,7 +31,7 @@ interface HeritageMenuProps {
   onToggleFavorite: (dishId: string) => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const HeritageMenu: React.FC<HeritageMenuProps> = ({ 
   chefs, 

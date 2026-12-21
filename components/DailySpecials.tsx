@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { Sparkles, Heart, Clock, Utensils, ShoppingBag, ChevronRight } from 'lucide-react';
 import { Dish, Chef } from '../types';
 import { isItemAvailableSoon } from '../utils/chefUtils';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface DailySpecialsProps {
   chefs: Chef[];
@@ -11,7 +12,7 @@ interface DailySpecialsProps {
 }
 
 const MAX_DAILY_SPECIALS = 5;
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 const formatChefDisplayName = (name?: string) => {
   const trimmed = (name || 'MESA').trim();

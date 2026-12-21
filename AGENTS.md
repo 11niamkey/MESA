@@ -1,10 +1,11 @@
-# Agent Save Settings / Backup Instructions
+# Impostazioni di Salvataggio / Istruzioni per i Backup
 
-Whenever you modify code files in this workspace (for example, `App.tsx` or components):
-1. Maintain backup copies in the `backups/` folder.
-2. Save a snapshot of the modified state with an increasing version counter suffix (e.g., `App_v1.tsx`, `App_v2.tsx`, etc.).
-3. Ensure chronological integrity so every change has its corresponding incremental backup in the `backups/` subdirectory.
+Ogni volta che modifichi file di codice in questo progetto (ad esempio `App.tsx` o i componenti in `components/` o `utils/`):
+1. Mantieni copie di sicurezza nella cartella `backups/`.
+2. Salva una copia dello stato modificato con un numero di versione crescente (ad es. `App_v1.tsx`, `App_v2.tsx`, ecc.).
+3. Mantieni l'ordine cronologico affinché ogni modifica abbia il proprio backup incrementale nella sottocartella `backups/`.
 
-## Active Project Rules
-- **Automatic Backups**: Always save backups under `/backups/` whenever you perform edits to core files.
-- **Strict User Intent**: Build exactly what the user has requested, centering visual polish, elegant typography, spacing, and rhythm.
+## Regole Attive del Progetto
+- **Lingua Italiana Obbligatoria**: L'utente non parla inglese. Comunica sempre e solo in italiano semplice e chiaro (inclusi i riepiloghi dei comandi `toolSummary`, i passaggi `update_steps`, lo stato `update_focus` e tutti i testi dell'interfaccia di MESA).
+- **Backup Automatici**: Salva sempre i backup in `/backups/` ogni volta che modifichi file del progetto.
+- **Rispetto Esatto delle Richieste**: Realizza esattamente ciò che l'utente ha chiesto, curando pulizia visiva, leggibilità dei testi, spaziature e ordine.
