@@ -1,6 +1,8 @@
 import { Chef, CartItem, Dish } from '../types';
 
 const MOCK_CHEF_ID_PATTERN = /^c\d+$/i;
+// Profili dimostrativi residui del vecchio catalogo seed (rimosso): sempre "Disponibile a breve".
+const DEMO_SEED_CHEF_ID_PREFIX = 'demo-seed-';
 
 /**
  * Restituisce true esclusivamente per i cuochi reali attivi e approvati,
@@ -8,7 +10,9 @@ const MOCK_CHEF_ID_PATTERN = /^c\d+$/i;
  */
 export const isChefBookable = (chef?: Chef | null): boolean => {
   if (!chef) return false;
-  if (MOCK_CHEF_ID_PATTERN.test(chef.id.trim())) return false;
+  const chefId = chef.id.trim();
+  if (MOCK_CHEF_ID_PATTERN.test(chefId)) return false;
+  if (chefId.startsWith(DEMO_SEED_CHEF_ID_PREFIX) || (chef as { isDemoSeed?: boolean }).isDemoSeed === true) return false;
   return (
     chef.verificationStatus === 'approved' &&
     Array.isArray(chef.dishes) &&
