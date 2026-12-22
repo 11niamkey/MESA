@@ -3,7 +3,7 @@ import { X, Clock, ChefHat, Truck, ShoppingBag, Flame, Utensils, MessageSquare, 
 import { Dish, Chef } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
-import { isChefBookable } from '../utils/chefUtils';
+import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
@@ -45,7 +45,9 @@ const getTodayStart = (): Date => {
 };
 
 export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dish, chef, onConfirm, onAddToCart }) => {
-  const canBook = isChefBookable(chef) && !dish.isAvailableSoon;
+  const chefList = useMemo(() => (chef ? [chef] : []), [chef]);
+  const canBook = isDishBookable(dish, chefList);
+  const unavailableLabel = getDishUnavailableLabel(dish, chefList);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [deliveryMode, setDeliveryMode] = useState<'delivery' | 'pickup'>('pickup');
@@ -257,7 +259,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
           <div className="bg-gray-50 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between border-b border-gray-100 shrink-0">
             <h3 className="text-lg sm:text-xl font-bold text-orange-600 flex items-center gap-2 min-w-0">
               <Utensils className="w-5 h-5 text-orange-600 shrink-0" />
-              <span className="truncate">Dettagli & Prenotazione</span>
+              <span className="truncate">{canBook ? 'Dettagli & Prenotazione' : 'Dettagli & Ricetta'}</span>
             </h3>
             <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 bg-white rounded-full shadow-sm hover:shadow-md transition-all shrink-0">
               <X className="w-5 h-5 shrink-0" />
@@ -295,7 +297,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {!canBook && (
                       <span className="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-amber-700" /> Disponibile a breve
+                        <Clock className="w-3 h-3 text-amber-700" /> {unavailableLabel}
                       </span>
                     )}
                     <span className="px-2.5 py-1 bg-orange-50 text-orange-800 rounded-lg text-[10px] font-bold flex items-center gap-1">
@@ -339,6 +341,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
               </div>
             </div>
 
+            {canBook ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-gray-100">
               
               {/* Left Col: Customization */}
@@ -589,50 +592,81 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                 )}
               </div>
             </div>
+            ) : (
+              <div className="pt-5 border-t border-gray-100">
+                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 sm:p-5 flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-xs font-black uppercase tracking-wider text-amber-900">
+                      {unavailableLabel}
+                    </p>
+                    <p className="text-xs sm:text-sm font-medium text-amber-950 leading-relaxed">
+                      {unavailableLabel === 'Esaurito oggi'
+                        ? 'Questo piatto è terminato per la giornata di oggi. Torna a controllare nei prossimi turni del cuoco.'
+                        : unavailableLabel === 'Cucina in pausa'
+                          ? `La cucina di ${chef?.name || 'questo cuoco'} è momentaneamente in pausa e non riceve ordini in questo momento.`
+                          : `Gli ordini per la cucina di ${chef?.name || 'questo cuoco'} non sono ancora attivi. Nel frattempo puoi consultare ingredienti, allergeni e preparazione tradizionale.`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="sticky bottom-0 z-20 bg-gray-50 px-4 sm:px-6 pt-3.5 sm:pt-4 pb-sticky-safe border-t border-gray-200 space-y-2.5 shrink-0 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
-            <div className="bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 flex items-start gap-2 text-left">
-              <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
-              <p className="text-xs font-semibold text-black leading-snug">
-                {canBook
-                  ? "Nessun addebito online ora: il pagamento avviene al ritiro o alla consegna secondo le indicazioni dell'ordine."
-                  : "Profilo in attivazione per la beta: puoi aggiungere liberamente il piatto al carrello, ma l'invio definitivo dell'ordine sarà attivo a breve."}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
-              <div className="text-xs sm:text-sm text-black font-medium hidden lg:block whitespace-nowrap">
-                {deliveryMode === 'delivery' ? 'Consegna (+€2.50)' : 'Ritiro presso Chef'}
-              </div>
-              <div className="grid grid-cols-2 sm:flex sm:flex-nowrap gap-2 w-full sm:w-auto sm:ml-auto">
+            {canBook ? (
+              <>
+                <div className="bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 flex items-start gap-2 text-left">
+                  <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+                  <p className="text-xs font-semibold text-black leading-snug">
+                    Nessun addebito online ora: il pagamento avviene al ritiro o alla consegna secondo le indicazioni dell&apos;ordine.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
+                  <div className="text-xs sm:text-sm text-black font-medium hidden lg:block whitespace-nowrap">
+                    {deliveryMode === 'delivery' ? 'Consegna (+€2.50)' : 'Ritiro presso Chef'}
+                  </div>
+                  <div className="grid grid-cols-2 sm:flex sm:flex-nowrap gap-2 w-full sm:w-auto sm:ml-auto">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="min-h-[44px] px-4 py-2.5 text-sm text-gray-700 bg-white border border-gray-200 font-bold hover:bg-gray-100 rounded-xl transition-colors"
+                    >
+                      Annulla
+                    </button>
+                    {onAddToCart && (
+                      <button
+                        type="button"
+                        onClick={handleAddToCartClick}
+                        disabled={!isSelectedDateValid || !time}
+                        className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                      >
+                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        <span>Aggiungi al carrello</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleConfirm}
+                      disabled={!isSelectedDateValid || !time}
+                      className="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center"
+                    >
+                      Invia Prenotazione
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[44px] px-4 py-2.5 text-sm text-gray-700 bg-white border border-gray-200 font-bold hover:bg-gray-100 rounded-xl transition-colors"
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-black hover:bg-orange-600 text-white text-sm font-bold rounded-xl transition-colors shadow-md"
                 >
-                  Annulla
-                </button>
-                {onAddToCart && (
-                  <button
-                    type="button"
-                    onClick={handleAddToCartClick}
-                    disabled={!isSelectedDateValid || !time}
-                    className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center gap-1.5"
-                  >
-                    <ShoppingBag className="w-4 h-4 shrink-0" />
-                    <span>Aggiungi al carrello</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  disabled={!isSelectedDateValid || !time}
-                  className="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center"
-                >
-                  Invia Prenotazione
+                  Chiudi anteprima
                 </button>
               </div>
-            </div>
+            )}
           </div>
       </div>
     </div>

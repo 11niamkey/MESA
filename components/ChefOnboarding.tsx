@@ -103,19 +103,17 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
   const [customSlotStart, setCustomSlotStart] = useState('11:30');
   const [customSlotEnd, setCustomSlotEnd] = useState('14:30');
 
-  // Media & Documents
-  const [avatarUrl, setAvatarUrl] = useState('https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80');
-  const [kitchenPhotos, setKitchenPhotos] = useState<string[]>([
-    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=600&q=80'
-  ]);
+  // Media & Documents (vuoti di default per raccogliere solo foto reali del cuoco)
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [kitchenPhotos, setKitchenPhotos] = useState<string[]>([]);
 
   // Documents (empty by default so applicants must upload real files)
   const [documents, setDocuments] = useState<ChefDocument[]>([]);
 
-  // Proposed Dish
-  const [proposedDishName, setProposedDishName] = useState('Specialità Tradizionale della Casa');
-  const [proposedDishDesc, setProposedDishDesc] = useState('Piatto preparato fresco su ordinazione con ingredienti selezionati.');
-  const [proposedDishPrice, setProposedDishPrice] = useState<number>(14.50);
+  // Proposed Dish (vuoti di default così il cuoco inserisce il suo vero piatto forte)
+  const [proposedDishName, setProposedDishName] = useState('');
+  const [proposedDishDesc, setProposedDishDesc] = useState('');
+  const [proposedDishPrice, setProposedDishPrice] = useState<number>(0);
   const [proposedDishImage, setProposedDishImage] = useState<string>('');
   const [proposedDishAllergens, setProposedDishAllergens] = useState<string[]>([]);
 
@@ -189,6 +187,9 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
     }
   };
 
+  const MAX_PDF_DOC_BYTES = 450 * 1024;
+  const MAX_TOTAL_DOCS_DATA_CHARS = 700 * 1024;
+
   const handleDocumentFileUpload = (type: 'id_card' | 'haccp_certificate' | 'kitchen_hygiene' | 'other', title: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -197,16 +198,33 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
       try {
         fileData = await compressImageFile(file, 640, 0.65);
       } catch {
-        fileData = undefined;
+        setErrorMsg('Impossibile leggere questa immagine. Prova con un file JPG o PNG.');
+        return;
       }
-    } else if (file.size <= 160 * 1024) {
+    } else if (file.size <= MAX_PDF_DOC_BYTES) {
       fileData = await new Promise<string | undefined>((resolve) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
         reader.onerror = () => resolve(undefined);
         reader.readAsDataURL(file);
       });
+      if (!fileData) {
+        setErrorMsg('Impossibile leggere il documento PDF. Riprova o carica una foto del documento.');
+        return;
+      }
+    } else {
+      setErrorMsg(`Il file "${file.name}" supera 450 KB. Carica un PDF più leggero oppure scatta una foto JPG/PNG del documento (viene compressa automaticamente da MESA).`);
+      return;
     }
+
+    const otherDocsSize = documents
+      .filter(d => d.type !== type)
+      .reduce((acc, d) => acc + (d.fileData?.length || 0), 0);
+    if (otherDocsSize + (fileData?.length || 0) > MAX_TOTAL_DOCS_DATA_CHARS) {
+      setErrorMsg('Lo spazio totale dei documenti allegati è troppo grande. Scatta una foto JPG/PNG del documento così MESA la comprime automaticamente.');
+      return;
+    }
+
     const newDoc: ChefDocument = {
       id: `doc-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       type,
@@ -269,8 +287,8 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
       setStep(1);
       return;
     }
-    if (!proposedDishName.trim() || !proposedDishPrice || proposedDishPrice <= 0) {
-      setErrorMsg('Inserisci il nome e un prezzo valido per il tuo primo piatto.');
+    if (!proposedDishName.trim() || !proposedDishDesc.trim() || !proposedDishPrice || proposedDishPrice <= 0) {
+      setErrorMsg('Inserisci il nome reale, la descrizione e un prezzo valido per il tuo primo piatto.');
       return;
     }
 
@@ -291,7 +309,7 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
       location: sanitizeText(location, TEXT_LIMITS.ADDRESS_STREET),
       bio: sanitizeText(bio, TEXT_LIMITS.CHEF_BIO) || 'Appassionato/a di cucina autentica casalinga.',
       specialties: specialties.length > 0 ? specialties.map(s => sanitizeText(s, 40)).filter(Boolean) : ['Cucina Casalinga'],
-      avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80',
+      avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80',
       kitchenPhotos: kitchenPhotos,
       documents: documents,
       proposedDishName: sanitizeText(proposedDishName, TEXT_LIMITS.DISH_NAME),
@@ -586,7 +604,7 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                         variant="avatar"
                         value={avatarUrl}
                         onChange={setAvatarUrl}
-                        fallbackImage="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80"
+                        fallbackImage="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80"
                         label="Foto Profilo dello Chef *"
                         helperText="Carica una foto dal tuo dispositivo oppure incolla un link URL per il profilo pubblico."
                       />
@@ -995,9 +1013,10 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                           <input 
                             type="number" 
                             step="0.50"
-                            value={proposedDishPrice} 
+                            min="1"
+                            value={proposedDishPrice > 0 ? proposedDishPrice : ''} 
                             onChange={(e) => setProposedDishPrice(parseFloat(e.target.value) || 0)} 
-                            placeholder="14.50" 
+                            placeholder="es. 14.50" 
                             className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold text-sm" 
                             required 
                           />

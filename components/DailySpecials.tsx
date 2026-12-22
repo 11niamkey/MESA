@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
-import { Sparkles, Heart, Clock, Utensils, ShoppingBag, ChevronRight } from 'lucide-react';
+import { Sparkles, Heart, Clock, Utensils, Info, ChevronRight } from 'lucide-react';
 import { Dish, Chef } from '../types';
-import { isItemAvailableSoon } from '../utils/chefUtils';
+import { isItemAvailableSoon, getDishUnavailableLabel } from '../utils/chefUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface DailySpecialsProps {
@@ -195,7 +195,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
                 <div className="space-y-1">
                   <div className="w-full py-0.5 px-2 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-black uppercase tracking-wider text-[9px] flex items-center justify-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
-                    <span>Disponibile a breve</span>
+                    <span>{getDishUnavailableLabel(dish, chefs)}</span>
                   </div>
                   <button
                     type="button"
@@ -203,10 +203,10 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
                       e.stopPropagation();
                       onAddDish(dish);
                     }}
-                    className="w-full py-1.5 rounded-xl bg-black hover:bg-orange-600 text-white font-black uppercase tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95"
+                    className="w-full py-1.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 font-black uppercase tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all active:scale-95"
                   >
-                    <ShoppingBag className="w-3 h-3 shrink-0" />
-                    <span>Aggiungi</span>
+                    <Info className="w-3 h-3 shrink-0" />
+                    <span>Scopri ricetta</span>
                   </button>
                 </div>
               )}

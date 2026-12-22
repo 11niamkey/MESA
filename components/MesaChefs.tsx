@@ -3,7 +3,7 @@ import { Chef, OrderReview } from '../types';
 import { MapPin, ArrowRight, ShieldCheck, Award, Users, Star } from 'lucide-react';
 import { CountryFlag } from './CountryFlag';
 import { getChefRatingSummary } from '../utils/reviewUtils';
-import { isChefBookable } from '../utils/chefUtils';
+import { isChefBookable, isRealApprovedChef } from '../utils/chefUtils';
 
 interface MesaChefsProps {
   chefs: Chef[];
@@ -14,6 +14,12 @@ interface MesaChefsProps {
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80';
 
 export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onViewProfile }) => {
+  const sortedChefs = [...chefs].sort((a, b) => {
+    const aBook = isChefBookable(a) ? 2 : isRealApprovedChef(a) ? 1 : 0;
+    const bBook = isChefBookable(b) ? 2 : isRealApprovedChef(b) ? 1 : 0;
+    return bBook - aBook;
+  });
+
   return (
     <div className="animate-fade-in pb-12">
       {/* Hero Section for Chefs */}
@@ -64,7 +70,7 @@ export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onVie
       {/* Chefs Grid */}
       <h3 className="text-lg sm:text-2xl font-black text-orange-600 mb-5 border-l-4 border-orange-500 pl-4 whitespace-nowrap truncate">Esplora i Talenti</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {chefs.map((chef) => (
+        {sortedChefs.map((chef) => (
           <div 
             key={chef.id} 
             className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full"
@@ -83,7 +89,9 @@ export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onVie
                     <div className="flex items-center gap-2">
                       <CountryFlag flag={chef.nationality} title={chef.countryName} size="md" />
                       {isChefBookable(chef) && !/in attesa di verifica/i.test(chef.bio || '') ? (
-                        <span className="px-2 py-0.5 bg-orange-600 text-[10px] font-bold uppercase rounded text-white tracking-wider">Verificato</span>
+                        <span className="px-2 py-0.5 bg-emerald-600 text-[10px] font-bold uppercase rounded text-white tracking-wider">Attivo ora</span>
+                      ) : isRealApprovedChef(chef) && chef.isPaused ? (
+                        <span className="px-2 py-0.5 bg-amber-600 text-[10px] font-bold uppercase rounded text-white tracking-wider">In pausa</span>
                       ) : (
                         <span className="px-2 py-0.5 bg-amber-600 text-[10px] font-bold uppercase rounded text-white tracking-wider">In arrivo</span>
                       )}

@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import { Heart, ShoppingBag, ArrowRight, Clock } from 'lucide-react';
+import { Heart, ShoppingBag, Info, Clock } from 'lucide-react';
 import { Chef, Dish } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
-import { isChefBookable } from '../utils/chefUtils';
+import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 interface FavoritesSectionProps {
@@ -24,8 +24,13 @@ export const FavoritesSection: React.FC<FavoritesSectionProps> = ({
   
   const favoriteDishes = useMemo(() => {
     const allDishes = chefs.flatMap(chef => {
-      const canBook = isChefBookable(chef);
-      return chef.dishes.map(dish => ({ ...dish, chefName: chef.name, chefNationality: chef.nationality, canBook }));
+      return chef.dishes.map(dish => ({
+        ...dish,
+        chefName: chef.name,
+        chefNationality: chef.nationality,
+        canBook: isDishBookable(dish, chefs),
+        unavailableLabel: getDishUnavailableLabel(dish, chefs),
+      }));
     });
     return allDishes.filter(dish => favorites.includes(dish.id));
   }, [favorites, chefs]);
@@ -112,15 +117,15 @@ export const FavoritesSection: React.FC<FavoritesSectionProps> = ({
                 <div className="space-y-1.5">
                   <div className="w-full py-1 px-2.5 bg-amber-50 text-amber-800 border border-amber-200 font-black uppercase tracking-widest text-[10px] rounded-lg flex items-center justify-center space-x-1.5">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span>Disponibile a breve</span>
+                    <span>{dish.unavailableLabel}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onAddDish(dish)}
-                    className="w-full py-2.5 bg-black hover:bg-orange-600 text-white font-black uppercase tracking-widest text-xs rounded-xl flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95"
+                    className="w-full py-2.5 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 font-black uppercase tracking-widest text-xs rounded-xl flex items-center justify-center space-x-2 transition-all active:scale-95"
                   >
-                    <ShoppingBag className="w-4 h-4 shrink-0" />
-                    <span>Aggiungi al carrello</span>
+                    <Info className="w-4 h-4 shrink-0" />
+                    <span>Scopri la ricetta</span>
                   </button>
                 </div>
               )}

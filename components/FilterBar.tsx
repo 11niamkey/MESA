@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, ChevronDown, ChevronUp, X, Check, ShoppingBag } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, ChevronUp, X, Check, ShoppingBag, Sparkles } from 'lucide-react';
 import { Chef, FilterState } from '../types';
 import { MOCK_CHEFS } from '../constants';
 import { CountryFlag } from './CountryFlag';
+import { isDishBookable } from '../utils/chefUtils';
 
 export const nationalityNames: Record<string, string[]> = {
   '🇮🇹': ['Italia', 'Italiano', 'Pizza', 'Pasta', 'Italy'],
@@ -322,10 +323,16 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     onFilterChange({ ...filters, categories: next });
   };
 
+  const availableNowCount = useMemo(
+    () => chefs.reduce((sum, c) => sum + c.dishes.filter(d => isDishBookable(d, chefs)).length, 0),
+    [chefs]
+  );
+
   const activeFiltersCount = 
     (filters.categories?.length || 0) + 
     (filters.countries?.length || 0) + 
-    (filters.maxPrice < 50 ? 1 : 0);
+    (filters.maxPrice < 50 ? 1 : 0) +
+    (filters.onlyAvailableNow ? 1 : 0);
 
   const resetFilters = () => {
     onFilterChange({
@@ -333,7 +340,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       maxPrice: 50,
       dietary: [],
       categories: [],
-      countries: []
+      countries: [],
+      onlyAvailableNow: false,
     });
   };
 
@@ -365,6 +373,28 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => onFilterChange({ ...filters, onlyAvailableNow: !filters.onlyAvailableNow })}
+              aria-pressed={Boolean(filters.onlyAvailableNow)}
+              title="Mostra solo piatti ordinabili subito"
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 text-[10px] font-black uppercase tracking-wider transition-all shrink-0 ${
+                filters.onlyAvailableNow
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-600/20'
+                  : 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-400'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Attivi ora</span>
+              {availableNowCount > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none ${
+                  filters.onlyAvailableNow ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'
+                }`}>
+                  {availableNowCount}
+                </span>
+              )}
+            </button>
 
             <button 
               onClick={() => setIsExpanded(!isExpanded)}

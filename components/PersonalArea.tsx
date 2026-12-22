@@ -25,6 +25,8 @@ import { formatChefDisplayReviews, getChefRatingSummary, isOrderEligibleForRevie
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 import { PersistedPersonalTab, resolvePersonalTab } from '../utils/navPersistence';
 import { useBackOverlay } from '../utils/backOverlay';
+import { DEFAULT_PLATFORM_COMMISSION_PCT, isRealApprovedChef } from '../utils/chefUtils';
+import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
 const formatChefDisplayName = (name?: string) => {
   const trimmed = (name || 'MESA').trim();
@@ -44,6 +46,7 @@ interface PersonalAreaProps {
   chefs: Chef[];
   onUpdateChef?: (updatedChef: Chef) => Promise<boolean> | void;
   onSaveChefDishes?: (chefId: string, dishes: Dish[]) => Promise<boolean>;
+  onToggleChefPause?: (chefId: string, nextPaused: boolean) => Promise<boolean> | void;
   onUpdateOrderStatus?: (orderId: string, status: OrderStatus) => Promise<void> | void;
   onCancelOrder?: (orderId: string) => Promise<void> | void;
   onDeleteOrder?: (orderId: string) => Promise<OrderDeleteResult>;
@@ -66,7 +69,7 @@ interface PersonalAreaProps {
   onPreviewStorefront?: (chef: Chef) => void;
 }
 
-const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
 export const PersonalArea: React.FC<PersonalAreaProps> = ({ 
   currentUser, 
@@ -81,6 +84,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   chefs,
   onUpdateChef,
   onSaveChefDishes,
+  onToggleChefPause,
   onUpdateOrderStatus,
   onCancelOrder,
   onDeleteOrder,
@@ -204,12 +208,17 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   };
 
   const [chefPhone, setChefPhone] = useState(
-    matchingChef?.phone || matchingApplication?.phone || currentUser.phone || (matchingChef ? defaultNumbers[matchingChef.id] : '') || '+393475552026'
+    matchingChef?.phone || matchingApplication?.phone || currentUser.phone || (matchingChef ? defaultNumbers[matchingChef.id] : '') || ''
   );
   const [chefLocation, setChefLocation] = useState(
     normalizeLocationToPordenone(matchingChef?.location || matchingApplication?.location || currentUser.addresses?.[0]?.street)
   );
-  const [haccpStatus, setHaccpStatus] = useState(true);
+  const [haccpStatus, setHaccpStatus] = useState(() => !(matchingChef?.isPaused));
+  const [togglingKitchenPause, setTogglingKitchenPause] = useState(false);
+
+  useEffect(() => {
+    setHaccpStatus(!(matchingChef?.isPaused));
+  }, [matchingChef?.id, matchingChef?.isPaused]);
 
   useEffect(() => {
     setProfileName(currentUser.name);
@@ -491,6 +500,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         phone: cleanChefPhone,
         specialties: chefSpecialties.split(',').map(s => sanitizeText(s, 40)).filter(Boolean),
         bio: cleanChefBio,
+        isPaused: !haccpStatus,
       });
     }
     setFeedbackMsg({ type: 'success', text: 'Tutte le informazioni, la foto e le credenziali sono state salvate e sincronizzate!' });
@@ -1372,7 +1382,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                     value={chefPhone}
                     onChange={(e) => setChefPhone(e.target.value)}
                     className="w-full p-4 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-orange-500 outline-none transition-all bg-gray-50 text-sm font-bold font-mono"
-                    placeholder="es. +393475552026"
+                    placeholder="es. +39 340 1234567"
                     required
                   />
                 </div>
@@ -1490,7 +1500,9 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   onChange={(e) => setHaccpStatus(e.target.checked)}
                   className="w-5 h-5 accent-orange-600 rounded cursor-pointer"
                 />
-                <label htmlFor="haccp" className="text-xs uppercase font-black text-gray-600 cursor-pointer select-none">Consenti disponibilità sul mercato per oggi</label>
+                <label htmlFor="haccp" className="text-xs uppercase font-black text-gray-600 cursor-pointer select-none">
+                  Cucina aperta per ricevere ordini oggi {haccpStatus ? '(Attiva)' : '(In pausa)'}
+                </label>
               </div>
 
               <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-gray-100 pt-3.5 pb-2 -mx-6 px-6 md:mx-0 md:px-0">
@@ -1623,6 +1635,31 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {matchingChef && isRealApprovedChef(matchingChef) && onToggleChefPause && (
+                  <button
+                    type="button"
+                    disabled={togglingKitchenPause}
+                    onClick={async () => {
+                      setTogglingKitchenPause(true);
+                      await onToggleChefPause(matchingChef.id, !matchingChef.isPaused);
+                      setTogglingKitchenPause(false);
+                    }}
+                    className={`px-3.5 py-2 rounded-2xl border text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all shrink-0 ${
+                      matchingChef.isPaused
+                        ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                        : 'bg-emerald-600 border-emerald-600 text-white hover:bg-amber-500 hover:border-amber-500 hover:text-black'
+                    }`}
+                    title={matchingChef.isPaused ? 'La tua cucina è in pausa: tocca per riaprire gli ordini' : 'La tua cucina è aperta: tocca per metterla temporaneamente in pausa'}
+                  >
+                    <span>
+                      {togglingKitchenPause
+                        ? 'Aggiornamento...'
+                        : matchingChef.isPaused
+                          ? '⏸ Cucina in Pausa · Riapri'
+                          : '● Cucina Aperta · Metti in pausa'}
+                    </span>
+                  </button>
+                )}
                 {onToggleSoundAlerts && (
                   <button
                     type="button"
@@ -2060,7 +2097,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           const commissionPct =
             typeof currentUser.commissionRate === 'number' && Number.isFinite(currentUser.commissionRate)
               ? Math.min(100, Math.max(0, currentUser.commissionRate))
-              : 10;
+              : DEFAULT_PLATFORM_COMMISSION_PCT;
           const netPct = 100 - commissionPct;
           const netRevenue = grossRevenue * (netPct / 100);
           const isChefApproved = Boolean(matchingChef && matchingChef.verificationStatus === 'approved');

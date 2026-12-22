@@ -62,6 +62,7 @@ interface Draft {
   ingredients: string;
   preparation: string;
   allergens: string[];
+  isSoldOutToday: boolean;
 }
 
 interface AdminDishesPanelProps {
@@ -85,6 +86,18 @@ export const AdminDishesPanel: React.FC<AdminDishesPanelProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [togglingDishId, setTogglingDishId] = useState<string | null>(null);
+
+  const handleQuickToggleSoldOut = async (e: React.MouseEvent, chef: Chef, dish: Dish) => {
+    e.stopPropagation();
+    if (togglingDishId) return;
+    setTogglingDishId(dish.id);
+    const updatedDishes = chef.dishes.map(d =>
+      d.id === dish.id ? { ...d, isSoldOutToday: !d.isSoldOutToday } : d
+    );
+    await onSaveChefDishes(chef.id, updatedDishes);
+    setTogglingDishId(null);
+  };
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -111,6 +124,7 @@ export const AdminDishesPanel: React.FC<AdminDishesPanelProps> = ({
       ingredients: (dish.ingredients || []).join(', '),
       preparation: dish.preparation || '',
       allergens: dish.allergens || [],
+      isSoldOutToday: Boolean(dish.isSoldOutToday),
     });
 
   const openNew = () =>
@@ -125,6 +139,7 @@ export const AdminDishesPanel: React.FC<AdminDishesPanelProps> = ({
       ingredients: '',
       preparation: '',
       allergens: [],
+      isSoldOutToday: false,
     });
 
   return (
@@ -178,37 +193,61 @@ export const AdminDishesPanel: React.FC<AdminDishesPanelProps> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {rows.map(({ chef, dish }) => (
-            <button
+            <div
               key={`${chef.id}-${dish.id}`}
               onClick={() => openExisting(chef, dish)}
-              className="group text-left bg-gray-50 rounded-[2rem] border border-gray-200 hover:border-orange-500/40 hover:shadow-xl transition-all overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExisting(chef, dish); } }}
+              className="group cursor-pointer text-left bg-gray-50 rounded-[2rem] border border-gray-200 hover:border-orange-500/40 hover:shadow-xl transition-all overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex flex-col justify-between"
             >
-              <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                <img
-                  src={dish.image || DEFAULT_FOOD_IMAGE}
-                  alt={dish.name}
-                  referrerPolicy="no-referrer"
-                  onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white text-black text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl flex items-center gap-1.5">
-                    <Pencil className="w-3.5 h-3.5" /> Modifica
+              <div>
+                <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+                  <img
+                    src={dish.image || DEFAULT_FOOD_IMAGE}
+                    alt={dish.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
+                    className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${dish.isSoldOutToday ? 'grayscale opacity-75' : ''}`}
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white text-black text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl flex items-center gap-1.5">
+                      <Pencil className="w-3.5 h-3.5" /> Modifica
+                    </span>
+                  </div>
+                  <span className="absolute top-3 left-3 bg-black/80 backdrop-blur-md px-3 py-1 rounded-xl text-[11px] font-black text-white">
+                    € {dish.price.toFixed(2)}
                   </span>
+                  {dish.isSoldOutToday && (
+                    <span className="absolute top-3 right-3 bg-amber-500 text-black px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider shadow-md">
+                      Esaurito oggi
+                    </span>
+                  )}
                 </div>
-                <span className="absolute top-3 left-3 bg-black/80 backdrop-blur-md px-3 py-1 rounded-xl text-[11px] font-black text-white">
-                  € {dish.price.toFixed(2)}
-                </span>
+                <div className="p-5 pb-3 space-y-2">
+                  <h4 className="font-extrabold text-base text-gray-900 leading-tight line-clamp-1">{dish.name}</h4>
+                  <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 min-h-[2.5rem]">{dish.description}</p>
+                  <AllergensRow allergens={dish.allergens} />
+                  <p className="text-[10px] font-black uppercase tracking-widest text-orange-600 pt-1">
+                    {chef.nationality} {chef.name}
+                  </p>
+                </div>
               </div>
-              <div className="p-5 space-y-2">
-                <h4 className="font-extrabold text-base text-gray-900 leading-tight line-clamp-1">{dish.name}</h4>
-                <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 min-h-[2.5rem]">{dish.description}</p>
-                <AllergensRow allergens={dish.allergens} />
-                <p className="text-[10px] font-black uppercase tracking-widest text-orange-600 pt-1">
-                  {chef.nationality} {chef.name}
-                </p>
+              <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-2 border-t border-gray-200/70">
+                <button
+                  type="button"
+                  disabled={togglingDishId === dish.id}
+                  onClick={(e) => void handleQuickToggleSoldOut(e, chef, dish)}
+                  className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-1.5 ${
+                    dish.isSoldOutToday
+                      ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-amber-100 hover:border-amber-300 hover:text-amber-900'
+                  }`}
+                >
+                  <span>{togglingDishId === dish.id ? 'Aggiornamento...' : dish.isSoldOutToday ? '⏸ Esaurito oggi · Tocca per riattivare' : '● Disponibile oggi · Metti in pausa'}</span>
+                </button>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -309,6 +348,7 @@ const DishEditorModal: React.FC<DishEditorModalProps> = ({ draft, chefs, singleC
       image: draft.image.trim(),
       tags,
       allergens: draft.allergens,
+      isSoldOutToday: draft.isSoldOutToday,
       ...(ingredients.length > 0 ? { ingredients } : {}),
       ...(preparation ? { preparation } : {}),
     } as Dish;
@@ -509,6 +549,26 @@ const DishEditorModal: React.FC<DishEditorModalProps> = ({ draft, chefs, singleC
                 selected={draft.allergens}
                 onChange={(allergens) => set({ allergens })}
               />
+
+              <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black text-gray-900">Disponibilità di oggi</p>
+                  <p className="text-[11px] text-gray-500 font-medium">
+                    Se hai terminato gli ingredienti per oggi, puoi segnare il piatto come esaurito senza eliminarlo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => set({ isSoldOutToday: !draft.isSoldOutToday })}
+                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all ${
+                    draft.isSoldOutToday
+                      ? 'bg-amber-100 border-amber-300 text-amber-900'
+                      : 'bg-emerald-600 border-emerald-600 text-white'
+                  }`}
+                >
+                  {draft.isSoldOutToday ? 'Esaurito oggi' : 'Disponibile'}
+                </button>
+              </div>
 
               {error && (
                 <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{error}</p>

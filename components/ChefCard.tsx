@@ -1,9 +1,9 @@
 import React from 'react';
-import { Star, MapPin, ChevronRight, Heart, Clock, ShoppingBag } from 'lucide-react';
+import { Star, MapPin, ChevronRight, Heart, Clock, Info } from 'lucide-react';
 import { Chef, Dish, OrderReview } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
-import { isChefBookable } from '../utils/chefUtils';
+import { isChefBookable, isRealApprovedChef, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
@@ -56,6 +56,16 @@ export const ChefCard: React.FC<ChefCardProps> = ({ chef, reviews = [], onAddDis
                   <span>{ratingSummary.average.toFixed(1)}</span>
                   <span className="text-black/75">({ratingSummary.count})</span>
                 </div>
+                {isRealApprovedChef(chef) && chef.isPaused && (
+                  <div className="flex items-center bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg text-[10px] font-black">
+                    ⏸ Cucina in pausa
+                  </div>
+                )}
+                {isChefBookable(chef) && (
+                  <div className="flex items-center bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg text-[10px] font-black">
+                    ● Attivo ora
+                  </div>
+                )}
                 <div className="flex items-center bg-orange-100 text-orange-800 px-2 py-0.5 rounded-lg text-[10px] font-bold">
                   ⏱️ 25-35 min
                 </div>
@@ -84,6 +94,8 @@ export const ChefCard: React.FC<ChefCardProps> = ({ chef, reviews = [], onAddDis
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 flex-1">
           {chef.dishes.slice(0, 2).map((dish) => {
             const dishSummary = getDishRatingSummary(dish.id, reviews);
+            const dishCanBook = canBook && isDishBookable(dish, [chef]);
+            const unavailableLabel = getDishUnavailableLabel(dish, [chef]);
             return (
             <div key={dish.id} className="group flex flex-col h-full bg-white rounded-3xl border border-gray-100 overflow-hidden hover:border-orange-300 transition-all shadow-sm hover:shadow-lg relative">
               <div 
@@ -127,7 +139,7 @@ export const ChefCard: React.FC<ChefCardProps> = ({ chef, reviews = [], onAddDis
                   <p className="text-xs text-black line-clamp-2 leading-snug">{dish.description}</p>
                   <AllergensRow allergens={dish.allergens} />
                 </div>
-                {canBook ? (
+                {dishCanBook ? (
                   <button 
                     onClick={() => onAddDish(dish)}
                     className="w-full py-2.5 bg-orange-600 hover:bg-black text-white text-xs font-black uppercase tracking-widest rounded-xl shadow-lg shadow-orange-200 transition-all transform active:scale-95"
@@ -138,15 +150,15 @@ export const ChefCard: React.FC<ChefCardProps> = ({ chef, reviews = [], onAddDis
                   <div className="space-y-2">
                     <div className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black uppercase tracking-widest">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
-                      <span>Disponibile a breve</span>
+                      <span>{unavailableLabel}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onAddDish(dish)}
-                      className="w-full py-2.5 sm:py-3.5 bg-black hover:bg-orange-600 text-white text-xs sm:text-sm font-black uppercase tracking-widest rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                      className="w-full py-2.5 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 text-xs font-black uppercase tracking-widest rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
-                      <ShoppingBag className="w-4 h-4 shrink-0" />
-                      <span>Aggiungi al carrello</span>
+                      <Info className="w-4 h-4 shrink-0" />
+                      <span>Scopri la ricetta</span>
                     </button>
                   </div>
                 )}

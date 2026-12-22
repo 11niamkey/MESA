@@ -51,6 +51,7 @@ export interface Dish {
   preparation?: string;
   allergens?: string[];
   isAvailableSoon?: boolean;
+  isSoldOutToday?: boolean;
 }
 
 export type Continent = 'Europa' | 'Asia' | 'Africa' | 'Americhe' | 'Oceania';
@@ -117,6 +118,7 @@ export interface Chef {
   notificationEmail?: string;
   password?: string;
   verificationStatus?: 'pending' | 'approved' | 'rejected';
+  isPaused?: boolean;
   documents?: ChefDocument[];
   authUid?: string;
   userId?: string;
@@ -269,4 +271,5 @@ export interface FilterState {
   dietary: string[];
   categories: string[];
   countries: string[];
+  onlyAvailableNow?: boolean;
 }

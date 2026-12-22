@@ -4,7 +4,7 @@ import { Heart, Sparkles, MapPin, Star, Clock, ShoppingBag, Leaf, Flame, Info, C
 import { Chef, Dish, Continent, OrderReview } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
-import { isChefBookable } from '../utils/chefUtils';
+import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
@@ -39,20 +39,26 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
 }) => {
   const [expandedDishId, setExpandedDishId] = useState<string | null>(null);
 
-  // Extract all dishes and bundle with chef info
-  const allDishesWithChef: DishWithChefDetails[] = chefs.flatMap(chef => {
-    const summary = getChefRatingSummary(chef, reviews);
-    return chef.dishes.map(dish => ({
-      ...dish,
-      chefName: chef.name,
-      chefAvatar: chef.avatar,
-      chefNationality: chef.nationality,
-      chefRating: summary.average,
-      chefRatingCount: summary.count,
-      chefDistance: chef.distance,
-      chefContinent: chef.continent
-    }));
-  });
+  // Extract all dishes, bundle with chef info, and sort orderable dishes first
+  const allDishesWithChef: DishWithChefDetails[] = chefs
+    .flatMap(chef => {
+      const summary = getChefRatingSummary(chef, reviews);
+      return chef.dishes.map(dish => ({
+        ...dish,
+        chefName: chef.name,
+        chefAvatar: chef.avatar,
+        chefNationality: chef.nationality,
+        chefRating: summary.average,
+        chefRatingCount: summary.count,
+        chefDistance: chef.distance,
+        chefContinent: chef.continent
+      }));
+    })
+    .sort((a, b) => {
+      const aBook = isDishBookable(a, chefs) ? 1 : 0;
+      const bBook = isDishBookable(b, chefs) ? 1 : 0;
+      return bBook - aBook;
+    });
 
   return (
     <div id="dish-catalog-provenance" className="my-6 sm:my-8 animate-fade-in scroll-mt-24">
@@ -75,7 +81,8 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
           {allDishesWithChef.map((dish) => {
             const isFav = favorites.includes(dish.id);
             const associatedChef = chefs.find(c => c.id === dish.chefId);
-            const canBook = isChefBookable(associatedChef);
+            const canBook = isDishBookable(dish, chefs);
+            const unavailableLabel = getDishUnavailableLabel(dish, chefs);
 
             return (
               <motion.div
@@ -258,7 +265,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                       <div className="space-y-1.5">
                         <div className="w-full py-1 px-2.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Disponibile a breve</span>
+                          <span>{unavailableLabel}</span>
                         </div>
                         <button
                           type="button"
@@ -266,10 +273,10 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                             e.stopPropagation();
                             onAddDish(dish);
                           }}
-                          className="w-full py-2.5 rounded-xl bg-black hover:bg-orange-600 text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                          className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 hover:border-orange-200 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
                         >
-                          <ShoppingBag className="w-4 h-4 shrink-0" />
-                          <span>Aggiungi al carrello</span>
+                          <Info className="w-4 h-4 shrink-0" />
+                          <span>Scopri la ricetta</span>
                         </button>
                       </div>
                     )}

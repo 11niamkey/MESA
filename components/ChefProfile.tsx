@@ -12,7 +12,7 @@ import { StarRating } from './StarRating';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
-import { isChefBookable } from '../utils/chefUtils';
+import { isChefBookable, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
 import { buildMesaShareUrl, shareUrlWithFallback } from '../utils/qrUtils';
@@ -222,7 +222,7 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                     )}
                   </div>
                   <div className="space-y-2">
-                    {canBook ? (
+                    {canBook && isDishBookable(dish, [chef]) ? (
                       <button 
                         onClick={() => onAddDish(dish)}
                         className="w-full py-2.5 sm:py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black uppercase tracking-widest text-[10px] transition-all font-bold border-b-2 border-orange-800"
@@ -233,15 +233,15 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                       <div className="space-y-1.5">
                         <div className="w-full py-1 px-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg font-black uppercase tracking-widest text-[9px] flex items-center justify-center gap-1.5">
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>Disponibile a breve</span>
+                          <span>{getDishUnavailableLabel(dish, [chef])}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => onAddDish(dish)}
-                          className="w-full py-2.5 sm:py-3 bg-black hover:bg-orange-600 text-white rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95"
+                          className="w-full py-2.5 sm:py-3 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-1.5 transition-all active:scale-95"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                          <span>Aggiungi al carrello</span>
+                          <Info className="w-3.5 h-3.5 shrink-0" />
+                          <span>Scopri la ricetta</span>
                         </button>
                       </div>
                     )}
@@ -317,7 +317,7 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                        </div>
                     </div>
 
-                    {canBook ? (
+                    {canBook && isDishBookable(dish, [chef]) ? (
                       <button 
                         onClick={() => onAddDish(dish)}
                         className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] text-orange-600 hover:text-black transition-colors pt-2 group"
@@ -329,15 +329,15 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                       <div className="flex flex-wrap items-center gap-2.5 pt-2">
                         <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Disponibile a breve</span>
+                          <span>{getDishUnavailableLabel(dish, [chef])}</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => onAddDish(dish)}
-                          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.15em] text-white bg-black hover:bg-orange-600 px-4 py-2.5 rounded-xl transition-all active:scale-95"
+                          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.15em] text-gray-800 bg-gray-100 hover:bg-orange-50 hover:text-orange-700 border border-gray-200 px-4 py-2.5 rounded-xl transition-all active:scale-95"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                          <span>Aggiungi al carrello</span>
+                          <Info className="w-3.5 h-3.5 shrink-0" />
+                          <span>Scopri la ricetta</span>
                         </button>
                       </div>
                     )}

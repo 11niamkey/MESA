@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
-import { isChefBookable } from '../utils/chefUtils';
+import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 
@@ -46,7 +46,6 @@ export const HeritageMenu: React.FC<HeritageMenuProps> = ({
   // Raccogliamo tutti i piatti in una lista piana, arricchendoli dei dati del cuoco e del loro aneddoto storico unico
   const allHeritageDishes = useMemo(() => {
     return chefs.flatMap(chef => {
-      const canBook = isChefBookable(chef);
       return chef.dishes.map(dish => {
         const storyData = getDishHeritageStory(dish, chef);
         return {
@@ -57,10 +56,11 @@ export const HeritageMenu: React.FC<HeritageMenuProps> = ({
           chefRating: chef.rating,
           chefData: chef,
           storyData,
-          canBook
+          canBook: isDishBookable(dish, chefs),
+          unavailableLabel: getDishUnavailableLabel(dish, chefs),
         };
       });
-    });
+    }).sort((a, b) => (b.canBook ? 1 : 0) - (a.canBook ? 1 : 0));
   }, [chefs]);
 
   // Filtriamo i piatti tradizionali in base all'input dell'utente
@@ -245,14 +245,14 @@ export const HeritageMenu: React.FC<HeritageMenuProps> = ({
                       <div className="space-y-1.5">
                         <div className="w-full py-1 px-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg font-black uppercase tracking-widest text-[8px] flex items-center justify-center gap-1">
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>Disponibile a breve</span>
+                          <span>{dish.unavailableLabel}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => onAddDish(dish)}
-                          className="w-full py-2.5 bg-black hover:bg-orange-600 text-white hover:text-black rounded-xl font-black uppercase tracking-widest text-[9px] flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95"
+                          className="w-full py-2.5 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 rounded-xl font-black uppercase tracking-widest text-[9px] flex items-center justify-center gap-1.5 transition-all active:scale-95"
                         >
-                          <UtensilsCrossed className="w-3.5 h-3.5 shrink-0" /> Aggiungi al carrello
+                          <Info className="w-3.5 h-3.5 shrink-0" /> Scopri la ricetta
                         </button>
                       </div>
                     )}

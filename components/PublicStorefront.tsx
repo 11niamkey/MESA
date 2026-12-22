@@ -1,12 +1,12 @@
 
 import React, { useState } from 'react';
 import { Chef, Dish, OrderReview } from '../types';
-import { Star, MapPin, Utensils, Share2, ShoppingBag, ShieldCheck, ArrowLeft, Heart, Compass, Clock } from 'lucide-react';
+import { Star, MapPin, Utensils, Share2, ShoppingBag, ShieldCheck, ArrowLeft, Heart, Compass, Clock, Info } from 'lucide-react';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
 import { AllergensRow } from './Allergens';
 import { ReviewList } from './ReviewList';
-import { isChefBookable } from '../utils/chefUtils';
+import { isChefBookable, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewUtils';
 import { shareUrlWithFallback } from '../utils/qrUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
@@ -170,7 +170,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
                          ))}
                       </div>
                     </div>
-                    {canBook ? (
+                    {canBook && isDishBookable(dish, [chef]) ? (
                       <button 
                         type="button"
                         onClick={() => onAddDish(dish)}
@@ -182,14 +182,14 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
                       <div className="space-y-2">
                         <div className="w-full py-1.5 px-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2">
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Disponibile a breve</span>
+                          <span>{getDishUnavailableLabel(dish, [chef])}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => onAddDish(dish)}
-                          className="w-full min-h-[44px] py-3.5 sm:py-4 bg-black hover:bg-orange-600 text-white rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95"
+                          className="w-full min-h-[44px] py-3.5 sm:py-4 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 rounded-[1.5rem] font-black uppercase tracking-widest text-[11px] flex items-center justify-center gap-3 transition-all active:scale-95"
                         >
-                          <ShoppingBag className="w-5 h-5 shrink-0" /> Aggiungi al carrello
+                          <Info className="w-5 h-5 shrink-0" /> Scopri la ricetta
                         </button>
                       </div>
                     )}

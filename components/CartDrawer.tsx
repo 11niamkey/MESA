@@ -54,28 +54,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }, [isOpen, onClose]);
 
   const suggestedDishes = useMemo(() => {
-    const activeChefIds = Array.from(new Set(cart.map(item => item.chefId)));
-    const bookableChefs = availableChefs.filter(isChefBookable);
-    const pool = bookableChefs.length > 0 ? bookableChefs : availableChefs;
-    
-    let candidates: Dish[] = [];
-    
-    if (activeChefIds.length > 0) {
-      activeChefIds.forEach(id => {
-        const chef = pool.find(c => c.id === id);
-        if (chef) {
-           candidates.push(...chef.dishes);
-        }
-      });
-    }
-    if (candidates.length === 0) {
-       candidates = pool.flatMap(c => c.dishes);
-    }
+    if (cart.length === 0) return [];
+    const activeChefIds = Array.from(new Set(cart.map(item => item.chefId).filter(Boolean)));
+    if (activeChefIds.length !== 1) return [];
+
+    const sameChef = availableChefs.find(c => c.id === activeChefIds[0]);
+    if (!sameChef || !isChefBookable(sameChef)) return [];
 
     const cartDishIds = new Set(cart.map(i => i.id));
-    const filtered = candidates.filter(d => !cartDishIds.has(d.id));
-
-    return filtered.sort(() => 0.5 - Math.random()).slice(0, 3);
+    return sameChef.dishes
+      .filter(d => !cartDishIds.has(d.id) && !isItemAvailableSoon(d, availableChefs))
+      .slice(0, 3);
   }, [cart, availableChefs]);
 
   const hasAvailableSoonItems = useMemo(

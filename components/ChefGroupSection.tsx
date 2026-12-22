@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Chef, Dish, OrderReview } from '../types';
 import { ChefCard } from './ChefCard';
 import { ArrowRight, Globe } from 'lucide-react';
+import { isChefBookable } from '../utils/chefUtils';
 
 interface ChefGroupSectionProps {
   title: string;
@@ -21,7 +22,8 @@ export const ChefGroupSection: React.FC<ChefGroupSectionProps> = ({
 
   if (chefs.length === 0) return null;
 
-  const displayedChefs = showAll ? chefs : chefs.slice(0, 4);
+  const orderedChefs = [...chefs].sort((a, b) => (isChefBookable(b) ? 1 : 0) - (isChefBookable(a) ? 1 : 0));
+  const displayedChefs = showAll ? orderedChefs : orderedChefs.slice(0, 4);
 
   return (
     <div className="mb-10">

@@ -44,6 +44,7 @@ import { PwaInstallModal, BeforeInstallPromptEvent } from './components/PwaInsta
 import { CountryFlag } from './components/CountryFlag';
 import { AllergensRow } from './components/Allergens';
 import { ConfirmDeleteOrdersModal } from './components/ConfirmDeleteOrdersModal';
+import { SwitchChefCartModal } from './components/SwitchChefCartModal';
 import { isPordenoneLocation, normalizeLocationToPordenone, resolvePordenoneZip, findPordenoneComune } from './components/italianTerritoryData';
 import { playNewOrderChime, unlockAudioContext } from './utils/soundAlert';
 import { dispatchChefOrderEmail } from './utils/orderNotificationEmail';
@@ -57,7 +58,7 @@ import {
   OrderDeleteResult,
   ProfileDeleteResult,
 } from './utils/orderUtils';
-import { isChefBookable, validateBetaOrderSubmission, BetaOrderValidationResult } from './utils/chefUtils';
+import { isChefBookable, isDishBookable, getDishUnavailableLabel, validateBetaOrderSubmission, BetaOrderValidationResult } from './utils/chefUtils';
 import { resolveAuthenticDishImage, DISH_IMAGE_PLACEHOLDER } from './utils/dishImage';
 import { clampRating, computeOverallRating, getChefRatingSummary, isOrderEligibleForReview, MAX_REVIEW_COMMENT_LENGTH } from './utils/reviewUtils';
 import { sanitizeText, stripSensitiveChefFields, TEXT_LIMITS } from './utils/sanitize';
@@ -89,7 +90,7 @@ import { BackOverlayProvider, BackOverlayRegistry } from './utils/backOverlay';
 import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
 import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication } from './types';
-import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle } from 'lucide-react';
+import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle, Info, Sparkles } from 'lucide-react';
 
 const formatChefDisplayName = (name?: string) => {
   const trimmed = (name || 'MESA').trim();
@@ -1289,6 +1290,27 @@ function App() {
     } catch (err) {
       console.error('Errore salvataggio piatti:', err);
       showNotification('Errore durante il salvataggio del piatto. Verifica le dimensioni della foto.');
+      return false;
+    }
+  };
+
+  const handleToggleChefPause = async (chefId: string, nextPaused: boolean): Promise<boolean> => {
+    try {
+      await firestoreWrite('chefs', chefId, { isPaused: nextPaused }, true, true);
+      setChefs(prev => prev.map(c => (c.id === chefId ? { ...c, isPaused: nextPaused } : c)));
+      if (selectedChef && selectedChef.id === chefId) {
+        setSelectedChef(prev => (prev ? { ...prev, isPaused: nextPaused } : prev));
+      }
+      showNotification(
+        nextPaused
+          ? 'Cucina messa in pausa: non riceverai nuovi ordini finché non la riapri.'
+          : 'Cucina riaperta: ora i clienti possono ordinare di nuovo i tuoi piatti!',
+        { variant: nextPaused ? 'info' : 'success' }
+      );
+      return true;
+    } catch (err) {
+      console.error('Errore cambio stato pausa cucina:', err);
+      showNotification('Impossibile aggiornare lo stato della cucina. Riprova.', { variant: 'error' });
       return false;
     }
   };
@@ -3244,22 +3266,20 @@ function App() {
     return true;
   };
 
+  const [pendingCartSwitchItem, setPendingCartSwitchItem] = useState<CartItem | null>(null);
+
   const handleAddToCart = (date: string, time: string, deliveryMode: 'delivery' | 'pickup', preferences: any) => {
     if (!bookingDish) return;
-    if (cart.length > 0 && cart.some(item => item.chefId !== bookingDish.chefId)) {
+    const dishChef = chefs.find(c => c.id === bookingDish.chefId);
+    const isAvailableSoon = !isDishBookable(bookingDish, chefs);
+    if (isAvailableSoon) {
       setBookingDish(null);
-      setIsCartOpen(true);
-      showNotification('Puoi inserire nel carrello piatti di un solo cuoco per ordine. Completa o svuota prima il carrello attuale.', {
-        title: 'Un solo cuoco per ordine',
-        variant: 'warning',
+      showNotification(`"${bookingDish.name}" non è ordinabile in questo momento (${getDishUnavailableLabel(bookingDish, chefs)}).`, {
+        title: getDishUnavailableLabel(bookingDish, chefs),
+        variant: 'info',
       });
       return;
     }
-    const dishChef = chefs.find(c => c.id === bookingDish.chefId);
-    const isAvailableSoon =
-      Boolean(bookingDish.isAvailableSoon) ||
-      Boolean(bookingDish.tags?.some(t => t.trim().toLowerCase() === 'disponibile a breve')) ||
-      !isChefBookable(dishChef);
 
     const newItem: CartItem = {
       ...bookingDish,
@@ -3268,22 +3288,35 @@ function App() {
       scheduledTime: time,
       deliveryMode,
       preferences,
-      ...(isAvailableSoon ? { isAvailableSoon: true } : {}),
     };
+
+    if (cart.length > 0 && cart.some(item => item.chefId !== bookingDish.chefId)) {
+      setBookingDish(null);
+      setPendingCartSwitchItem(newItem);
+      return;
+    }
 
     setCart(prev => [...prev, newItem]);
     setBookingDish(null);
     setIsCartBarDismissed(false);
     setIsCartOpen(true);
-    showNotification(
-      isAvailableSoon
-        ? `"${bookingDish.name}" aggiunto al carrello (contrassegnato "Disponibile a breve").`
-        : `"${bookingDish.name}" aggiunto al carrello!`,
-      {
-        title: 'Carrello Aggiornato',
-        variant: isAvailableSoon ? 'info' : 'success',
-      }
-    );
+    showNotification(`"${dishChef ? `${bookingDish.name} (${dishChef.name})` : bookingDish.name}" aggiunto al carrello!`, {
+      title: 'Carrello Aggiornato',
+      variant: 'success',
+    });
+  };
+
+  const handleConfirmSwitchChefCart = () => {
+    if (!pendingCartSwitchItem) return;
+    const nextItem = pendingCartSwitchItem;
+    setPendingCartSwitchItem(null);
+    setCart([nextItem]);
+    setIsCartBarDismissed(false);
+    setIsCartOpen(true);
+    showNotification(`Nuovo carrello iniziato con "${nextItem.name}"!`, {
+      title: 'Carrello Aggiornato',
+      variant: 'success',
+    });
   };
 
   const handleConfirmBooking = async (date: string, time: string, deliveryMode: 'delivery' | 'pickup', preferences: any) => {
@@ -3642,7 +3675,8 @@ function App() {
     filters.search.trim() ||
     filters.countries.length > 0 ||
     filters.categories.length > 0 ||
-    filters.maxPrice < 50
+    filters.maxPrice < 50 ||
+    filters.onlyAvailableNow
   );
 
   const { filteredChefs, matchingDishes } = useMemo(() => {
@@ -3653,6 +3687,7 @@ function App() {
     baseChefs.forEach(chef => {
       const matchesCountry = filters.countries.length === 0 || filters.countries.includes(chef.nationality);
       if (!matchesCountry) return;
+      if (filters.onlyAvailableNow && !isChefBookable(chef)) return;
 
       const countryKeywords = nationalityNames[chef.nationality] || [];
       const chefText = normalizeSearchText([
@@ -3668,6 +3703,7 @@ function App() {
       const chefMatchingDishes: Dish[] = [];
 
       chef.dishes.forEach(dish => {
+        if (filters.onlyAvailableNow && !isDishBookable(dish, baseChefs)) return;
         if (dish.price > filters.maxPrice) return;
         if (!dishMatchesCategories(dish, filters.categories)) return;
 
@@ -3705,9 +3741,14 @@ function App() {
       }
     });
 
-    if (tokens.length > 0) {
-      matchedDishes.sort((a, b) => b.score - a.score || a.dish.price - b.dish.price);
-    }
+    matchedChefs.sort((a, b) => (isChefBookable(b) ? 1 : 0) - (isChefBookable(a) ? 1 : 0));
+    matchedDishes.sort((a, b) => {
+      const aBook = isDishBookable(a.dish, baseChefs) ? 1 : 0;
+      const bBook = isDishBookable(b.dish, baseChefs) ? 1 : 0;
+      if (aBook !== bBook) return bBook - aBook;
+      if (tokens.length > 0 && b.score !== a.score) return b.score - a.score;
+      return a.dish.price - b.dish.price;
+    });
 
     return { filteredChefs: matchedChefs, matchingDishes: matchedDishes };
   }, [filters, baseChefs]);
@@ -4087,7 +4128,7 @@ function App() {
                       </span>
                     </div>
                     <button
-                      onClick={() => setFilters({ search: '', maxPrice: 50, dietary: [], categories: [], countries: [] })}
+                      onClick={() => setFilters({ search: '', maxPrice: 50, dietary: [], categories: [], countries: [], onlyAvailableNow: false })}
                       className="px-4 py-2 bg-black hover:bg-orange-600 text-white rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap"
                     >
                       Azzera Filtri
@@ -4096,8 +4137,18 @@ function App() {
                   <p className="sm:hidden text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">
                     {matchingDishes.length} {matchingDishes.length === 1 ? 'piatto trovato' : 'piatti trovati'} • {filteredChefs.length} {filteredChefs.length === 1 ? 'cuoco' : 'cuochi'}
                   </p>
-                  {(filters.countries.length > 0 || filters.categories.length > 0 || filters.maxPrice < 50) && (
+                  {(filters.onlyAvailableNow || filters.countries.length > 0 || filters.categories.length > 0 || filters.maxPrice < 50) && (
                     <div className="flex flex-wrap gap-2 mt-2.5">
+                      {filters.onlyAvailableNow && (
+                        <button
+                          onClick={() => setFilters({ ...filters, onlyAvailableNow: false })}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                        >
+                          <Sparkles className="w-3 h-3 text-emerald-600" />
+                          <span>Attivi ora</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
                       {filters.countries.map(flag => (
                         <button
                           key={flag}
@@ -4138,7 +4189,8 @@ function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                       {matchingDishes.map(({ dish, chef }) => {
                         const isFav = favorites.includes(dish.id);
-                        const canBook = isChefBookable(chef);
+                        const canBook = isDishBookable(dish, chefs);
+                        const unavailableLabel = getDishUnavailableLabel(dish, chefs);
                         return (
                           <div
                             key={`${chef.id}-${dish.id}`}
@@ -4238,7 +4290,7 @@ function App() {
                                   <div className="space-y-1.5">
                                     <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black uppercase tracking-wider w-full justify-center">
                                       <Clock className="w-3.5 h-3.5 shrink-0" />
-                                      <span>Disponibile a breve</span>
+                                      <span>{unavailableLabel}</span>
                                     </div>
                                     <button
                                       type="button"
@@ -4246,10 +4298,10 @@ function App() {
                                         e.stopPropagation();
                                         handleInitiateBooking(dish);
                                       }}
-                                      className="w-full py-2.5 rounded-xl bg-black hover:bg-orange-600 text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                                      className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
                                     >
-                                      <ShoppingBag className="w-4 h-4 shrink-0" />
-                                      <span>Aggiungi al carrello</span>
+                                      <Info className="w-4 h-4 shrink-0" />
+                                      <span>Scopri la ricetta</span>
                                     </button>
                                   </div>
                                 )}
@@ -4280,7 +4332,7 @@ function App() {
                     <h3 className="text-2xl font-black text-gray-700 mb-2">Nessun piatto trovato</h3>
                     <p className="text-gray-500 font-medium mb-6">Prova a cercare un altro ingrediente, paese o riduci i filtri attivi.</p>
                     <button
-                      onClick={() => setFilters({ search: '', maxPrice: 50, dietary: [], categories: [], countries: [] })}
+                      onClick={() => setFilters({ search: '', maxPrice: 50, dietary: [], categories: [], countries: [], onlyAvailableNow: false })}
                       className="px-6 py-3 bg-orange-600 hover:bg-black text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all"
                     >
                       Mostra Tutti i Piatti
@@ -4564,6 +4616,7 @@ function App() {
             chefs={chefs}
             onUpdateChef={handleUpdateChef}
             onSaveChefDishes={handleSaveChefDishes}
+            onToggleChefPause={handleToggleChefPause}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onCancelOrder={currentUser.role === 'client' ? handleCancelOrderByClient : undefined}
             onDeleteOrder={handleDeleteOrder}
@@ -4755,6 +4808,15 @@ function App() {
           }
         }}
         onConfirm={handleConfirmOrdersViewDelete}
+      />
+
+      <SwitchChefCartModal
+        isOpen={Boolean(pendingCartSwitchItem)}
+        currentChefName={chefs.find(c => c.id === cart[0]?.chefId)?.name || 'un altro cuoco'}
+        newChefName={chefs.find(c => c.id === pendingCartSwitchItem?.chefId)?.name || 'questo cuoco'}
+        newDishName={pendingCartSwitchItem?.name || 'questo piatto'}
+        onCancel={() => setPendingCartSwitchItem(null)}
+        onConfirmSwitch={handleConfirmSwitchChefCart}
       />
 
       {showTour && (
