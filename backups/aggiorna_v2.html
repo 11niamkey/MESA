@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Aggiornamento MESA...</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff7ed;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #111827;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #fed7aa;
+        border-radius: 24px;
+        padding: 32px 24px;
+        max-width: 380px;
+        width: 100%;
+        box-shadow: 0 10px 30px rgba(234, 88, 12, 0.08);
+      }
+      .logo {
+        font-size: 28px;
+        font-weight: 900;
+        color: #ea580c;
+        margin-bottom: 12px;
+      }
+      .msg {
+        font-size: 15px;
+        line-height: 1.5;
+        color: #4b5563;
+        margin-bottom: 20px;
+      }
+      .btn {
+        display: inline-block;
+        background: #ea580c;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 14px;
+        text-decoration: none;
+        padding: 14px 24px;
+        border-radius: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="logo">MESA.</div>
+      <div id="status" class="msg">Pulizia della vecchia memoria del telefono e caricamento dell'ultima versione in corso...</div>
+      <a id="go" class="btn" href="/?v=nuovo" style="display:none">Apri MESA aggiornata</a>
+    </div>
+    <script>
+      (async function () {
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          }
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('indexedDB' in window && typeof indexedDB.databases === 'function') {
+            const dbs = await indexedDB.databases();
+            dbs.forEach((info) => {
+              if (info && info.name && info.name.indexOf('firestore/') === 0) {
+                try { indexedDB.deleteDatabase(info.name); } catch (e) {}
+              }
+            });
+          }
+          try { localStorage.removeItem('mesa_live_chefs_snapshot_v1'); } catch (e) {}
+          await fetch('/?reset=' + Date.now(), { cache: 'reload' }).catch(() => {});
+        } catch (e) {}
+        const target = '/?v=' + Date.now();
+        const link = document.getElementById('go');
+        const status = document.getElementById('status');
+        if (link) {
+          link.href = target;
+          link.style.display = 'inline-block';
+        }
+        if (status) {
+          status.textContent = 'Memoria aggiornata con successo! Apertura di MESA...';
+        }
+        setTimeout(function () {
+          window.location.replace(target);
+        }, 600);
+      })();
+    </script>
+  </body>
+</html>

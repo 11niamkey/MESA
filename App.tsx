@@ -250,7 +250,7 @@ const normalizeChef = (chef: Chef): Chef => {
   const hadBrokenAvatar = typeof chef.avatar === 'string' && chef.avatar.includes('1583336137348');
   const resolvedAvatar = hadBrokenAvatar
     ? (mockMatch?.avatar && !mockMatch.avatar.includes('1583336137348') ? mockMatch.avatar : VALID_CHEF_PORTRAIT_FALLBACK)
-    : chef.avatar;
+    : (chef.avatar || mockMatch?.avatar || '');
 
   const hadOldCityText = /\b(Milano|Napoli|Genova|Prato|Trastevere)\b/i.test(`${chef.bio || ''} ${chef.fullBio || ''}`);
   const normalizedDishes = Array.isArray(chef.dishes)
@@ -259,7 +259,7 @@ const normalizeChef = (chef: Chef): Chef => {
         const hadBrokenDishImage = typeof dish.image === 'string' && dish.image.includes('1583336137348');
         const candidateImage = hadBrokenDishImage
           ? (mockDish?.image && !mockDish.image.includes('1583336137348') ? mockDish.image : VALID_DISH_IMAGE_FALLBACK)
-          : dish.image;
+          : (dish.image || mockDish?.image || '');
         // Rimuove le foto che non corrispondono al piatto (o non raffigurano un piatto)
         const nextImage = resolveAuthenticDishImage({ id: dish.id, image: candidateImage });
         const imageChanged = nextImage !== (dish.image || '');
@@ -596,11 +596,43 @@ function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
 
-  // Stateful copy of chefs (seeded from MOCK_CHEFS, then synced from Firestore)
-  const [chefs, setChefs] = useState<Chef[]>(() => MOCK_CHEFS.map(normalizeChef));
+  // Catalogo cuochi: quando Firebase è attivo usa l'ultimo snapshot reale sincronizzato (mai i 37 MOCK_CHEFS con cuochi già cancellati)
+  const LIVE_CHEFS_CACHE_KEY = 'mesa_live_chefs_snapshot_v1';
+  const [chefs, setChefs] = useState<Chef[]>(() => {
+    if (!isFirebaseConfigured) {
+      return MOCK_CHEFS.map(normalizeChef);
+    }
+    try {
+      const cached = localStorage.getItem(LIVE_CHEFS_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return (parsed as Chef[])
+            .filter(c => c?.id && !isRetiredDemoChef(c.id, c))
+            .map(c => stripSensitiveChefFields(normalizeChef(c)));
+        }
+      }
+    } catch {
+      // Ignora eventuale cache corrotta e attende lo snapshot live da Firestore
+    }
+    return [];
+  });
   const [selectedChef, setSelectedChef] = useState<Chef | null>(() => {
     if (!initialNavState.selectedChefId) return null;
-    return MOCK_CHEFS.map(normalizeChef).find(c => c.id === initialNavState.selectedChefId) || null;
+    if (!isFirebaseConfigured) {
+      return MOCK_CHEFS.map(normalizeChef).find(c => c.id === initialNavState.selectedChefId) || null;
+    }
+    try {
+      const cached = localStorage.getItem(LIVE_CHEFS_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as Chef[];
+        const found = parsed.find(c => c?.id === initialNavState.selectedChefId && !isRetiredDemoChef(c.id, c));
+        if (found) return stripSensitiveChefFields(normalizeChef(found));
+      }
+    } catch {
+      // Fallback a ripristino via pendingRestoreChefId appena arriva lo snapshot
+    }
+    return null;
   });
 
   // Synchronized registered users & current user session
@@ -813,6 +845,20 @@ function App() {
           .filter(d => !isRetiredDemoChef(d.id, d.data() as Chef))
           .map(d => stripSensitiveChefFields(normalizeChef(d.data() as Chef)));
         setChefs(chefsData);
+        try {
+          // Salva una copia leggera (senza foto base64 pesanti) per apertura istantanea coerente al prossimo avvio
+          const lightSnapshot = chefsData.map(c => ({
+            ...c,
+            avatar: c.avatar && c.avatar.startsWith('data:') ? '' : c.avatar,
+            dishes: (c.dishes || []).map(dish => ({
+              ...dish,
+              image: dish.image && dish.image.startsWith('data:') ? '' : dish.image,
+            })),
+          }));
+          localStorage.setItem(LIVE_CHEFS_CACHE_KEY, JSON.stringify(lightSnapshot));
+        } catch {
+          // Ignora limiti di spazio localStorage
+        }
       },
       (error) => handleFirestoreError(error, OperationType.GET, 'chefs')
     );

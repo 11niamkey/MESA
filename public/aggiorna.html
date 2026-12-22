@@ -71,6 +71,15 @@
             const keys = await caches.keys();
             await Promise.all(keys.map((k) => caches.delete(k)));
           }
+          if ('indexedDB' in window && typeof indexedDB.databases === 'function') {
+            const dbs = await indexedDB.databases();
+            dbs.forEach((info) => {
+              if (info && info.name && info.name.indexOf('firestore/') === 0) {
+                try { indexedDB.deleteDatabase(info.name); } catch (e) {}
+              }
+            });
+          }
+          try { localStorage.removeItem('mesa_live_chefs_snapshot_v1'); } catch (e) {}
           await fetch('/?reset=' + Date.now(), { cache: 'reload' }).catch(() => {});
         } catch (e) {}
         const target = '/?v=' + Date.now();

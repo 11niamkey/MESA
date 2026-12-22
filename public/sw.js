@@ -1,5 +1,5 @@
-// Minimal PWA Service Worker for MESA (safe for Vite HMR and Firestore realtime sync)
-const CACHE_NAME = 'mesa-pwa-shell-v3';
+// Minimal PWA Service Worker for MESA (safe for Vite HMR, mobile navigations, and Firestore realtime sync)
+const CACHE_NAME = 'mesa-pwa-shell-v4';
 const APP_SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icons/icon-192.png',
@@ -33,9 +33,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Skip cross-origin (Firestore/Firebase/CDN), API routes, and Vite dev endpoints
+  // Skip cross-origin (Firestore/Firebase/CDN), version check, API routes, and Vite dev endpoints
   if (
     url.origin !== self.location.origin ||
+    url.pathname === '/version.json' ||
+    url.pathname === '/aggiorna.html' ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/@') ||
     url.pathname.includes('node_modules')
@@ -43,10 +45,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Always bypass HTTP browser cache on HTML navigations so phones get new deploys immediately
+  // IMPORTANT: pass url string (never Request with mode === 'navigate') when overriding cache: 'no-store'
   if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
-      fetch(request, { cache: 'no-store' }).catch(() => caches.match(request))
+      fetch(request.url, { cache: 'no-store', credentials: 'same-origin' }).catch(() =>
+        caches.match(request)
+      )
     );
     return;
   }
