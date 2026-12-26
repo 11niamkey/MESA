@@ -619,7 +619,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                 <div className="bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 flex items-start gap-2 text-left">
                   <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                   <p className="text-xs font-semibold text-black leading-snug">
-                    Nessun addebito online ora: il pagamento avviene al ritiro o alla consegna secondo le indicazioni dell&apos;ordine.
+                    Al passo successivo potrai scegliere tra pagamento online sicuro (Carta, Apple Pay, Google Pay) o pagamento diretto, secondo le modalità attive.
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">

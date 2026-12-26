@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Banknote,
   Bike,
   Calendar,
   Check,
@@ -9,6 +10,7 @@ import {
   ChevronLeft,
   ChevronUp,
   Clock,
+  CreditCard,
   MapPin,
   MessageSquare,
   PackageCheck,
@@ -20,7 +22,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AppUser, Chef, Message, ORDER_STATUS_LABELS, Order, OrderReview, OrderStatus } from '../types';
-import { canClientCancelOrder, formatOrderCode } from '../utils/orderUtils';
+import { canClientCancelOrder, formatOrderCode, getOrderPaymentInfo } from '../utils/orderUtils';
 import { isOrderEligibleForReview } from '../utils/reviewUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 
@@ -253,6 +255,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
 
   const pickupLocationText = matchingChef?.location || 'Cucina dello Chef (indirizzo comunicato in chat)';
   const deliveryAddressText = deliveryAddress || 'Indirizzo registrato dal cliente';
+  const paymentInfo = getOrderPaymentInfo(order);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] space-y-4">
@@ -271,8 +274,13 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
           <span className="text-xs font-semibold text-stone-600 bg-stone-100 px-2.5 py-1.5 rounded-lg">
             Ordine {orderCode}
           </span>
-          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
-            Contanti {isDelivery ? 'alla consegna' : 'al ritiro'}
+          <span className={`inline-flex items-center gap-1.5 text-xs font-bold border px-2.5 py-1.5 rounded-lg ${paymentInfo.badgeClass}`}>
+            {paymentInfo.isPaidOnline ? (
+              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <Banknote className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{paymentInfo.shortLabel}</span>
           </span>
         </div>
       </div>
@@ -283,11 +291,32 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
           <div className="text-sm text-emerald-900">
             <p className="font-semibold">Ordine inviato allo chef!</p>
             <p className="text-emerald-700 text-xs mt-0.5">
-              Pagherai €{order.total.toFixed(2)} in contanti al momento {isDelivery ? 'della consegna' : 'del ritiro'}.
+              {paymentInfo.clientSubtitle}
             </p>
           </div>
         </div>
       )}
+
+      {/* Box stato pagamento sempre chiaro per Cliente e Cuoco */}
+      <div className={`rounded-2xl border px-4 py-3 flex items-start gap-3 ${
+        paymentInfo.isPaidOnline
+          ? 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
+          : 'bg-amber-50/80 border-amber-200 text-amber-950'
+      }`}>
+        {paymentInfo.isPaidOnline ? (
+          <CreditCard className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+        ) : (
+          <Banknote className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        )}
+        <div className="text-xs sm:text-sm">
+          <p className="font-black">
+            Stato pagamento: {paymentInfo.shortLabel} (€ {order.total.toFixed(2)})
+          </p>
+          <p className="text-xs opacity-90 mt-0.5">
+            {isChefView ? paymentInfo.chefNotice : paymentInfo.clientSubtitle}
+          </p>
+        </div>
+      </div>
 
       {/* 1. Card Stato Ordine + Barra compatta */}
       <section className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">

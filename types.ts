@@ -122,6 +122,8 @@ export interface Chef {
   documents?: ChefDocument[];
   authUid?: string;
   userId?: string;
+  stripeConnectAccountId?: string;
+  stripeConnectEnabled?: boolean;
 }
 
 export type OrderStatus =
@@ -162,6 +164,19 @@ export interface OrderTimelineEntry {
   timestamp: Date;
 }
 
+export type PaymentMethod = 'stripe' | 'direct';
+
+export type PaymentStatus = 'paid' | 'unpaid_direct' | 'pending_online' | 'cancelled' | 'failed';
+
+export interface PaymentSettings {
+  stripeEnabled: boolean;
+  stripeMode: 'test' | 'live';
+  directPaymentEnabled: boolean;
+  platformCommissionPct: number;
+  stripeConnectEnabled: boolean;
+  updatedAt?: string;
+}
+
 export interface Order {
   id: string;
   userId?: string;
@@ -185,6 +200,14 @@ export interface Order {
   messages?: Message[];
   timeline?: OrderTimelineEntry[];
   notificationChannel?: 'app' | 'whatsapp';
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  stripeSessionId?: string;
+  stripePaymentIntentId?: string;
+  paidAt?: string;
+  platformFeePct?: number;
+  platformFeeCents?: number;
+  chefNetCents?: number;
 }
 
 export interface CartItem extends Dish {

@@ -1,4 +1,80 @@
-import { AppUser, Chef, Order } from '../types';
+import { AppUser, Chef, Order, PaymentSettings } from '../types';
+
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
+  stripeEnabled: true,
+  stripeMode: 'test',
+  directPaymentEnabled: true,
+  platformCommissionPct: 12,
+  stripeConnectEnabled: false,
+};
+
+export const normalizePaymentSettings = (raw?: Partial<PaymentSettings> | null): PaymentSettings => {
+  const stripeEnabled = typeof raw?.stripeEnabled === 'boolean' ? raw.stripeEnabled : DEFAULT_PAYMENT_SETTINGS.stripeEnabled;
+  const directPaymentEnabled =
+    typeof raw?.directPaymentEnabled === 'boolean'
+      ? raw.directPaymentEnabled
+      : DEFAULT_PAYMENT_SETTINGS.directPaymentEnabled;
+  const pct = Number(raw?.platformCommissionPct);
+  return {
+    // Garantisce che almeno una modalità sia sempre selezionabile
+    stripeEnabled: !stripeEnabled && !directPaymentEnabled ? true : stripeEnabled,
+    stripeMode: raw?.stripeMode === 'live' ? 'live' : 'test',
+    directPaymentEnabled,
+    platformCommissionPct: Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : DEFAULT_PAYMENT_SETTINGS.platformCommissionPct,
+    stripeConnectEnabled: Boolean(raw?.stripeConnectEnabled),
+    ...(raw?.updatedAt ? { updatedAt: raw.updatedAt } : {}),
+  };
+};
+
+export const isOrderPaidOnline = (order?: Pick<Order, 'paymentStatus' | 'paymentMethod'> | null): boolean =>
+  Boolean(order && order.paymentStatus === 'paid');
+
+export interface OrderPaymentDisplayInfo {
+  isPaidOnline: boolean;
+  isPendingOnline: boolean;
+  shortLabel: string;
+  clientSubtitle: string;
+  chefNotice: string;
+  badgeClass: string;
+}
+
+export const getOrderPaymentInfo = (
+  order?: Pick<Order, 'paymentStatus' | 'paymentMethod' | 'deliveryMode' | 'total'> | null
+): OrderPaymentDisplayInfo => {
+  const isDelivery = order?.deliveryMode === 'delivery';
+  const amount = typeof order?.total === 'number' ? order.total.toFixed(2) : '0.00';
+
+  if (order?.paymentStatus === 'paid') {
+    return {
+      isPaidOnline: true,
+      isPendingOnline: false,
+      shortLabel: 'Pagato online',
+      clientSubtitle: `Pagamento elettronico di €${amount} confermato tramite Stripe.`,
+      chefNotice: `Ordine già pagato online (€${amount}) — Non riscuotere denaro dal cliente.`,
+      badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    };
+  }
+
+  if (order?.paymentStatus === 'pending_online') {
+    return {
+      isPaidOnline: false,
+      isPendingOnline: true,
+      shortLabel: 'In attesa pagamento online',
+      clientSubtitle: 'In attesa di conferma del pagamento elettronico da Stripe.',
+      chefNotice: 'Pagamento elettronico in fase di verifica.',
+      badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+    };
+  }
+
+  return {
+    isPaidOnline: false,
+    isPendingOnline: false,
+    shortLabel: isDelivery ? 'Da pagare alla consegna' : 'Da pagare al ritiro',
+    clientSubtitle: `Da saldare direttamente (€${amount}) al momento ${isDelivery ? 'della consegna' : 'del ritiro'}.`,
+    chefNotice: `Da incassare direttamente dal cliente: €${amount} (${isDelivery ? 'alla consegna' : 'al ritiro'}).`,
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+  };
+};
 
 export interface OrderDeleteResult {
   ok: boolean;

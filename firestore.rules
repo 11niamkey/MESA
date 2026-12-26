@@ -88,7 +88,10 @@ service cloud.firestore {
         request.resource.data.customerId == request.auth.uid &&
         request.resource.data.status in ['PENDING_CONFIRMATION', 'PENDING', 'PLACED'] &&
         request.resource.data.total is number &&
-        request.resource.data.total >= 0
+        request.resource.data.total >= 0 &&
+        !('paymentStatus' in request.resource.data && request.resource.data.paymentStatus == 'paid') &&
+        !('stripeSessionId' in request.resource.data) &&
+        !('stripePaymentIntentId' in request.resource.data)
       );
 
       allow update: if isAdmin() || (
@@ -245,9 +248,21 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Bozze ordini Stripe: create/aggiornate esclusivamente dalle Cloud Functions (Admin SDK); leggibili dal cliente titolare o dall'Admin
+    match /pendingStripeOrders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Impostazioni modalità di pagamento (Stripe Test/Live + Pagamento Diretto + Commissione 12%): lettura pubblica per il checkout, scrittura solo Admin
+    match /settings/payments {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Catalog tombstone settings: readable only for signed-in users, writable only by Admin
     match /settings/{docId} {
-      allow read: if isSignedIn();
+      allow read: if docId == 'payments' || isSignedIn();
       allow write: if isAdmin();
     }
 

@@ -255,6 +255,15 @@ app.post('/api/gemini/heritage-story', async (req: Request, res: Response) => {
   }
 });
 
+// POST /api/stripe/create-checkout-session - Risposta informativa in dev locale quando le Cloud Functions non sono attive nell'emulatore
+app.post('/api/stripe/create-checkout-session', (_req: Request, res: Response) => {
+  res.status(503).json({
+    code: 'STRIPE_CLOUD_FUNCTIONS_REQUIRED',
+    error:
+      'In sviluppo locale questo endpoint è gestito dalle Firebase Cloud Functions (cartella functions/). Pubblica le Cloud Functions con STRIPE_SECRET_KEY in Secret Manager oppure usa l\'emulatore Firebase.',
+  });
+});
+
 // POST /api/orders/notify-chef-email - Reliable order email dispatch for Chef notifications
 app.post('/api/orders/notify-chef-email', async (req: Request, res: Response) => {
   try {

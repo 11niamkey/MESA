@@ -1,25 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  Banknote,
   CalendarDays,
+  Check,
   ChefHat,
+  CreditCard,
   Download,
   Euro,
   Landmark,
   Loader2,
   Percent,
   RefreshCw,
+  ShieldCheck,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, handleFirestoreError, isFirebaseConfigured, OperationType } from '../firebase';
-import { Chef, Order } from '../types';
+import { Chef, Order, PaymentSettings } from '../types';
+import { DEFAULT_PAYMENT_SETTINGS } from '../utils/orderUtils';
 import { CountryFlag } from './CountryFlag';
 
 interface AdminAccountingPanelProps {
   chefs: Chef[];
   fallbackOrders: Order[];
+  paymentSettings?: PaymentSettings;
+  onSavePaymentSettings?: (next: PaymentSettings) => Promise<boolean> | void;
 }
 
 type AccountingPeriod = 'all' | 'month' | '7d';
@@ -79,6 +86,8 @@ const escapeCsvField = (value: string | number): string => {
 export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
   chefs,
   fallbackOrders,
+  paymentSettings = DEFAULT_PAYMENT_SETTINGS,
+  onSavePaymentSettings,
 }) => {
   const [liveOrders, setLiveOrders] = useState<Order[] | null>(null);
   const [isLoadingFirestore, setIsLoadingFirestore] = useState<boolean>(Boolean(isFirebaseConfigured && db));
@@ -86,8 +95,37 @@ export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
   const [period, setPeriod] = useState<AccountingPeriod>('all');
-  const [commissionInput, setCommissionInput] = useState<string>('10');
+  const [commissionInput, setCommissionInput] = useState<string>(() =>
+    String(paymentSettings.platformCommissionPct ?? 12)
+  );
   const [fixedFeeInput, setFixedFeeInput] = useState<string>('0');
+
+  const [draftPayments, setDraftPayments] = useState<PaymentSettings>(paymentSettings);
+  const [savingPayments, setSavingPayments] = useState(false);
+  const [paymentsSavedMsg, setPaymentsSavedMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftPayments(paymentSettings);
+    setCommissionInput(String(paymentSettings.platformCommissionPct ?? 12));
+  }, [paymentSettings]);
+
+  const handlePersistPaymentSettings = async () => {
+    if (!onSavePaymentSettings) return;
+    setSavingPayments(true);
+    setPaymentsSavedMsg(null);
+    const parsedPct = Number(commissionInput.replace(',', '.'));
+    const safePct = Number.isFinite(parsedPct) ? Math.min(100, Math.max(0, parsedPct)) : 12;
+    const payload: PaymentSettings = {
+      ...draftPayments,
+      stripeEnabled: !draftPayments.stripeEnabled && !draftPayments.directPaymentEnabled ? true : draftPayments.stripeEnabled,
+      platformCommissionPct: safePct,
+      updatedAt: new Date().toISOString(),
+    };
+    await onSavePaymentSettings(payload);
+    setSavingPayments(false);
+    setPaymentsSavedMsg('Configurazione pagamenti salvata e sincronizzata in tempo reale!');
+    setTimeout(() => setPaymentsSavedMsg(null), 4000);
+  };
 
   useEffect(() => {
     if (!isFirebaseConfigured || !db) {
@@ -332,6 +370,163 @@ export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
           <span>{firestoreError}</span>
         </div>
       )}
+
+      {/* Sezione Configurazione Pagamenti Elettronici Stripe & Pagamento Diretto */}
+      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-slate-950 via-gray-900 to-slate-900 text-white border border-gray-800 space-y-5 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                Gateway Pagamenti MESA
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                draftPayments.stripeMode === 'live'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                  : 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+              }`}>
+                Stripe {draftPayments.stripeMode === 'live' ? 'Produzione (Live)' : 'Modalità Test'}
+              </span>
+            </div>
+            <h4 className="text-lg sm:text-xl font-black tracking-tight">
+              Impostazioni Pagamenti (Stripe &amp; Pagamento al Ritiro/Consegna)
+            </h4>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Attiva o disattiva in tempo reale le modalità di pagamento mostrate ai clienti al checkout e la commissione piattaforma ({commissionInput || '12'}%).
+            </p>
+          </div>
+          {onSavePaymentSettings && (
+            <button
+              type="button"
+              disabled={savingPayments}
+              onClick={() => void handlePersistPaymentSettings()}
+              className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 disabled:opacity-60 shrink-0"
+            >
+              {savingPayments ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              <span>{savingPayments ? 'Salvataggio...' : 'Salva Impostazioni'}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Toggle Stripe */}
+          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <CreditCard className="w-5 h-5 text-indigo-400 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider">Stripe Checkout</span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftPayments((prev) => {
+                    const nextStripe = !prev.stripeEnabled;
+                    return {
+                      ...prev,
+                      stripeEnabled: nextStripe,
+                      directPaymentEnabled: !nextStripe && !prev.directPaymentEnabled ? true : prev.directPaymentEnabled,
+                    };
+                  })
+                }
+                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                  draftPayments.stripeEnabled ? 'bg-emerald-500 text-black' : 'bg-white/10 text-gray-300'
+                }`}
+              >
+                {draftPayments.stripeEnabled ? 'Attivo' : 'Disattivo'}
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              Carta, Apple Pay e Google Pay con calcolo prezzi lato server e conferma solo tramite Webhook firmato.
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <span className="text-[10px] font-bold text-gray-400">Ambiente:</span>
+              {(['test', 'live'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setDraftPayments((prev) => ({ ...prev, stripeMode: m }))}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-colors ${
+                    draftPayments.stripeMode === m
+                      ? 'bg-white text-black border-white'
+                      : 'bg-transparent text-gray-400 border-white/15 hover:border-white/40'
+                  }`}
+                >
+                  {m === 'test' ? 'Test' : 'Live'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Toggle Pagamento Diretto */}
+          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Banknote className="w-5 h-5 text-orange-400 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider">Pagamento Diretto</span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftPayments((prev) => {
+                    const nextDirect = !prev.directPaymentEnabled;
+                    return {
+                      ...prev,
+                      directPaymentEnabled: nextDirect,
+                      stripeEnabled: !nextDirect && !prev.stripeEnabled ? true : prev.stripeEnabled,
+                    };
+                  })
+                }
+                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                  draftPayments.directPaymentEnabled ? 'bg-emerald-500 text-black' : 'bg-white/10 text-gray-300'
+                }`}
+              >
+                {draftPayments.directPaymentEnabled ? 'Attivo' : 'Disattivo'}
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              Consente al cliente di saldare direttamente allo chef al momento del ritiro o della consegna. Puoi disattivarlo quando passi al 100% online.
+            </p>
+          </div>
+
+          {/* Toggle Stripe Connect */}
+          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider">Stripe Connect</span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftPayments((prev) => ({
+                    ...prev,
+                    stripeConnectEnabled: !prev.stripeConnectEnabled,
+                  }))
+                }
+                className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-colors ${
+                  draftPayments.stripeConnectEnabled ? 'bg-emerald-500 text-black' : 'bg-white/10 text-gray-300'
+                }`}
+              >
+                {draftPayments.stripeConnectEnabled ? 'Abilitato' : 'In stand-by'}
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              Quando attivo, trattiene in automatico la commissione del {commissionInput || '12'}% per MESA e trasferisce il netto agli account Connect (`acct_...`) dei cuochi.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-[11px] text-gray-300 leading-relaxed">
+          <strong className="text-white">Sicurezza chiavi Stripe (Cloud Functions):</strong> nessuna chiave segreta viene salvata nel frontend o su GitHub. Configura le chiavi su Firebase Secret Manager con{' '}
+          <code className="text-amber-300">firebase functions:secrets:set STRIPE_SECRET_KEY</code> e{' '}
+          <code className="text-amber-300">firebase functions:secrets:set STRIPE_WEBHOOK_SECRET</code> (endpoint webhook: <code className="text-indigo-300">/api/stripe/webhook</code>).
+        </div>
+
+        {paymentsSavedMsg && (
+          <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+            {paymentsSavedMsg}
+          </div>
+        )}
+      </div>
 
       {/* Barra Controlli: Periodo + Percentuale Commissione + Fee Fissa */}
       <div className="bg-gray-50 rounded-3xl p-5 sm:p-6 border border-gray-200/80 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">

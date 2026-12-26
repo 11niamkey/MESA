@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, MapPin, ShieldCheck, ShieldAlert, Trash2, 
   Plus, LogOut, ChefHat, Calendar, ClipboardList, 
-  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode 
+  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode, CreditCard, Banknote 
 } from 'lucide-react';
-import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS } from '../types';
+import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS, PaymentSettings } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { ImagePickerBox } from './ImagePickerBox';
 import { AdminDishesPanel } from './AdminDishesPanel';
@@ -15,8 +15,10 @@ import { ConfirmDeleteProfileModal } from './ConfirmDeleteProfileModal';
 import { ReviewList } from './ReviewList';
 import {
   canClientCancelOrder,
+  DEFAULT_PAYMENT_SETTINGS,
   formatOrderCode,
   getBlockingOrdersForUser,
+  getOrderPaymentInfo,
   isConcludedOrder,
   OrderDeleteResult,
   ProfileDeleteResult,
@@ -67,6 +69,7 @@ interface PersonalAreaProps {
   initialTab?: PersistedPersonalTab;
   onTabChange?: (tab: PersistedPersonalTab) => void;
   onPreviewStorefront?: (chef: Chef) => void;
+  paymentSettings?: PaymentSettings;
 }
 
 const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
@@ -104,7 +107,8 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   onDeleteOwnProfile,
   initialTab,
   onTabChange,
-  onPreviewStorefront
+  onPreviewStorefront,
+  paymentSettings = DEFAULT_PAYMENT_SETTINGS,
 }) => {
   const [activeTab, setActiveTab] = useState<PersistedPersonalTab>(
     () => resolvePersonalTab(currentUser.role, initialTab)
@@ -1142,9 +1146,18 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                       className="p-6 bg-white border border-gray-100 hover:border-orange-500/20 rounded-[2rem] shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col sm:flex-row justify-between sm:items-center gap-4 group"
                     >
                       <div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Codice: #{order.id}</span>
                           <span className="text-xs font-black text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">{order.deliveryMode === 'delivery' ? 'Consegna' : 'Ritiro'}</span>
+                          {(() => {
+                            const pay = getOrderPaymentInfo(order);
+                            return (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${pay.badgeClass}`}>
+                                {pay.isPaidOnline ? <CreditCard className="w-3 h-3 shrink-0" /> : <Banknote className="w-3 h-3 shrink-0" />}
+                                <span>{pay.shortLabel}</span>
+                              </span>
+                            );
+                          })()}
                         </div>
                         <h4 className="font-bold text-xl text-gray-900 mt-1 group-hover:text-orange-600 transition-colors uppercase italic">{order.chefName}</h4>
                         <p className="text-xs text-gray-500 mt-0.5">{order.items.length} piatti ordinati • € {order.total.toFixed(2)}</p>
@@ -1238,20 +1251,45 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         {activeTab === 'client-payments' && currentUser.role === 'client' && (
           <div className="space-y-6 animate-fade-in relative text-left">
             <h3 className="text-xl sm:text-2xl font-black italic tracking-tight mb-2 text-orange-600">Modalità di Pagamento</h3>
-            <p className="text-black text-sm mb-6 leading-relaxed">
-              Durante la Public Beta di MESA il pagamento avviene esclusivamente in modo diretto al momento del ritiro o della consegna.
+            <p className="text-black text-sm mb-4 leading-relaxed">
+              Al momento della conferma dell&apos;ordine puoi scegliere tra le modalità abilitate sulla piattaforma MESA:
             </p>
-            
-            <div className="bg-orange-50/80 rounded-3xl p-6 border border-orange-200 flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-black text-gray-900 text-base">Pagamento diretto alla consegna o al ritiro</h4>
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                  Nessuna carta di credito richiesta online: saldi l&apos;importo direttamente allo chef al ritiro in sede oppure alla consegna a domicilio.
-                </p>
-              </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {paymentSettings.stripeEnabled && (
+                <div className="bg-indigo-50/70 rounded-3xl p-6 border border-indigo-200 flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                    <CreditCard className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-black text-gray-900 text-base">Pagamento Elettronico Stripe</h4>
+                      {paymentSettings.stripeMode === 'test' && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
+                          Modalità Test
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                      Paga online in sicurezza con Carta di credito/debito, Apple Pay o Google Pay su pagina protetta Stripe Checkout.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {paymentSettings.directPaymentEnabled && (
+                <div className="bg-orange-50/80 rounded-3xl p-6 border border-orange-200 flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center shrink-0">
+                    <Banknote className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-black text-gray-900 text-base">Pagamento diretto al ritiro o alla consegna</h4>
+                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                      Saldi l&apos;importo direttamente allo chef al ritiro in sede oppure alla consegna a domicilio.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1846,6 +1884,15 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                             <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
                               {order.deliveryMode === 'delivery' ? 'Consegna a domicilio' : 'Ritiro in sede'}
                             </span>
+                            {(() => {
+                              const pay = getOrderPaymentInfo(order);
+                              return (
+                                <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${pay.badgeClass}`}>
+                                  {pay.isPaidOnline ? <CreditCard className="w-3 h-3 shrink-0" /> : <Banknote className="w-3 h-3 shrink-0" />}
+                                  <span>{pay.shortLabel}</span>
+                                </span>
+                              );
+                            })()}
                             {order.customerName && (
                               <span className="text-[10px] font-bold text-gray-700">
                                 Cliente: <strong>{order.customerName}</strong>

@@ -1,0 +1,23 @@
+{
+  "name": "mesa-stripe-functions",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions sicure per pagamenti elettronici Stripe e Webhook in MESA",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0",
+    "stripe": "^17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3"
+  }
+}

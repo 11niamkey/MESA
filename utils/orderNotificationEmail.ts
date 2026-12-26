@@ -1,5 +1,5 @@
 import { AppUser, Chef, Order } from '../types';
-import { formatOrderCode } from './orderUtils';
+import { formatOrderCode, isOrderPaidOnline } from './orderUtils';
 import { sanitizeText, TEXT_LIMITS } from './sanitize';
 
 export interface ChefOrderEmailPayload {
@@ -46,10 +46,15 @@ export const buildChefOrderEmailPayload = (
   recipientEmail: string
 ): ChefOrderEmailPayload => {
   const orderCode = formatOrderCode(order.id);
+  const paidOnline = isOrderPaidOnline(order);
   const deliveryModeLabel =
     order.deliveryMode === 'delivery'
-      ? 'Consegna a domicilio (pagamento contanti alla consegna)'
-      : 'Ritiro in sede (pagamento contanti al ritiro)';
+      ? paidOnline
+        ? 'Consegna a domicilio (GIÀ PAGATO ONLINE CON STRIPE)'
+        : 'Consegna a domicilio (pagamento diretto alla consegna)'
+      : paidOnline
+        ? 'Ritiro in sede (GIÀ PAGATO ONLINE CON STRIPE)'
+        : 'Ritiro in sede (pagamento diretto al ritiro)';
 
   const itemsLines = (order.items || []).map(
     (item) =>
@@ -82,7 +87,9 @@ export const buildChefOrderEmailPayload = (
     `Riepilogo piatti:`,
     itemsSummary,
     ``,
-    `Totale da incassare in contanti: €${order.total.toFixed(2)}`,
+    paidOnline
+      ? `Stato pagamento: PAGATO ONLINE CON STRIPE (€${order.total.toFixed(2)}) — Non riscuotere contanti`
+      : `Totale da incassare direttamente: €${order.total.toFixed(2)}`,
     ``,
     `Apri MESA per confermare l'ordine.`,
   ].join('\n');

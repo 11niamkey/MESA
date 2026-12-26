@@ -6,9 +6,9 @@ import {
   ArrowDownRight, Sparkles, Loader2, RefreshCw, Rocket, Globe, Activity,
   CheckCircle2, AlertTriangle, FileText, PieChart, ExternalLink, Share2, Globe2,
   Trash2, ShieldAlert, Check, Ban, KeyRound, Clock, Eye, X, MessageSquare, UserCheck, AlertOctagon,
-  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode
+  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode, CreditCard, Banknote
 } from 'lucide-react';
-import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent } from '../types';
+import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent, PaymentSettings } from '../types';
 import { ShareModal } from './ShareModal';
 import { MesaQrSection } from './MesaQrSection';
 import { COUNTRY_FLAG_PRESETS, getCountryNameByFlag } from './FilterBar';
@@ -19,7 +19,7 @@ import { ImagePickerBox } from './ImagePickerBox';
 import { AllergensPicker, AllergensRow } from './Allergens';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation } from './italianTerritoryData';
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
-import { isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
+import { getOrderPaymentInfo, isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
 import { AdminTabKey } from '../utils/historyNav';
 import { useBackOverlay } from '../utils/backOverlay';
 
@@ -46,6 +46,8 @@ interface AdminDashboardProps {
   initialTab?: AdminTabKey;
   onTabChange?: (tab: AdminTabKey) => void;
   onPreviewStorefront?: (chef: Chef) => void;
+  paymentSettings?: PaymentSettings;
+  onSavePaymentSettings?: (next: PaymentSettings) => Promise<boolean> | void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
@@ -70,7 +72,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateApplication,
   initialTab,
   onTabChange,
-  onPreviewStorefront
+  onPreviewStorefront,
+  paymentSettings,
+  onSavePaymentSettings,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
 
@@ -592,8 +596,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             ))}
                           </div>
                         </td>
-                        <td className="py-4 px-5 align-top font-mono font-black text-gray-900 whitespace-nowrap">
-                          € {order.total.toFixed(2)}
+                        <td className="py-4 px-5 align-top whitespace-nowrap">
+                          <p className="font-mono font-black text-gray-900">€ {order.total.toFixed(2)}</p>
+                          {(() => {
+                            const pay = getOrderPaymentInfo(order);
+                            return (
+                              <span className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-wider ${pay.badgeClass}`}>
+                                {pay.isPaidOnline ? <CreditCard className="w-2.5 h-2.5 shrink-0" /> : <Banknote className="w-2.5 h-2.5 shrink-0" />}
+                                <span>{pay.shortLabel}</span>
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td className="py-4 px-5 align-top">
                           <p className="font-bold text-black whitespace-nowrap">
@@ -649,7 +662,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* TAB 0A: CONTABILITÀ & COMMISSIONI */}
       {adminTab === 'accounting' && (
-        <AdminAccountingPanel chefs={chefs} fallbackOrders={orders} />
+        <AdminAccountingPanel
+          chefs={chefs}
+          fallbackOrders={orders}
+          paymentSettings={paymentSettings}
+          onSavePaymentSettings={onSavePaymentSettings}
+        />
       )}
 
       {/* TAB 0B: GESTIONE PIATTI & DESCRIZIONI */}

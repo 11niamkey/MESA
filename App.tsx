@@ -45,19 +45,30 @@ import { CountryFlag } from './components/CountryFlag';
 import { AllergensRow } from './components/Allergens';
 import { ConfirmDeleteOrdersModal } from './components/ConfirmDeleteOrdersModal';
 import { SwitchChefCartModal } from './components/SwitchChefCartModal';
+import { PaymentModal } from './components/PaymentModal';
 import { isPordenoneLocation, normalizeLocationToPordenone, resolvePordenoneZip, findPordenoneComune } from './components/italianTerritoryData';
 import { playNewOrderChime, unlockAudioContext } from './utils/soundAlert';
 import { dispatchChefOrderEmail } from './utils/orderNotificationEmail';
 import {
   isConcludedOrder,
   canClientCancelOrder,
+  DEFAULT_PAYMENT_SETTINGS,
   formatOrderCode,
   formatOrderDeleteError,
   getBlockingOrdersForUser,
+  getOrderPaymentInfo,
   matchesChefUser,
+  normalizePaymentSettings,
   OrderDeleteResult,
   ProfileDeleteResult,
 } from './utils/orderUtils';
+import {
+  clearPendingStripeCart,
+  consumeStripeReturnParams,
+  restorePendingStripeCart,
+  savePendingStripeCart,
+  startStripeCheckoutSession,
+} from './utils/stripeClient';
 import { isChefBookable, isDishBookable, getDishUnavailableLabel, validateBetaOrderSubmission, BetaOrderValidationResult } from './utils/chefUtils';
 import { resolveAuthenticDishImage, DISH_IMAGE_PLACEHOLDER } from './utils/dishImage';
 import { clampRating, computeOverallRating, getChefRatingSummary, isOrderEligibleForReview, MAX_REVIEW_COMMENT_LENGTH } from './utils/reviewUtils';
@@ -89,8 +100,8 @@ import {
 import { BackOverlayProvider, BackOverlayRegistry } from './utils/backOverlay';
 import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
-import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication } from './types';
-import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle, Info, Sparkles } from 'lucide-react';
+import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication, PaymentSettings } from './types';
+import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle, Info, Sparkles, CreditCard, Banknote } from 'lucide-react';
 
 const formatChefDisplayName = (name?: string) => {
   const trimmed = (name || 'MESA').trim();
@@ -655,6 +666,14 @@ function App() {
   const [ordersViewDeleteConfirm, setOrdersViewDeleteConfirm] = useState<{ mode: 'single' | 'bulk'; order?: Order } | null>(null);
   const [isDeletingOrdersView, setIsDeletingOrdersView] = useState(false);
   const [ordersViewDeleteError, setOrdersViewDeleteError] = useState<string | null>(null);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [paymentModalContext, setPaymentModalContext] = useState<{
+    items: CartItem[];
+    total: number;
+    source: 'cart' | 'direct';
+    directPayload?: { dish: Dish; date: string; time: string; deliveryMode: 'delivery' | 'pickup'; preferences: any };
+  } | null>(null);
+  const [pendingStripeSuccessOrderId, setPendingStripeSuccessOrderId] = useState<string | null>(null);
   const [chefSoundEnabled, setChefSoundEnabled] = useState<boolean>(() => {
     const saved = localStorage.getItem('mesa_chef_sound_alerts');
     return saved === null ? true : saved === 'true';
@@ -880,10 +899,67 @@ function App() {
       (error) => handleFirestoreError(error, OperationType.GET, 'reviews')
     );
 
+    const unsubPaymentSettings = onSnapshot(
+      doc(db, 'settings', 'payments'),
+      (snap) => {
+        if (snap.exists()) {
+          setPaymentSettings(normalizePaymentSettings(snap.data() as Partial<PaymentSettings>));
+        }
+      },
+      () => {
+        // Mantiene DEFAULT_PAYMENT_SETTINGS se il documento non esiste ancora
+      }
+    );
+
     return () => {
       unsubChefs();
       unsubReviews();
+      unsubPaymentSettings();
     };
+  }, []);
+
+  // Gestione ritorno da Stripe Checkout (?payment=success | ?payment=cancel) senza perdere il carrello
+  useEffect(() => {
+    const stripeReturn = consumeStripeReturnParams();
+    if (!stripeReturn) return;
+
+    if (stripeReturn.status === 'cancel') {
+      const restored = restorePendingStripeCart();
+      if (restored && restored.length > 0) {
+        setCart(restored);
+      }
+      setIsCartBarDismissed(false);
+      setIsCartOpen(true);
+      showNotification(
+        'Pagamento online annullato: il tuo carrello è rimasto intatto. Puoi riprovare o scegliere un\'altra modalità.',
+        {
+          title: 'Pagamento Annullato',
+          variant: 'warning',
+        }
+      );
+      return;
+    }
+
+    if (stripeReturn.status === 'success') {
+      clearPendingStripeCart();
+      setCart([]);
+      setIsCartOpen(false);
+      setBookingDish(null);
+      setPaymentModalContext(null);
+      if (stripeReturn.orderId) {
+        setPendingStripeSuccessOrderId(stripeReturn.orderId);
+        setRecentlyPlacedOrderId(stripeReturn.orderId);
+      }
+      setCurrentView(ViewState.ORDERS);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showNotification(
+        'Pagamento elettronico confermato! Lo chef ha ricevuto il tuo ordine.',
+        {
+          title: 'Pagamento Completato',
+          variant: 'success',
+        }
+      );
+    }
   }, []);
 
   // Scoped realtime listeners aligned with Firestore security rules
@@ -1357,6 +1433,25 @@ function App() {
     } catch (err) {
       console.error('Errore cambio stato pausa cucina:', err);
       showNotification('Impossibile aggiornare lo stato della cucina. Riprova.', { variant: 'error' });
+      return false;
+    }
+  };
+
+  const handleSavePaymentSettings = async (nextSettings: PaymentSettings): Promise<boolean> => {
+    const normalized = normalizePaymentSettings(nextSettings);
+    try {
+      await firestoreWrite('settings', 'payments', normalized, true, true);
+      setPaymentSettings(normalized);
+      showNotification('Impostazioni pagamenti aggiornate e sincronizzate!', {
+        title: 'Pagamenti MESA',
+        variant: 'success',
+      });
+      return true;
+    } catch (err) {
+      console.error('Errore salvataggio settings/payments:', err);
+      showNotification('Impossibile salvare le impostazioni pagamenti su Firestore.', {
+        variant: 'error',
+      });
       return false;
     }
   };
@@ -2080,6 +2175,16 @@ function App() {
   const [reviews, setReviews] = useState<OrderReview[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
+
+  // Seleziona automaticamente in dettaglio l'ordine appena pagato su Stripe appena arriva da Firestore
+  useEffect(() => {
+    if (!pendingStripeSuccessOrderId) return;
+    const matched = orders.find((o) => o.id === pendingStripeSuccessOrderId);
+    if (matched) {
+      setSelectedOrder(matched);
+      setPendingStripeSuccessOrderId(null);
+    }
+  }, [orders, pendingStripeSuccessOrderId]);
 
   // Persist navigation state & active order/chef selection cleanly across page reload
   useEffect(() => {
@@ -3264,6 +3369,8 @@ function App() {
       deliveryMode,
       estimatedTime: `${date} ore ${time}`,
       notificationChannel: 'app',
+      paymentMethod: 'direct',
+      paymentStatus: 'unpaid_direct',
       timeline: [
         {
           id: `tl-init-${orderId}`,
@@ -3365,6 +3472,40 @@ function App() {
     });
   };
 
+  const openDirectBookingPaymentChoice = (
+    user: AppUser,
+    dish: Dish,
+    date: string,
+    time: string,
+    deliveryMode: 'delivery' | 'pickup',
+    preferences: any
+  ) => {
+    const deliveryFee = deliveryMode === 'delivery' ? 2.50 : 0;
+    const singleItem: CartItem = {
+      ...dish,
+      quantity: 1,
+      scheduledDate: date,
+      scheduledTime: time,
+      deliveryMode,
+      preferences: {
+        spiceLevel: typeof preferences?.spiceLevel === 'number' ? preferences.spiceLevel : 1,
+        saltLevel: preferences?.saltLevel || 'Normal',
+        notes: sanitizeText(preferences?.notes || '', TEXT_LIMITS.ORDER_NOTE),
+      },
+    };
+    setBookingDish(null);
+    if (!paymentSettings.stripeEnabled && paymentSettings.directPaymentEnabled) {
+      void createAndSaveOrder(user, dish, date, time, deliveryMode, preferences);
+      return;
+    }
+    setPaymentModalContext({
+      items: [singleItem],
+      total: dish.price + deliveryFee,
+      source: 'direct',
+      directPayload: { dish, date, time, deliveryMode, preferences },
+    });
+  };
+
   const handleConfirmBooking = async (date: string, time: string, deliveryMode: 'delivery' | 'pickup', preferences: any) => {
     if (!bookingDish) return;
     const validation = validateBetaOrderSubmission([bookingDish], chefs, 'direct');
@@ -3381,7 +3522,7 @@ function App() {
     if (!requireVerifiedDeliveryAddress(currentUser, deliveryMode)) {
       return;
     }
-    await createAndSaveOrder(currentUser, bookingDish, date, time, deliveryMode, preferences);
+    openDirectBookingPaymentChoice(currentUser, bookingDish, date, time, deliveryMode, preferences);
   };
 
   const handleUpdateQuantity = (id: string, delta: number) => {
@@ -3436,6 +3577,8 @@ function App() {
       deliveryMode,
       estimatedTime: 'In arrivo...',
       notificationChannel: 'app',
+      paymentMethod: 'direct',
+      paymentStatus: 'unpaid_direct',
       timeline: [
         {
           id: `tl-init-${orderId}`,
@@ -3483,7 +3626,63 @@ function App() {
       return;
     }
 
-    await submitCartOrder(currentUser, total);
+    setIsCartOpen(false);
+    setPaymentModalContext({
+      items: cart,
+      total,
+      source: 'cart',
+    });
+  };
+
+  const handleConfirmStripeFromModal = async (): Promise<{ ok: boolean; error?: string; notConfigured?: boolean }> => {
+    if (!paymentModalContext || !currentUser) {
+      return { ok: false, error: 'Accedi come Cliente per pagare online.' };
+    }
+    const items = paymentModalContext.items;
+    const isDelivery = items.some((i) => i.deliveryMode === 'delivery');
+    const verifiedClientAddr = currentUser.addresses.find((a) => a.isVerified);
+    const resolvedDeliverySnapshot = isDelivery
+      ? sanitizeText(
+          (verifiedClientAddr
+            ? `${verifiedClientAddr.street}, ${verifiedClientAddr.zip} ${verifiedClientAddr.city}`
+            : '') || verifiedAddress,
+          200
+        )
+      : undefined;
+
+    savePendingStripeCart(items);
+    const res = await startStripeCheckoutSession({
+      items,
+      user: currentUser,
+      deliveryAddress: resolvedDeliverySnapshot,
+    });
+    if (res.ok && res.url) {
+      window.location.assign(res.url);
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      error: res.error,
+      notConfigured: res.notConfigured,
+    };
+  };
+
+  const handleConfirmDirectFromModal = async () => {
+    if (!paymentModalContext || !currentUser) return;
+    const ctx = paymentModalContext;
+    setPaymentModalContext(null);
+    if (ctx.source === 'direct' && ctx.directPayload) {
+      await createAndSaveOrder(
+        currentUser,
+        ctx.directPayload.dish,
+        ctx.directPayload.date,
+        ctx.directPayload.time,
+        ctx.directPayload.deliveryMode,
+        ctx.directPayload.preferences
+      );
+      return;
+    }
+    await submitCartOrder(currentUser, ctx.total);
   };
 
   const handleAuthSuccess = async (user: AppUser, isNewRegistration?: boolean) => {
@@ -3504,7 +3703,7 @@ function App() {
       if (!requireVerifiedDeliveryAddress(user, payload.deliveryMode)) {
         return;
       }
-      await createAndSaveOrder(
+      openDirectBookingPaymentChoice(
         user,
         payload.dish,
         payload.date,
@@ -3529,7 +3728,12 @@ function App() {
       if (!requireVerifiedDeliveryAddress(user, deliveryMode)) {
         return;
       }
-      await submitCartOrder(user, amt);
+      setIsCartOpen(false);
+      setPaymentModalContext({
+        items: cart,
+        total: amt,
+        source: 'cart',
+      });
       return;
     }
 
@@ -4010,7 +4214,26 @@ function App() {
             onAddToCart={handleAddToCart}
           />
         )}
-        <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateQuantity={handleUpdateQuantity} onCheckout={handleCheckout} onAddDish={handleInitiateBooking} availableChefs={chefs} />
+        <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateQuantity={handleUpdateQuantity} onCheckout={handleCheckout} onAddDish={handleInitiateBooking} availableChefs={chefs} paymentSettings={paymentSettings} />
+
+      <PaymentModal
+        isOpen={Boolean(paymentModalContext)}
+        onClose={() => setPaymentModalContext(null)}
+        total={paymentModalContext?.total || 0}
+        cart={paymentModalContext?.items || []}
+        availableChefs={chefs}
+        paymentSettings={paymentSettings}
+        onConfirmDirect={handleConfirmDirectFromModal}
+        onConfirmStripe={handleConfirmStripeFromModal}
+        onBackToCart={
+          paymentModalContext?.source === 'cart'
+            ? () => {
+                setPaymentModalContext(null);
+                setIsCartOpen(true);
+              }
+            : undefined
+        }
+      />
         <AuthModal 
           isOpen={isAuthOpen} 
           onClose={handleAuthModalClose} 
@@ -4536,8 +4759,19 @@ function App() {
                     className="bg-white p-6 rounded-[2.5rem] border border-gray-100 shadow-sm hover:shadow-xl transition-all cursor-pointer flex flex-col sm:flex-row justify-between sm:items-center gap-4 group"
                   >
                     <div>
-                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest font-mono">{formatOrderCode(order.id)}</p>
-                      <h4 className={`font-bold text-xl ${currentUser.role === 'chef' ? 'text-emerald-700' : 'text-orange-600'}`}>{firstItem?.name || order.chefName}</h4>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest font-mono">{formatOrderCode(order.id)}</p>
+                        {(() => {
+                          const pay = getOrderPaymentInfo(order);
+                          return (
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-black uppercase tracking-wider ${pay.badgeClass}`}>
+                              {pay.isPaidOnline ? <CreditCard className="w-2.5 h-2.5 shrink-0" /> : <Banknote className="w-2.5 h-2.5 shrink-0" />}
+                              <span>{pay.shortLabel}</span>
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <h4 className={`font-bold text-xl mt-0.5 ${currentUser.role === 'chef' ? 'text-emerald-700' : 'text-orange-600'}`}>{firstItem?.name || order.chefName}</h4>
                       <p className="text-xs text-black font-medium mt-0.5">
                         {currentUser.role === 'chef' ? `Cliente ${order.customerName}` : formatChefDisplayName(order.chefName)} • {order.items.length} {order.items.length === 1 ? 'piatto' : 'piatti'} • €{order.total.toFixed(2)}
                       </p>
@@ -4682,6 +4916,7 @@ function App() {
             onDeleteOwnProfile={currentUser.role !== 'admin' ? handleDeleteOwnProfile : undefined}
             initialTab={personalTab}
             onTabChange={setPersonalTab}
+            paymentSettings={paymentSettings}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -4713,6 +4948,8 @@ function App() {
             onUpdateApplication={handleUpdateApplication}
             initialTab={adminTab}
             onTabChange={setAdminTab}
+            paymentSettings={paymentSettings}
+            onSavePaymentSettings={handleSavePaymentSettings}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -4790,7 +5027,26 @@ function App() {
         />
       )}
       
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateQuantity={handleUpdateQuantity} onCheckout={handleCheckout} onAddDish={handleInitiateBooking} availableChefs={chefs} />
+      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateQuantity={handleUpdateQuantity} onCheckout={handleCheckout} onAddDish={handleInitiateBooking} availableChefs={chefs} paymentSettings={paymentSettings} />
+
+      <PaymentModal
+        isOpen={Boolean(paymentModalContext)}
+        onClose={() => setPaymentModalContext(null)}
+        total={paymentModalContext?.total || 0}
+        cart={paymentModalContext?.items || []}
+        availableChefs={chefs}
+        paymentSettings={paymentSettings}
+        onConfirmDirect={handleConfirmDirectFromModal}
+        onConfirmStripe={handleConfirmStripeFromModal}
+        onBackToCart={
+          paymentModalContext?.source === 'cart'
+            ? () => {
+                setPaymentModalContext(null);
+                setIsCartOpen(true);
+              }
+            : undefined
+        }
+      />
       
       <AuthModal 
         isOpen={isAuthOpen} 

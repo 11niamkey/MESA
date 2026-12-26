@@ -1,7 +1,8 @@
 import React, { useMemo, useEffect, useState } from 'react';
-import { X, Minus, Plus, ShoppingBag, CalendarClock, Truck, Store, Info, Sparkles, ArrowLeft, UtensilsCrossed, Clock, AlertCircle, Banknote, CheckCircle } from 'lucide-react';
-import { CartItem, Dish, Chef } from '../types';
+import { X, Minus, Plus, ShoppingBag, CalendarClock, Truck, Store, Info, Sparkles, ArrowLeft, UtensilsCrossed, Clock, AlertCircle, Banknote, CreditCard, CheckCircle } from 'lucide-react';
+import { CartItem, Dish, Chef, PaymentSettings } from '../types';
 import { isChefBookable, isItemAvailableSoon, validateBetaOrderSubmission, BetaOrderValidationResult } from '../utils/chefUtils';
+import { DEFAULT_PAYMENT_SETTINGS } from '../utils/orderUtils';
 import { DISH_IMAGE_PLACEHOLDER, resolveAuthenticDishImage } from '../utils/dishImage';
 
 interface CartDrawerProps {
@@ -12,6 +13,7 @@ interface CartDrawerProps {
   onCheckout: (total: number) => Promise<void> | void;
   onAddDish: (dish: Dish) => void;
   availableChefs: Chef[];
+  paymentSettings?: PaymentSettings;
 }
 
 const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
@@ -23,7 +25,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onUpdateQuantity, 
   onCheckout,
   onAddDish,
-  availableChefs 
+  availableChefs,
+  paymentSettings = DEFAULT_PAYMENT_SETTINGS,
 }) => {
   const deliveryFeeBase = 2.50;
   const [checkoutError, setCheckoutError] = useState<BetaOrderValidationResult | null>(null);
@@ -298,9 +301,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
               )}
               <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 flex items-center gap-2.5 text-left">
-                <Banknote className="w-4 h-4 text-orange-600 shrink-0" />
+                {paymentSettings.stripeEnabled ? (
+                  <CreditCard className="w-4 h-4 text-orange-600 shrink-0" />
+                ) : (
+                  <Banknote className="w-4 h-4 text-orange-600 shrink-0" />
+                )}
                 <p className="text-xs font-bold text-orange-950 leading-snug">
-                  Pagamento diretto al ritiro o alla consegna
+                  {paymentSettings.stripeEnabled && paymentSettings.directPaymentEnabled
+                    ? 'Paga online (Carta / Apple Pay / Google Pay) o direttamente al ritiro/consegna'
+                    : paymentSettings.stripeEnabled
+                      ? 'Pagamento elettronico sicuro con Stripe (Carta, Apple Pay, Google Pay)'
+                      : 'Pagamento diretto al ritiro o alla consegna'}
                 </p>
               </div>
               <button 
@@ -310,7 +321,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 className="w-full min-h-[48px] py-3.5 bg-orange-600 hover:bg-orange-700 text-white font-black text-base uppercase tracking-wider rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center space-x-2 border-b-4 border-orange-800 disabled:opacity-60"
               >
                 <CheckCircle className="w-5 h-5 shrink-0" />
-                <span>{isSubmittingOrder ? 'Invio in corso...' : 'Conferma Ordine'}</span>
+                <span>{isSubmittingOrder ? 'Apertura...' : 'Procedi al Pagamento'}</span>
               </button>
               
               <button
