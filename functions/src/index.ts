@@ -16,6 +16,26 @@ const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 
 const DELIVERY_FEE_CENTS = 250; // € 2,50
 const DEFAULT_COMMISSION_PCT = 12; // 12%
+const DEFAULT_FREE_MONTHLY_LIMIT = 3;
+const DEFAULT_CLUB_MONTHLY_CENTS = 499; // € 4,99 / mese
+const DEFAULT_CLUB_ANNUAL_CENTS = 3990; // € 39,90 / anno
+
+const getCurrentMonthKeyServer = (date: Date = new Date()): string => {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+};
+
+const isServerUserClubActive = (userData?: Record<string, any> | null): boolean => {
+  if (!userData || userData.plan !== 'club') return false;
+  const status = userData.subscriptionStatus;
+  if (status !== 'active' && status !== 'trial') return false;
+  if (userData.subscriptionEndDate) {
+    const endMs = new Date(String(userData.subscriptionEndDate)).getTime();
+    if (!Number.isNaN(endMs) && endMs < Date.now()) return false;
+  }
+  return true;
+};
 
 const ALLOWED_ORIGINS = new Set<string>([
   'https://mesa-food.web.app',
@@ -165,6 +185,42 @@ export const createStripeCheckoutSession = onRequest(
         ? Math.min(100, Math.max(0, rawCommission))
         : DEFAULT_COMMISSION_PCT;
       const stripeConnectGlobalEnabled = Boolean(paymentSettings.stripeConnectEnabled);
+
+      // 2b. Verifica eventuale limite mensile Piano Base (se non in modalità "Beta aperta")
+      const [clubSettingsSnap, customerUserSnap] = await Promise.all([
+        db.doc('settings/club').get(),
+        db.collection('users').doc(decodedToken.uid).get(),
+      ]);
+      const clubSettings = clubSettingsSnap.exists ? clubSettingsSnap.data() || {} : {};
+      const customerUserData = customerUserSnap.exists ? customerUserSnap.data() || {} : {};
+      const limitsEnabled = clubSettings.limitsEnabled !== false;
+      if (
+        limitsEnabled &&
+        customerUserData.role !== 'admin' &&
+        !isServerUserClubActive(customerUserData)
+      ) {
+        const currentMonthKey = getCurrentMonthKeyServer();
+        const usedCount =
+          customerUserData.monthlyRequestsPeriod === currentMonthKey
+            ? Math.max(0, Math.floor(Number(customerUserData.monthlyRequestsCount) || 0))
+            : 0;
+        const userLimit =
+          Number.isFinite(Number(customerUserData.freeMonthlyLimit)) &&
+          Number(customerUserData.freeMonthlyLimit) >= 1
+            ? Math.floor(Number(customerUserData.freeMonthlyLimit))
+            : Number.isFinite(Number(clubSettings.freeMonthlyLimit)) &&
+                Number(clubSettings.freeMonthlyLimit) >= 1
+              ? Math.floor(Number(clubSettings.freeMonthlyLimit))
+              : DEFAULT_FREE_MONTHLY_LIMIT;
+
+        if (usedCount >= userLimit) {
+          res.status(403).json({
+            code: 'FREE_MONTHLY_LIMIT_REACHED',
+            error: `Hai raggiunto il limite di ${userLimit} richieste mensili del Piano Base. Passa a MESA Club per continuare senza limiti.`,
+          });
+          return;
+        }
+      }
 
       // 3. Verifica Stripe Secret Key
       let stripe: Stripe;
@@ -446,6 +502,268 @@ export const createStripeCheckoutSession = onRequest(
 );
 
 /**
+ * 1b) Cloud Function Stripe Billing: Crea una Checkout Session in modalità abbonamento ("subscription")
+ *     per passare da Piano Base a MESA Club (Mensile o Annuale).
+ *     Endpoint pubblico tramite Hosting rewrite: POST /api/stripe/create-club-checkout-session
+ */
+export const createStripeClubCheckoutSession = onRequest(
+  {
+    region: 'europe-west1',
+    secrets: [STRIPE_SECRET_KEY],
+    maxInstances: 10,
+  },
+  async (req, res) => {
+    const reqOrigin = req.headers.origin;
+    if (reqOrigin && ALLOWED_ORIGINS.has(reqOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+    if (req.method === 'OPTIONS') {
+      res.status(204).send('');
+      return;
+    }
+
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Metodo non consentito.' });
+      return;
+    }
+
+    try {
+      const authHeader = req.headers.authorization || '';
+      const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!idToken) {
+        res.status(401).json({ error: 'Accedi al tuo profilo per attivare MESA Club.' });
+        return;
+      }
+
+      let decodedToken: admin.auth.DecodedIdToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(idToken);
+      } catch {
+        res.status(401).json({ error: 'Sessione scaduta. Effettua nuovamente l\'accesso.' });
+        return;
+      }
+
+      let stripe: Stripe;
+      try {
+        stripe = getStripeClient();
+      } catch {
+        res.status(503).json({
+          code: 'STRIPE_NOT_CONFIGURED',
+          error:
+            'Stripe Billing è pronto in modalità Test ma la chiave STRIPE_SECRET_KEY non è ancora configurata su Firebase Secret Manager.',
+        });
+        return;
+      }
+
+      const body = req.body ?? {};
+      const billingInterval: 'monthly' | 'annual' =
+        body.billingInterval === 'annual' ? 'annual' : 'monthly';
+      const userUid = decodedToken.uid;
+      const userDocId = cleanText(body.userId, 80) || userUid;
+      const customerEmail = cleanText(decodedToken.email || body.customerEmail, 140).toLowerCase();
+      const origin = resolveSafeOrigin(body.returnOrigin || reqOrigin);
+
+      const [clubSnap, userSnap] = await Promise.all([
+        db.doc('settings/club').get(),
+        db.collection('users').doc(userUid).get(),
+      ]);
+      const clubData = clubSnap.exists ? clubSnap.data() || {} : {};
+      const userData = userSnap.exists ? userSnap.data() || {} : {};
+
+      const monthlyCents =
+        Number.isFinite(Number(clubData.monthlyPriceEur)) && Number(clubData.monthlyPriceEur) >= 0.5
+          ? Math.round(Number(clubData.monthlyPriceEur) * 100)
+          : DEFAULT_CLUB_MONTHLY_CENTS;
+      const annualCents =
+        Number.isFinite(Number(clubData.annualPriceEur)) && Number(clubData.annualPriceEur) >= 1
+          ? Math.round(Number(clubData.annualPriceEur) * 100)
+          : DEFAULT_CLUB_ANNUAL_CENTS;
+
+      const configuredPriceId =
+        billingInterval === 'annual'
+          ? cleanText(clubData.stripeAnnualPriceId, 120)
+          : cleanText(clubData.stripeMonthlyPriceId, 120);
+
+      const existingStripeCustomerId = cleanText(userData.stripeCustomerId, 120);
+
+      const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = configuredPriceId.startsWith(
+        'price_'
+      )
+        ? {
+            price: configuredPriceId,
+            quantity: 1,
+          }
+        : {
+            quantity: 1,
+            price_data: {
+              currency: 'eur',
+              unit_amount: billingInterval === 'annual' ? annualCents : monthlyCents,
+              recurring: {
+                interval: billingInterval === 'annual' ? 'year' : 'month',
+              },
+              product_data: {
+                name:
+                  billingInterval === 'annual'
+                    ? 'MESA Club — Piano Annuale'
+                    : 'MESA Club — Piano Mensile',
+                description:
+                  'Richieste e ordini illimitati ogni mese, badge esclusivo MESA Club e accesso prioritario alle cucine.',
+              },
+            },
+          };
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        locale: 'it',
+        client_reference_id: userUid,
+        ...(existingStripeCustomerId.startsWith('cus_')
+          ? { customer: existingStripeCustomerId }
+          : customerEmail
+            ? { customer_email: customerEmail }
+            : {}),
+        line_items: [lineItem],
+        metadata: {
+          mesaType: 'mesa_club',
+          userId: userUid,
+          userDocId,
+          billingInterval,
+        },
+        subscription_data: {
+          metadata: {
+            mesaType: 'mesa_club',
+            userId: userUid,
+            userDocId,
+            billingInterval,
+          },
+        },
+        success_url: `${origin}/?club=success&interval=${billingInterval}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/?club=cancel&interval=${billingInterval}`,
+      });
+
+      if (!session.url) {
+        res.status(502).json({ error: 'Impossibile generare il link di abbonamento Stripe Billing.' });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        sessionId: session.id,
+        url: session.url,
+      });
+    } catch (error) {
+      console.error('Errore in createStripeClubCheckoutSession:', error);
+      res.status(500).json({
+        error: 'Errore durante l\'avvio dell\'abbonamento Stripe Billing. Riprova tra poco.',
+      });
+    }
+  }
+);
+
+/**
+ * 1c) Cloud Function Stripe Customer Portal: apre il portale ufficiale Stripe Billing
+ *     per cambiare piano, aggiornare metodo di pagamento o disdire MESA Club.
+ *     Endpoint pubblico tramite Hosting rewrite: POST /api/stripe/create-billing-portal-session
+ */
+export const createStripeBillingPortalSession = onRequest(
+  {
+    region: 'europe-west1',
+    secrets: [STRIPE_SECRET_KEY],
+    maxInstances: 10,
+  },
+  async (req, res) => {
+    const reqOrigin = req.headers.origin;
+    if (reqOrigin && ALLOWED_ORIGINS.has(reqOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+    if (req.method === 'OPTIONS') {
+      res.status(204).send('');
+      return;
+    }
+
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Metodo non consentito.' });
+      return;
+    }
+
+    try {
+      const authHeader = req.headers.authorization || '';
+      const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!idToken) {
+        res.status(401).json({ error: 'Autenticazione richiesta.' });
+        return;
+      }
+
+      let decodedToken: admin.auth.DecodedIdToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(idToken);
+      } catch {
+        res.status(401).json({ error: 'Sessione scaduta. Effettua nuovamente l\'accesso.' });
+        return;
+      }
+
+      let stripe: Stripe;
+      try {
+        stripe = getStripeClient();
+      } catch {
+        res.status(503).json({
+          code: 'STRIPE_NOT_CONFIGURED',
+          error: 'Chiave Stripe Billing non ancora configurata su Firebase Secret Manager.',
+        });
+        return;
+      }
+
+      const origin = resolveSafeOrigin(req.body?.returnOrigin || reqOrigin);
+      const userSnap = await db.collection('users').doc(decodedToken.uid).get();
+      const userData = userSnap.exists ? userSnap.data() || {} : {};
+      let customerId = cleanText(userData.stripeCustomerId, 120);
+
+      if (!customerId.startsWith('cus_') && decodedToken.email) {
+        const found = await stripe.customers.list({
+          email: decodedToken.email.toLowerCase(),
+          limit: 1,
+        });
+        if (found.data.length > 0) {
+          customerId = found.data[0].id;
+        }
+      }
+
+      if (!customerId.startsWith('cus_')) {
+        res.status(404).json({
+          code: 'STRIPE_CUSTOMER_NOT_FOUND',
+          error:
+            'Nessun profilo cliente Stripe Billing associato (abbonamento attivato in modalità Test locale).',
+        });
+        return;
+      }
+
+      const portalSession = await stripe.billingPortal.sessions.create({
+        customer: customerId,
+        locale: 'it',
+        return_url: `${origin}/#/profile/mesa-club`,
+      });
+
+      res.status(200).json({
+        ok: true,
+        url: portalSession.url,
+      });
+    } catch (error) {
+      console.error('Errore in createStripeBillingPortalSession:', error);
+      res.status(500).json({
+        error: 'Impossibile aprire il portale di gestione Stripe Billing.',
+      });
+    }
+  }
+);
+
+/**
  * Invia / accoda la notifica email ordine al cuoco una volta confermato il pagamento dal Webhook Stripe.
  */
 async function notifyChefAfterPaidWebhook(
@@ -566,6 +884,78 @@ export const stripeWebhook = onRequest(
     try {
       if (event.type === 'checkout.session.completed') {
         const session = event.data.object as Stripe.Checkout.Session;
+
+        // Caso A: Abbonamento MESA Club (Stripe Billing mode === 'subscription')
+        if (session.mode === 'subscription' || session.metadata?.mesaType === 'mesa_club') {
+          const clubUserId = cleanText(
+            session.metadata?.userId || session.client_reference_id,
+            80
+          );
+          if (!clubUserId) {
+            res.status(200).json({ received: true, skipped: 'missing_club_user_id' });
+            return;
+          }
+
+          const subscriptionId =
+            typeof session.subscription === 'string'
+              ? session.subscription
+              : session.subscription?.id || '';
+          const customerId =
+            typeof session.customer === 'string'
+              ? session.customer
+              : session.customer?.id || '';
+          const billingInterval: 'monthly' | 'annual' =
+            session.metadata?.billingInterval === 'annual' ? 'annual' : 'monthly';
+
+          let endIso = '';
+          let subStatus: 'active' | 'trial' = 'active';
+          if (subscriptionId) {
+            try {
+              const sub = await stripe.subscriptions.retrieve(subscriptionId);
+              if (sub.status === 'trialing') subStatus = 'trial';
+              const rawSub = sub as unknown as {
+                current_period_end?: number;
+                items?: { data?: Array<{ current_period_end?: number }> };
+              };
+              const itemPeriodEnd =
+                rawSub.current_period_end ?? rawSub.items?.data?.[0]?.current_period_end;
+              if (typeof itemPeriodEnd === 'number' && itemPeriodEnd > 0) {
+                endIso = new Date(itemPeriodEnd * 1000).toISOString();
+              }
+            } catch {
+              // Fallback sotto
+            }
+          }
+          if (!endIso) {
+            const fallbackEnd = new Date();
+            if (billingInterval === 'annual') {
+              fallbackEnd.setFullYear(fallbackEnd.getFullYear() + 1);
+            } else {
+              fallbackEnd.setMonth(fallbackEnd.getMonth() + 1);
+            }
+            endIso = fallbackEnd.toISOString();
+          }
+
+          await db
+            .collection('users')
+            .doc(clubUserId)
+            .set(
+              {
+                plan: 'club',
+                subscriptionStatus: subStatus,
+                billingInterval,
+                subscriptionEndDate: endIso,
+                ...(customerId ? { stripeCustomerId: customerId } : {}),
+                ...(subscriptionId ? { stripeSubscriptionId: subscriptionId } : {}),
+              },
+              { merge: true }
+            );
+
+          res.status(200).json({ received: true, clubActivated: true });
+          return;
+        }
+
+        // Caso B: Pagamento singolo ordine MESA (mode === 'payment')
         const orderId = (session.metadata?.orderId || session.client_reference_id || '').trim();
         if (!orderId) {
           res.status(200).json({ received: true, skipped: 'missing_order_id' });
@@ -670,8 +1060,89 @@ export const stripeWebhook = onRequest(
           );
         });
 
+        // Incrementa contatore mensile richieste sul profilo cliente una volta confermato l'ordine pagato
+        const paidDraft = promotedDraft as Record<string, any> | null;
+        if (paidDraft && paidDraft.customerId) {
+          const custRef = db.collection('users').doc(String(paidDraft.customerId));
+          await db
+            .runTransaction(async (tx) => {
+              const custSnap = await tx.get(custRef);
+              if (!custSnap.exists) return;
+              const uData = custSnap.data() || {};
+              const monthKey = getCurrentMonthKeyServer();
+              const prevCount =
+                uData.monthlyRequestsPeriod === monthKey
+                  ? Math.max(0, Math.floor(Number(uData.monthlyRequestsCount) || 0))
+                  : 0;
+              tx.set(
+                custRef,
+                {
+                  monthlyRequestsPeriod: monthKey,
+                  monthlyRequestsCount: prevCount + 1,
+                },
+                { merge: true }
+              );
+            })
+            .catch((err) => console.error('Errore aggiornamento contatore mensile utente:', err));
+        }
+
         if (promotedDraft) {
           await notifyChefAfterPaidWebhook(orderId, promotedDraft);
+        }
+      } else if (
+        event.type === 'customer.subscription.updated' ||
+        event.type === 'customer.subscription.deleted'
+      ) {
+        const sub = event.data.object as Stripe.Subscription;
+        let targetUserId = cleanText(sub.metadata?.userId, 80);
+
+        if (!targetUserId && sub.id) {
+          const bySub = await db
+            .collection('users')
+            .where('stripeSubscriptionId', '==', sub.id)
+            .limit(1)
+            .get();
+          if (!bySub.empty) {
+            targetUserId = bySub.docs[0].id;
+          }
+        }
+
+        if (targetUserId) {
+          const isDeleted =
+            event.type === 'customer.subscription.deleted' ||
+            sub.status === 'canceled' ||
+            sub.status === 'unpaid' ||
+            sub.status === 'incomplete_expired';
+          const mappedStatus: 'active' | 'trial' | 'inactive' = isDeleted
+            ? 'inactive'
+            : sub.status === 'trialing'
+              ? 'trial'
+              : sub.status === 'active' || sub.status === 'past_due'
+                ? 'active'
+                : 'inactive';
+          const rawSub = sub as unknown as {
+            current_period_end?: number;
+            items?: { data?: Array<{ current_period_end?: number }> };
+          };
+          const itemPeriodEnd =
+            rawSub.current_period_end ?? rawSub.items?.data?.[0]?.current_period_end;
+          const endIso =
+            typeof itemPeriodEnd === 'number' && itemPeriodEnd > 0
+              ? new Date(itemPeriodEnd * 1000).toISOString()
+              : '';
+
+          await db
+            .collection('users')
+            .doc(targetUserId)
+            .set(
+              {
+                plan: mappedStatus === 'inactive' ? 'free' : 'club',
+                subscriptionStatus: mappedStatus,
+                ...(endIso ? { subscriptionEndDate: endIso } : {}),
+                stripeSubscriptionId: sub.id,
+              },
+              { merge: true }
+            );
         }
       } else if (event.type === 'checkout.session.expired') {
         const session = event.data.object as Stripe.Checkout.Session;

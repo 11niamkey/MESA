@@ -6,6 +6,7 @@ export type PersistedPersonalTab =
   | 'profile'
   | 'addresses'
   | 'orders'
+  | 'mesa-club'
   | 'kitchen'
   | 'chef-orders'
   | 'chef-menu'
@@ -43,6 +44,7 @@ const PUBLIC_GUEST_VIEWS = new Set<ViewState>([
 const CHEF_TABS = new Set<PersistedPersonalTab>([
   'profile',
   'addresses',
+  'mesa-club',
   'kitchen',
   'chef-orders',
   'chef-menu',
@@ -55,10 +57,11 @@ const CLIENT_TABS = new Set<PersistedPersonalTab>([
   'profile',
   'addresses',
   'orders',
+  'mesa-club',
   'client-payments',
 ]);
 
-const ADMIN_TABS = new Set<PersistedPersonalTab>(['profile', 'addresses']);
+const ADMIN_TABS = new Set<PersistedPersonalTab>(['profile', 'addresses', 'mesa-club']);
 
 export const resolvePersonalTab = (
   role: AppUser['role'],

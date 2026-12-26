@@ -46,6 +46,19 @@ import { AllergensRow } from './components/Allergens';
 import { ConfirmDeleteOrdersModal } from './components/ConfirmDeleteOrdersModal';
 import { SwitchChefCartModal } from './components/SwitchChefCartModal';
 import { PaymentModal } from './components/PaymentModal';
+import { MesaClubLimitModal } from './components/MesaClubLimitModal';
+import { ClubManageAction } from './components/MesaClubSection';
+import {
+  DEFAULT_CLUB_SETTINGS,
+  buildClubDeactivationPatch,
+  buildMonthlyRequestIncrementPatch,
+  buildTestClubActivationPatch,
+  consumeClubReturnParams,
+  hasReachedFreeMonthlyLimit,
+  normalizeClubSettings,
+  openStripeClubBillingPortal,
+  startStripeClubSubscriptionCheckout,
+} from './utils/mesaClubUtils';
 import { isPordenoneLocation, normalizeLocationToPordenone, resolvePordenoneZip, findPordenoneComune } from './components/italianTerritoryData';
 import { playNewOrderChime, unlockAudioContext } from './utils/soundAlert';
 import { dispatchChefOrderEmail } from './utils/orderNotificationEmail';
@@ -100,7 +113,7 @@ import {
 import { BackOverlayProvider, BackOverlayRegistry } from './utils/backOverlay';
 import { resolveQueryChefId } from './utils/qrUtils';
 import { MOCK_CHEFS } from './constants';
-import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication, PaymentSettings } from './types';
+import { CartItem, Dish, ViewState, FilterState, Chef, Message, Order, OrderReview, OrderStatus, OrderTimelineEntry, ORDER_STATUS_LABELS, Continent, AppUser, UserAddress, ChefApplication, PaymentSettings, ClubSettings, ClubBillingInterval } from './types';
 import { SearchX, ShoppingBag, X, Heart, Star, MapPin, Clock, Volume2, VolumeX, Trash2, BellRing, XCircle, Info, Sparkles, CreditCard, Banknote } from 'lucide-react';
 
 const formatChefDisplayName = (name?: string) => {
@@ -667,6 +680,20 @@ function App() {
   const [isDeletingOrdersView, setIsDeletingOrdersView] = useState(false);
   const [ordersViewDeleteError, setOrdersViewDeleteError] = useState<string | null>(null);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
+  const [clubSettings, setClubSettings] = useState<ClubSettings>(DEFAULT_CLUB_SETTINGS);
+  const [isClubLimitModalOpen, setIsClubLimitModalOpen] = useState(false);
+  const [pendingClubResumeContext, setPendingClubResumeContext] = useState<
+    | { type: 'cart'; total: number }
+    | {
+        type: 'direct';
+        dish: Dish;
+        date: string;
+        time: string;
+        deliveryMode: 'delivery' | 'pickup';
+        preferences: any;
+      }
+    | null
+  >(null);
   const [paymentModalContext, setPaymentModalContext] = useState<{
     items: CartItem[];
     total: number;
@@ -911,10 +938,23 @@ function App() {
       }
     );
 
+    const unsubClubSettings = onSnapshot(
+      doc(db, 'settings', 'club'),
+      (snap) => {
+        if (snap.exists()) {
+          setClubSettings(normalizeClubSettings(snap.data() as Partial<ClubSettings>));
+        }
+      },
+      () => {
+        // Mantiene DEFAULT_CLUB_SETTINGS se il documento non esiste ancora
+      }
+    );
+
     return () => {
       unsubChefs();
       unsubReviews();
       unsubPaymentSettings();
+      unsubClubSettings();
     };
   }, []);
 
@@ -956,6 +996,48 @@ function App() {
         'Pagamento elettronico confermato! Lo chef ha ricevuto il tuo ordine.',
         {
           title: 'Pagamento Completato',
+          variant: 'success',
+        }
+      );
+    }
+  }, []);
+
+  // Gestione ritorno da Stripe Billing per MESA Club (?club=success | ?club=cancel) senza perdere il carrello
+  useEffect(() => {
+    const clubReturn = consumeClubReturnParams();
+    if (!clubReturn) return;
+
+    const restored = restorePendingStripeCart();
+    if (restored && restored.length > 0) {
+      setCart(restored);
+      setIsCartBarDismissed(false);
+    }
+
+    if (clubReturn.status === 'cancel') {
+      showNotification(
+        'Abbonamento MESA Club non completato: il tuo carrello e la tua sessione sono rimasti intatti.',
+        {
+          title: 'Abbonamento Annullato',
+          variant: 'info',
+        }
+      );
+      return;
+    }
+
+    if (clubReturn.status === 'success') {
+      clearPendingStripeCart();
+      if (restored && restored.length > 0) {
+        setIsCartOpen(true);
+      } else {
+        setPersonalTab('mesa-club');
+        setCurrentView(ViewState.PROFILE);
+      }
+      showNotification(
+        `Benvenuto in MESA Club (${
+          clubReturn.interval === 'annual' ? 'Annuale' : 'Mensile'
+        })! Ora puoi inviare richieste illimitate ogni mese.`,
+        {
+          title: 'MESA Club Attivo',
           variant: 'success',
         }
       );
@@ -3386,6 +3468,7 @@ function App() {
     knownOrderIdsRef.current.add(newOrder.id);
     setOrders(prev => [newOrder, ...prev.filter(o => o.id !== newOrder.id)]);
     await firestoreWrite('orders', newOrder.id, newOrder);
+    void recordUserMonthlyRequest(authenticatedUser);
     void dispatchChefOrderEmail(newOrder, targetChef, registeredUsers, async (docId, mailPayload) => {
       await firestoreWrite('emailNotifications', docId, mailPayload, true);
     });
@@ -3478,8 +3561,21 @@ function App() {
     date: string,
     time: string,
     deliveryMode: 'delivery' | 'pickup',
-    preferences: any
+    preferences: any,
+    bypassClubCheck = false
   ) => {
+    if (!bypassClubCheck && hasReachedFreeMonthlyLimit(user, clubSettings)) {
+      setPendingClubResumeContext({
+        type: 'direct',
+        dish,
+        date,
+        time,
+        deliveryMode,
+        preferences,
+      });
+      setIsClubLimitModalOpen(true);
+      return;
+    }
     const deliveryFee = deliveryMode === 'delivery' ? 2.50 : 0;
     const singleItem: CartItem = {
       ...dish,
@@ -3593,6 +3689,7 @@ function App() {
     knownOrderIdsRef.current.add(newOrder.id);
     setOrders(prev => [newOrder, ...prev.filter(o => o.id !== newOrder.id)]);
     await firestoreWrite('orders', newOrder.id, newOrder);
+    void recordUserMonthlyRequest(authenticatedUser);
     void dispatchChefOrderEmail(newOrder, targetChef, registeredUsers, async (docId, mailPayload) => {
       await firestoreWrite('emailNotifications', docId, mailPayload, true);
     });
@@ -3626,12 +3723,167 @@ function App() {
       return;
     }
 
+    if (hasReachedFreeMonthlyLimit(currentUser, clubSettings)) {
+      setPendingClubResumeContext({ type: 'cart', total });
+      setIsClubLimitModalOpen(true);
+      return;
+    }
+
     setIsCartOpen(false);
     setPaymentModalContext({
       items: cart,
       total,
       source: 'cart',
     });
+  };
+
+  const recordUserMonthlyRequest = async (user: AppUser) => {
+    const patch = buildMonthlyRequestIncrementPatch(user, clubSettings);
+    const nextUser: AppUser = { ...user, ...patch };
+    setRegisteredUsers((prev) => prev.map((u) => (u.id === user.id ? nextUser : u)));
+    if (currentUserRef.current && currentUserRef.current.id === user.id) {
+      setCurrentUser(nextUser);
+    }
+    await firestoreWrite('users', user.id, patch, true);
+  };
+
+  const handleSaveClubSettings = async (next: ClubSettings): Promise<boolean> => {
+    const normalized = normalizeClubSettings({
+      ...next,
+      updatedAt: new Date().toISOString(),
+    });
+    setClubSettings(normalized);
+    if (isFirebaseConfigured) {
+      try {
+        await setDoc(doc(db, 'settings', 'club'), normalized, { merge: true });
+      } catch (err) {
+        console.error('Errore salvataggio impostazioni MESA Club:', err);
+        showNotification('Impossibile salvare le impostazioni MESA Club su Firestore.', {
+          title: 'Errore Salvataggio',
+          variant: 'error',
+        });
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleActivateMesaClub = async (
+    interval: ClubBillingInterval,
+    viaTest = false
+  ): Promise<{ ok: boolean; error?: string; notConfigured?: boolean }> => {
+    if (!currentUser) {
+      return { ok: false, error: 'Accedi al tuo profilo per attivare MESA Club.' };
+    }
+
+    if (!viaTest) {
+      if (cart.length > 0) {
+        savePendingStripeCart(cart);
+      }
+      const res = await startStripeClubSubscriptionCheckout(currentUser, interval);
+      if (res.ok && res.url) {
+        window.location.assign(res.url);
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        error: res.error,
+        notConfigured: res.notConfigured,
+      };
+    }
+
+    if (!clubSettings.testActivationEnabled) {
+      return {
+        ok: false,
+        error:
+          'L\'attivazione rapida Test è disabilitata dall\'Amministratore. Usa Stripe Billing.',
+      };
+    }
+
+    const patch = buildTestClubActivationPatch(interval, false);
+    const updatedUser: AppUser = { ...currentUser, ...patch };
+    await handleUpdateUser(updatedUser);
+
+    const resume = pendingClubResumeContext;
+    setIsClubLimitModalOpen(false);
+    setPendingClubResumeContext(null);
+
+    showNotification(
+      `MESA Club (${interval === 'annual' ? 'Annuale' : 'Mensile'}) attivato in Modalità Test!`,
+      {
+        title: 'MESA Club Attivo',
+        variant: 'success',
+      }
+    );
+
+    if (resume) {
+      if (resume.type === 'cart') {
+        setIsCartOpen(false);
+        setPaymentModalContext({
+          items: cart,
+          total: resume.total,
+          source: 'cart',
+        });
+      } else if (resume.type === 'direct') {
+        openDirectBookingPaymentChoice(
+          updatedUser,
+          resume.dish,
+          resume.date,
+          resume.time,
+          resume.deliveryMode,
+          resume.preferences,
+          true
+        );
+      }
+    }
+
+    return { ok: true };
+  };
+
+  const handleManageMesaClub = async (
+    action: ClubManageAction
+  ): Promise<{ ok: boolean; error?: string; notConfigured?: boolean }> => {
+    if (!currentUser) {
+      return { ok: false, error: 'Effettua l\'accesso per gestire il tuo abbonamento.' };
+    }
+
+    if (action === 'portal') {
+      const res = await openStripeClubBillingPortal(currentUser);
+      if (res.ok && res.url) {
+        window.location.assign(res.url);
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        error: res.error,
+        notConfigured: res.notConfigured,
+      };
+    }
+
+    if (!clubSettings.testActivationEnabled) {
+      return {
+        ok: false,
+        error: 'Usa il Portale Stripe Billing per modificare o disdire il tuo abbonamento.',
+      };
+    }
+
+    if (action === 'cancel_test') {
+      const updatedUser: AppUser = {
+        ...currentUser,
+        ...buildClubDeactivationPatch(),
+      };
+      await handleUpdateUser(updatedUser);
+      return { ok: true };
+    }
+
+    const nextInterval: ClubBillingInterval =
+      action === 'switch_annual' ? 'annual' : 'monthly';
+    const updatedUser: AppUser = {
+      ...currentUser,
+      ...buildTestClubActivationPatch(nextInterval, false),
+    };
+    await handleUpdateUser(updatedUser);
+    return { ok: true };
   };
 
   const handleConfirmStripeFromModal = async (): Promise<{ ok: boolean; error?: string; notConfigured?: boolean }> => {
@@ -3726,6 +3978,11 @@ function App() {
       setPendingCheckoutTotal(null);
       const deliveryMode: 'delivery' | 'pickup' = cart.some(i => i.deliveryMode === 'delivery') ? 'delivery' : 'pickup';
       if (!requireVerifiedDeliveryAddress(user, deliveryMode)) {
+        return;
+      }
+      if (hasReachedFreeMonthlyLimit(user, clubSettings)) {
+        setPendingClubResumeContext({ type: 'cart', total: amt });
+        setIsClubLimitModalOpen(true);
         return;
       }
       setIsCartOpen(false);
@@ -4917,6 +5174,9 @@ function App() {
             initialTab={personalTab}
             onTabChange={setPersonalTab}
             paymentSettings={paymentSettings}
+            clubSettings={clubSettings}
+            onActivateClub={handleActivateMesaClub}
+            onManageOrCancelClub={handleManageMesaClub}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -4950,6 +5210,8 @@ function App() {
             onTabChange={setAdminTab}
             paymentSettings={paymentSettings}
             onSavePaymentSettings={handleSavePaymentSettings}
+            clubSettings={clubSettings}
+            onSaveClubSettings={handleSaveClubSettings}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -5119,6 +5381,23 @@ function App() {
         newDishName={pendingCartSwitchItem?.name || 'questo piatto'}
         onCancel={() => setPendingCartSwitchItem(null)}
         onConfirmSwitch={handleConfirmSwitchChefCart}
+      />
+
+      <MesaClubLimitModal
+        isOpen={isClubLimitModalOpen}
+        onClose={() => {
+          setIsClubLimitModalOpen(false);
+          setPendingClubResumeContext(null);
+        }}
+        user={currentUser}
+        clubSettings={clubSettings}
+        onUpgradeAndContinue={handleActivateMesaClub}
+        onOpenClubSection={() => {
+          setIsClubLimitModalOpen(false);
+          setPersonalTab('mesa-club');
+          setCurrentView(ViewState.PROFILE);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       {showTour && (

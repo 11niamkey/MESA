@@ -255,12 +255,28 @@ app.post('/api/gemini/heritage-story', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/stripe/create-checkout-session - Risposta informativa in dev locale quando le Cloud Functions non sono attive nell'emulatore
+// POST /api/stripe/* - Risposta informativa in dev locale quando le Cloud Functions non sono attive nell'emulatore
 app.post('/api/stripe/create-checkout-session', (_req: Request, res: Response) => {
   res.status(503).json({
     code: 'STRIPE_CLOUD_FUNCTIONS_REQUIRED',
     error:
       'In sviluppo locale questo endpoint è gestito dalle Firebase Cloud Functions (cartella functions/). Pubblica le Cloud Functions con STRIPE_SECRET_KEY in Secret Manager oppure usa l\'emulatore Firebase.',
+  });
+});
+
+app.post('/api/stripe/create-club-checkout-session', (_req: Request, res: Response) => {
+  res.status(503).json({
+    code: 'STRIPE_CLOUD_FUNCTIONS_REQUIRED',
+    error:
+      'Stripe Billing è gestito dalle Firebase Cloud Functions (functions/). In modalità Test puoi attivare subito MESA Club con il pulsante di prova oppure pubblicare le Cloud Functions con STRIPE_SECRET_KEY.',
+  });
+});
+
+app.post('/api/stripe/create-billing-portal-session', (_req: Request, res: Response) => {
+  res.status(503).json({
+    code: 'STRIPE_CLOUD_FUNCTIONS_REQUIRED',
+    error:
+      'Il portale clienti Stripe Billing è gestito dalle Firebase Cloud Functions (functions/).',
   });
 });
 

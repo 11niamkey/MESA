@@ -26,6 +26,11 @@ service cloud.firestore {
       );
     }
 
+    function isClubTestSelfActivationAllowed() {
+      return !exists(/databases/$(database)/documents/settings/club) ||
+        get(/databases/$(database)/documents/settings/club).data.testActivationEnabled != false;
+    }
+
     function isOrderCustomer(orderData) {
       return isSignedIn() && (
         orderData.customerId == request.auth.uid ||
@@ -63,7 +68,10 @@ service cloud.firestore {
         (!('role' in request.resource.data) || request.resource.data.role in ['client', 'chef']) &&
         !('isVerifiedChef' in request.resource.data && request.resource.data.isVerifiedChef == true) &&
         !('verificationStatus' in request.resource.data && request.resource.data.verificationStatus == 'approved') &&
-        !('commissionRate' in request.resource.data)
+        !('commissionRate' in request.resource.data) &&
+        !('stripeCustomerId' in request.resource.data) &&
+        !('stripeSubscriptionId' in request.resource.data) &&
+        (isClubTestSelfActivationAllowed() || !('plan' in request.resource.data && request.resource.data.plan == 'club'))
       );
 
       allow update: if isAdmin() || (
@@ -72,8 +80,20 @@ service cloud.firestore {
           'role',
           'isVerifiedChef',
           'commissionRate',
-          'verificationStatus'
-        ])
+          'verificationStatus',
+          'stripeCustomerId',
+          'stripeSubscriptionId'
+        ]) &&
+        (
+          isClubTestSelfActivationAllowed() ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'plan',
+            'subscriptionStatus',
+            'subscriptionEndDate',
+            'billingInterval',
+            'freeMonthlyLimit'
+          ])
+        )
       );
 
       allow delete: if isOwnerUser(userId) || isAdmin();
@@ -260,9 +280,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Impostazioni abbonamento MESA Club e limiti Piano Base (Beta aperta / limite mensile gratuito): lettura pubblica, scrittura solo Admin
+    match /settings/club {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Catalog tombstone settings: readable only for signed-in users, writable only by Admin
     match /settings/{docId} {
-      allow read: if docId == 'payments' || isSignedIn();
+      allow read: if docId in ['payments', 'club'] || isSignedIn();
       allow write: if isAdmin();
     }
 

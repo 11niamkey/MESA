@@ -98,6 +98,20 @@
           }
         },
         {
+          "source": "/api/stripe/create-club-checkout-session",
+          "function": {
+            "functionId": "createStripeClubCheckoutSession",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/api/stripe/create-billing-portal-session",
+          "function": {
+            "functionId": "createStripeBillingPortalSession",
+            "region": "europe-west1"
+          }
+        },
+        {
           "source": "/api/stripe/webhook",
           "function": {
             "functionId": "stripeWebhook",

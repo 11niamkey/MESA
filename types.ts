@@ -177,6 +177,23 @@ export interface PaymentSettings {
   updatedAt?: string;
 }
 
+export type UserPlan = 'free' | 'club';
+
+export type SubscriptionStatus = 'active' | 'inactive' | 'trial';
+
+export type ClubBillingInterval = 'monthly' | 'annual';
+
+export interface ClubSettings {
+  limitsEnabled: boolean;
+  freeMonthlyLimit: number;
+  monthlyPriceEur: number;
+  annualPriceEur: number;
+  testActivationEnabled: boolean;
+  stripeMonthlyPriceId?: string;
+  stripeAnnualPriceId?: string;
+  updatedAt?: string;
+}
+
 export interface Order {
   id: string;
   userId?: string;
@@ -278,6 +295,15 @@ export interface AppUser {
   authUid?: string;
   isVerifiedChef?: boolean;
   commissionRate?: number;
+  plan?: UserPlan;
+  subscriptionStatus?: SubscriptionStatus;
+  subscriptionEndDate?: string;
+  billingInterval?: ClubBillingInterval;
+  freeMonthlyLimit?: number;
+  monthlyRequestsCount?: number;
+  monthlyRequestsPeriod?: string;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
 }
 
 

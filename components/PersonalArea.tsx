@@ -2,13 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, MapPin, ShieldCheck, ShieldAlert, Trash2, 
   Plus, LogOut, ChefHat, Calendar, ClipboardList, 
-  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode, CreditCard, Banknote 
+  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode, CreditCard, Banknote, Crown 
 } from 'lucide-react';
-import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS, PaymentSettings } from '../types';
+import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS, PaymentSettings, ClubSettings, ClubBillingInterval } from '../types';
 import { CountryFlag } from './CountryFlag';
 import { ImagePickerBox } from './ImagePickerBox';
 import { AdminDishesPanel } from './AdminDishesPanel';
 import { MesaQrSection } from './MesaQrSection';
+import { MesaClubSection, ClubManageAction } from './MesaClubSection';
+import {
+  DEFAULT_CLUB_SETTINGS,
+  getEffectiveMonthlyRequestsUsed,
+  getUserFreeMonthlyLimit,
+  isMesaClubActive,
+} from '../utils/mesaClubUtils';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation, normalizeLocationToPordenone } from './italianTerritoryData';
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { ConfirmDeleteProfileModal } from './ConfirmDeleteProfileModal';
@@ -70,6 +77,14 @@ interface PersonalAreaProps {
   onTabChange?: (tab: PersistedPersonalTab) => void;
   onPreviewStorefront?: (chef: Chef) => void;
   paymentSettings?: PaymentSettings;
+  clubSettings?: ClubSettings;
+  onActivateClub?: (
+    interval: ClubBillingInterval,
+    viaTest?: boolean
+  ) => Promise<{ ok: boolean; error?: string; notConfigured?: boolean }>;
+  onManageOrCancelClub?: (
+    action: ClubManageAction
+  ) => Promise<{ ok: boolean; error?: string; notConfigured?: boolean }>;
 }
 
 const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
@@ -109,6 +124,9 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   onTabChange,
   onPreviewStorefront,
   paymentSettings = DEFAULT_PAYMENT_SETTINGS,
+  clubSettings = DEFAULT_CLUB_SETTINGS,
+  onActivateClub,
+  onManageOrCancelClub,
 }) => {
   const [activeTab, setActiveTab] = useState<PersistedPersonalTab>(
     () => resolvePersonalTab(currentUser.role, initialTab)
@@ -565,6 +583,28 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                       ? 'Amministratore'
                       : 'Cliente MESA'}
                 </span>
+                {isMesaClubActive(currentUser) ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('mesa-club')}
+                    className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-amber-400 text-black shadow-md hover:bg-amber-300 transition-colors"
+                  >
+                    <Crown className="w-3 h-3 shrink-0" />
+                    <span>MESA Club</span>
+                  </button>
+                ) : currentUser.role === 'client' ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('mesa-club')}
+                    className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-white/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30 transition-colors"
+                  >
+                    <Crown className="w-3 h-3 shrink-0" />
+                    <span>
+                      Piano Base • {getEffectiveMonthlyRequestsUsed(currentUser)}/
+                      {getUserFreeMonthlyLimit(currentUser, clubSettings)} mese
+                    </span>
+                  </button>
+                ) : null}
                 <span className="text-[10px] text-gray-400 font-bold">Registrato il {currentUser.createdAt}</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-black italic tracking-tight">{currentUser.name} {currentUser.lastName}</h1>
@@ -705,6 +745,23 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               isChefRole ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-700'
             }`}>
               {currentUser.addresses.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('mesa-club')}
+          className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
+            activeTab === 'mesa-club'
+              ? 'border-amber-500 text-amber-600'
+              : 'border-transparent text-gray-400 hover:text-amber-600'
+          }`}
+        >
+          <Crown className="w-4 h-4 shrink-0 text-amber-500" />
+          <span>MESA Club</span>
+          {isMesaClubActive(currentUser) && (
+            <span className="ml-1 px-1.5 py-0.5 text-[9px] rounded-full bg-amber-100 text-amber-800 font-black">
+              Attivo
             </span>
           )}
         </button>
@@ -2186,6 +2243,28 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           </div>
           );
         })()}
+
+        {/* TAB MESA CLUB (Tutti i ruoli autenticati) */}
+        {activeTab === 'mesa-club' && (
+          <MesaClubSection
+            currentUser={currentUser}
+            clubSettings={clubSettings}
+            onActivateClub={
+              onActivateClub ||
+              (async () => ({
+                ok: false,
+                error: 'Servizio MESA Club non collegato.',
+              }))
+            }
+            onManageOrCancelClub={
+              onManageOrCancelClub ||
+              (async () => ({
+                ok: false,
+                error: 'Gestione abbonamento non disponibile.',
+              }))
+            }
+          />
+        )}
 
         {/* TAB 8: CHEF CONDIVIDI / QR CODE MESA */}
         {activeTab === 'chef-qr' && currentUser.role === 'chef' && (

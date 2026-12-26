@@ -6,9 +6,9 @@ import {
   ArrowDownRight, Sparkles, Loader2, RefreshCw, Rocket, Globe, Activity,
   CheckCircle2, AlertTriangle, FileText, PieChart, ExternalLink, Share2, Globe2,
   Trash2, ShieldAlert, Check, Ban, KeyRound, Clock, Eye, X, MessageSquare, UserCheck, AlertOctagon,
-  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode, CreditCard, Banknote
+  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode, CreditCard, Banknote, Crown
 } from 'lucide-react';
-import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent, PaymentSettings } from '../types';
+import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent, PaymentSettings, ClubSettings } from '../types';
 import { ShareModal } from './ShareModal';
 import { MesaQrSection } from './MesaQrSection';
 import { COUNTRY_FLAG_PRESETS, getCountryNameByFlag } from './FilterBar';
@@ -22,6 +22,17 @@ import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { getOrderPaymentInfo, isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
 import { AdminTabKey } from '../utils/historyNav';
 import { useBackOverlay } from '../utils/backOverlay';
+import {
+  DEFAULT_CLUB_SETTINGS,
+  buildClubDeactivationPatch,
+  buildTestClubActivationPatch,
+  formatSubscriptionEndDateIt,
+  getEffectiveMonthlyRequestsUsed,
+  getUserFreeMonthlyLimit,
+  getUserSubscriptionStatus,
+  isMesaClubActive,
+  normalizeClubSettings,
+} from '../utils/mesaClubUtils';
 
 interface AdminDashboardProps {
   chefs: Chef[];
@@ -48,6 +59,8 @@ interface AdminDashboardProps {
   onPreviewStorefront?: (chef: Chef) => void;
   paymentSettings?: PaymentSettings;
   onSavePaymentSettings?: (next: PaymentSettings) => Promise<boolean> | void;
+  clubSettings?: ClubSettings;
+  onSaveClubSettings?: (next: ClubSettings) => Promise<boolean> | void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
@@ -75,6 +88,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onPreviewStorefront,
   paymentSettings,
   onSavePaymentSettings,
+  clubSettings = DEFAULT_CLUB_SETTINGS,
+  onSaveClubSettings,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
 
@@ -88,7 +103,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     onTabChange?.(adminTab);
   }, [adminTab, onTabChange]);
   const [userSearch, setUserSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'client' | 'chef' | 'admin'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'client' | 'chef' | 'club' | 'admin'>('all');
+  const [draftClubLimit, setDraftClubLimit] = useState<number>(() =>
+    normalizeClubSettings(clubSettings).freeMonthlyLimit
+  );
+  const [isSavingClub, setIsSavingClub] = useState(false);
+  const [clubNotice, setClubNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftClubLimit(normalizeClubSettings(clubSettings).freeMonthlyLimit);
+  }, [clubSettings]);
+
+  const effectiveClubSettings = normalizeClubSettings(clubSettings);
+  const totalActiveClubUsers = registeredUsers.filter((u) => isMesaClubActive(u)).length;
+
+  const handlePersistClubPatch = async (patch: Partial<ClubSettings>, message: string) => {
+    if (!onSaveClubSettings) return;
+    setIsSavingClub(true);
+    setClubNotice(null);
+    try {
+      const next = normalizeClubSettings({
+        ...effectiveClubSettings,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      });
+      const ok = await onSaveClubSettings(next);
+      if (ok !== false) {
+        setClubNotice(message);
+      } else {
+        setClubNotice('Errore durante il salvataggio delle impostazioni MESA Club.');
+      }
+    } finally {
+      setIsSavingClub(false);
+    }
+  };
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
   const [dishChefFilter, setDishChefFilter] = useState<string>('all');
@@ -290,7 +338,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       (user.brandName || '').toLowerCase().includes(q) ||
       user.addresses.some(a => `${a.street} ${a.city} ${a.zip}`.toLowerCase().includes(q));
     
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+    const matchesRole =
+      roleFilter === 'all'
+        ? true
+        : roleFilter === 'club'
+          ? isMesaClubActive(user)
+          : user.role === roleFilter;
 
     return matchesSearch && matchesRole;
   });
@@ -1498,6 +1551,183 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </span>
           </div>
 
+          {/* Pannello Admin MESA Club & Selettore "Beta Aperta" */}
+          <div className="rounded-[2.5rem] border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-stone-50 p-6 sm:p-7 space-y-5 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-widest">
+                    <Crown className="w-3.5 h-3.5" />
+                    MESA Club & Limiti Piano Gratuito
+                  </span>
+                  <span
+                    className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                      !effectiveClubSettings.limitsEnabled
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-amber-100 text-amber-900 border-amber-300'
+                    }`}
+                  >
+                    {!effectiveClubSettings.limitsEnabled
+                      ? 'Beta Aperta Attiva (Nessun blocco)'
+                      : `Limiti Attivi (Max ${effectiveClubSettings.freeMonthlyLimit} richieste/mese Free)`}
+                  </span>
+                </div>
+                <h4 className="text-lg font-black text-gray-900">
+                  Controllo Limiti Public Beta & Stato Abbonamenti
+                </h4>
+                <p className="text-xs text-gray-600 font-medium max-w-2xl">
+                  Attiva la modalità <strong>Beta aperta</strong> per rimuovere temporaneamente il blocco mensile sugli utenti gratuiti durante i test pubblici, oppure attiva i limiti per mostrare l&apos;invito a <strong>MESA Club</strong> dopo il tetto mensile.
+                </p>
+              </div>
+
+              {/* Statistiche rapide MESA Club */}
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <div className="px-4 py-3 rounded-2xl bg-white border border-amber-200 text-center min-w-[120px]">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-amber-700">
+                    Abbonati Club
+                  </p>
+                  <p className="text-2xl font-black text-gray-900">{totalActiveClubUsers}</p>
+                </div>
+                <div className="px-4 py-3 rounded-2xl bg-white border border-gray-200 text-center min-w-[120px]">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-gray-500">
+                    Piano Base
+                  </p>
+                  <p className="text-2xl font-black text-gray-900">
+                    {Math.max(0, registeredUsers.length - totalActiveClubUsers)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Selettori operativi Admin */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2 border-t border-amber-200/70">
+              {/* Toggle Beta Aperta vs Limiti Attivi */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-700 block">
+                  Modalità Limiti Piano Base
+                </label>
+                <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-gray-200">
+                  <button
+                    type="button"
+                    disabled={isSavingClub || !onSaveClubSettings}
+                    onClick={() =>
+                      handlePersistClubPatch(
+                        { limitsEnabled: false },
+                        'Modalità Beta Aperta attivata: nessun blocco mensile per il Piano Base.'
+                      )
+                    }
+                    className={`min-h-[44px] px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                      !effectiveClubSettings.limitsEnabled
+                        ? 'bg-emerald-600 text-white shadow'
+                        : 'text-gray-600 hover:text-black'
+                    }`}
+                  >
+                    Beta Aperta
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingClub || !onSaveClubSettings}
+                    onClick={() =>
+                      handlePersistClubPatch(
+                        { limitsEnabled: true },
+                        `Limiti Piano Base attivati (${effectiveClubSettings.freeMonthlyLimit} richieste/mese).`
+                      )
+                    }
+                    className={`min-h-[44px] px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                      effectiveClubSettings.limitsEnabled
+                        ? 'bg-black text-amber-400 shadow'
+                        : 'text-gray-600 hover:text-black'
+                    }`}
+                  >
+                    Limiti Attivi
+                  </button>
+                </div>
+              </div>
+
+              {/* Tetto mensile richieste Piano Base */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-700 block">
+                  Limite Mensile Richieste (Piano Base)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={draftClubLimit}
+                    onChange={(e) =>
+                      setDraftClubLimit(Math.max(1, Math.min(100, Number(e.target.value) || 1)))
+                    }
+                    className="w-24 min-h-[46px] px-3.5 py-2 rounded-2xl border border-gray-200 bg-white font-black text-sm text-center outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      isSavingClub ||
+                      !onSaveClubSettings ||
+                      draftClubLimit === effectiveClubSettings.freeMonthlyLimit
+                    }
+                    onClick={() =>
+                      handlePersistClubPatch(
+                        { freeMonthlyLimit: draftClubLimit },
+                        `Limite mensile gratuito aggiornato a ${draftClubLimit} richieste/mese.`
+                      )
+                    }
+                    className="flex-1 min-h-[46px] px-4 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black text-[10px] font-black uppercase tracking-wider transition-colors"
+                  >
+                    Salva Limite
+                  </button>
+                </div>
+              </div>
+
+              {/* Toggle Attivazione Rapida Test */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-wider text-gray-700 block">
+                  Attivazione Test sul Profilo (Stripe Test)
+                </label>
+                <button
+                  type="button"
+                  disabled={isSavingClub || !onSaveClubSettings}
+                  onClick={() =>
+                    handlePersistClubPatch(
+                      { testActivationEnabled: !effectiveClubSettings.testActivationEnabled },
+                      !effectiveClubSettings.testActivationEnabled
+                        ? 'Attivazione rapida Test abilitata per provare MESA Club.'
+                        : 'Attivazione rapida Test disabilitata (solo Stripe Billing reale).'
+                    )
+                  }
+                  className={`w-full min-h-[46px] px-4 py-2.5 rounded-2xl border text-[10px] font-black uppercase tracking-wider flex items-center justify-between gap-2 transition-colors ${
+                    effectiveClubSettings.testActivationEnabled
+                      ? 'bg-stone-900 text-amber-300 border-stone-900'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <span>
+                    {effectiveClubSettings.testActivationEnabled
+                      ? 'Prova Test Abilitata'
+                      : 'Solo Stripe Billing'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/15 text-[9px]">
+                    {effectiveClubSettings.testActivationEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {clubNotice && (
+              <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2">
+                <span>{clubNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setClubNotice(null)}
+                  className="text-[10px] font-black uppercase underline"
+                >
+                  Chiudi
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between border-b border-gray-100 pb-6">
             <div className="relative w-full sm:max-w-md">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -1511,19 +1741,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="flex gap-2 w-full sm:w-auto overflow-x-auto">
-              {(['all', 'client', 'chef', 'admin'] as const).map(r => (
+              {(['all', 'client', 'chef', 'club', 'admin'] as const).map(r => (
                 <button
                   key={r}
                   onClick={() => setRoleFilter(r)}
                   className={`px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all shrink-0 ${
                     roleFilter === r
-                      ? 'bg-black text-white border-black'
+                      ? r === 'club'
+                        ? 'bg-amber-500 text-black border-amber-500'
+                        : 'bg-black text-white border-black'
                       : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
                   }`}
                 >
                   {r === 'all' && `Tutti (${registeredUsers.length})`}
                   {r === 'client' && `Clienti (${totalRegisteredClients})`}
                   {r === 'chef' && `Cuochi (${totalRegisteredChefs})`}
+                  {r === 'club' && `★ MESA Club (${totalActiveClubUsers})`}
                   {r === 'admin' && `Admin (${registeredUsers.filter(u => u.role === 'admin').length})`}
                 </button>
               ))}
@@ -1580,6 +1813,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             }`}>
                               {user.role === 'chef' ? 'Cuoco' : user.role === 'admin' ? 'Admin' : 'Cliente'}
                             </span>
+                            {isMesaClubActive(user) ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-amber-400 text-black border border-amber-500">
+                                <Crown className="w-3 h-3" />
+                                MESA Club ({getUserSubscriptionStatus(user) === 'trial' ? 'Prova' : 'Attivo'}
+                                {user.subscriptionEndDate
+                                  ? ` • scade ${formatSubscriptionEndDateIt(user.subscriptionEndDate)}`
+                                  : ''}
+                                )
+                              </span>
+                            ) : user.role !== 'admin' ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-stone-200/80 text-stone-700 border border-stone-300">
+                                Piano Base ({getEffectiveMonthlyRequestsUsed(user)}/
+                                {getUserFreeMonthlyLimit(user, effectiveClubSettings)} richieste mese)
+                              </span>
+                            ) : null}
                             {linkedChef && (
                               <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-green-100 text-green-800 border border-green-200">
                                 ✓ Catalogo Attivo
@@ -1611,6 +1859,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        {onUpdateUser && user.role !== 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextPatch = isMesaClubActive(user)
+                                ? buildClubDeactivationPatch()
+                                : buildTestClubActivationPatch('monthly');
+                              onUpdateUser({ ...user, ...nextPatch });
+                            }}
+                            className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border transition-colors ${
+                              isMesaClubActive(user)
+                                ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
+                                : 'bg-stone-900 hover:bg-black text-amber-300 border-stone-900'
+                            }`}
+                            title={
+                              isMesaClubActive(user)
+                                ? 'Revoca MESA Club e riporta al Piano Base'
+                                : 'Attiva MESA Club su questo utente'
+                            }
+                          >
+                            <Crown className="w-3 h-3" />
+                            <span>{isMesaClubActive(user) ? 'Imposta Base' : 'Attiva Club'}</span>
+                          </button>
+                        )}
                         {onUpdateUser && (
                           <button
                             type="button"
