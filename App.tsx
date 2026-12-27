@@ -4438,6 +4438,13 @@ function App() {
       setUnreadClubAlerts((prev) => [...newlyDetected, ...prev].slice(0, 20));
       void playNewOrderChime().catch(() => {});
       const first = newlyDetected[0];
+      if (typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification('MESA Admin — Nuovo Abbonamento Cuoco', {
+            body: `${first.chefName}: ${first.actionLabel}`,
+          });
+        } catch {}
+      }
       showNotification(`${first.chefName}: ${first.actionLabel}`, {
         title: 'Nuovo Abbonamento Cuoco!',
         variant: 'chef',
@@ -4449,6 +4456,48 @@ function App() {
       });
     }
   }, [currentUser?.role, registeredUsers]);
+
+  // Notifiche Push browser per Admin su nuove candidature Cuochi
+  const seenAdminAppIdsRef = useRef<Set<string>>(new Set());
+  const hasLoadedAdminAppsRef = useRef(false);
+  useEffect(() => {
+    if (currentUser?.role !== 'admin') {
+      hasLoadedAdminAppsRef.current = false;
+      seenAdminAppIdsRef.current = new Set();
+      return;
+    }
+    if (!hasLoadedAdminAppsRef.current) {
+      if (chefApplications.length > 0) {
+        seenAdminAppIdsRef.current = new Set(chefApplications.map((a) => a.id));
+        hasLoadedAdminAppsRef.current = true;
+      }
+      return;
+    }
+    const newPendingApps = chefApplications.filter(
+      (a) => a.status === 'pending' && !seenAdminAppIdsRef.current.has(a.id)
+    );
+    chefApplications.forEach((a) => seenAdminAppIdsRef.current.add(a.id));
+    if (newPendingApps.length > 0) {
+      const latest = newPendingApps[0];
+      void playNewOrderChime().catch(() => {});
+      if (typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification('MESA Admin — Nuova Candidatura Cuoco', {
+            body: `${latest.brandName || latest.fullName} ha inviato una candidatura da valutare.`,
+          });
+        } catch {}
+      }
+      showNotification(`Nuova candidatura Cuoco da valutare: ${latest.brandName || latest.fullName}`, {
+        title: 'Nuova Candidatura Cuoco!',
+        variant: 'info',
+        actionLabel: 'Apri Candidature',
+        onAction: () => {
+          setAdminTab('applications');
+          setCurrentView(ViewState.ADMIN_DASHBOARD);
+        },
+      });
+    }
+  }, [currentUser?.role, chefApplications]);
 
   // Prune silenced IDs once those orders leave PENDING_CONFIRMATION
   useEffect(() => {

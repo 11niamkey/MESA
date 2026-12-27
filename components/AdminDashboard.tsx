@@ -103,6 +103,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onClearUnreadClubAlerts,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
+      return 'unsupported';
+    }
+    return Notification.permission;
+  });
+
+  const handleRequestBrowserPush = async () => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    try {
+      const result = await Notification.requestPermission();
+      setPushPermission(result);
+      if (result === 'granted') {
+        new Notification('MESA Admin — Notifiche Push Attive', {
+          body: 'Riceverai avvisi in tempo reale su ordini, candidature e nuovi abbonamenti Cuochi.',
+        });
+      }
+    } catch {
+      // Ignora errori browser
+    }
+  };
+
+  const selectAdminPage = (tab: AdminTabKey) => {
+    setAdminTab(tab);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     if (initialTab) {
@@ -140,6 +168,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     (u) => u.role === 'chef' && isMesaClubActive(u)
   );
   const totalActiveClubChefs = subscribedClubChefs.length;
+  const expiredTrialChefsCount = registeredUsers
+    .filter((u) => u.role === 'chef' && !isMesaClubActive(u))
+    .filter((u) => {
+      const linked = chefs.find(
+        (c) =>
+          c.id === `chef-${u.id}` ||
+          c.id === u.id ||
+          (c.email && c.email.trim().toLowerCase() === u.email.trim().toLowerCase())
+      );
+      const sold = countChefDishesSold(orders, linked, u);
+      return evaluateChefTrialStatus(u, sold, effectiveClubSettings).isTrialExhausted;
+    }).length;
+  const unverifiedAddressesCount = registeredUsers.reduce(
+    (sum, u) => sum + (Array.isArray(u.addresses) ? u.addresses.filter((a) => !a.isVerified).length : 0),
+    0
+  );
+  const pausedChefsCount = chefs.filter((c) => c.isPaused).length;
+  const pendingOnlinePaymentsCount = orders.filter(
+    (o) => o.paymentStatus === 'pending_online'
+  ).length;
+  const totalClubNoticesCount = unreadClubAlerts.length + expiredTrialChefsCount;
   const monthlyClubChefsCount = subscribedClubChefs.filter(
     (u) => u.billingInterval !== 'annual'
   ).length;
@@ -420,77 +469,216 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return matchesSearch && matchesRole;
   });
 
+  const ADMIN_PAGE_META: Record<AdminTabKey, { title: string; subtitle: string }> = {
+    orders: {
+      title: 'Monitoraggio Ordini',
+      subtitle: 'Controlla, aggiorna e gestisci tutti gli ordini in tempo reale.',
+    },
+    'club-chefs': {
+      title: 'Abbonamenti Cuochi (MESA Club)',
+      subtitle: 'Cuochi abbonati, ricavi ricorrenti e notifiche live sui piani.',
+    },
+    applications: {
+      title: 'Candidature & Verifiche Cuochi',
+      subtitle: 'Valuta documenti HACCP, foto e attiva i nuovi cuochi partner.',
+    },
+    accounting: {
+      title: 'Contabilità & Pagamenti',
+      subtitle: 'Incassi, commissioni, Stripe Test/Live e pagamenti diretti.',
+    },
+    chefs: {
+      title: 'Cuochi Attivi nel Catalogo',
+      subtitle: 'Anagrafica, stato cucina, piano attivo e contatti dei cuochi.',
+    },
+    dishes: {
+      title: 'Piatti & Menu',
+      subtitle: 'Gestisci piatti, prezzi, allergeni e disponibilità del catalogo.',
+    },
+    users: {
+      title: 'Utenti, Indirizzi & Regole Piani',
+      subtitle: 'Convalida indirizzi, gestisci utenti e regola la modalità Beta aperta.',
+    },
+    reviews: {
+      title: 'Recensioni Verificate',
+      subtitle: 'Modera e controlla le valutazioni lasciate dai clienti.',
+    },
+    'qr-share': {
+      title: 'QR Code & Condivisione MESA',
+      subtitle: 'Scarica e condividi il QR Code ufficiale della piattaforma.',
+    },
+    cockpit: {
+      title: 'Cockpit Strategico & AI',
+      subtitle: 'Analisi AI, prontezza lancio e indicatori di crescita.',
+    },
+  };
+
+  const activePageMeta = ADMIN_PAGE_META[adminTab];
+  const sectionAlerts: Array<{
+    tab: AdminTabKey;
+    label: string;
+    count: number;
+    tone: 'red' | 'amber' | 'orange' | 'blue';
+  }> = [
+    ...(pendingOrdersCount > 0
+      ? [
+          {
+            tab: 'orders' as AdminTabKey,
+            label: pendingOrdersCount === 1 ? '1 ordine in attesa' : `${pendingOrdersCount} ordini in attesa`,
+            count: pendingOrdersCount,
+            tone: 'orange' as const,
+          },
+        ]
+      : []),
+    ...(unreadClubAlerts.length > 0
+      ? [
+          {
+            tab: 'club-chefs' as AdminTabKey,
+            label:
+              unreadClubAlerts.length === 1
+                ? '1 nuovo abbonamento Cuoco'
+                : `${unreadClubAlerts.length} nuovi abbonamenti Cuochi`,
+            count: unreadClubAlerts.length,
+            tone: 'red' as const,
+          },
+        ]
+      : []),
+    ...(expiredTrialChefsCount > 0
+      ? [
+          {
+            tab: 'club-chefs' as AdminTabKey,
+            label:
+              expiredTrialChefsCount === 1
+                ? '1 prova Cuoco conclusa'
+                : `${expiredTrialChefsCount} prove Cuochi concluse`,
+            count: expiredTrialChefsCount,
+            tone: 'amber' as const,
+          },
+        ]
+      : []),
+    ...(pendingAppsCount > 0
+      ? [
+          {
+            tab: 'applications' as AdminTabKey,
+            label:
+              pendingAppsCount === 1
+                ? '1 candidatura da valutare'
+                : `${pendingAppsCount} candidature da valutare`,
+            count: pendingAppsCount,
+            tone: 'red' as const,
+          },
+        ]
+      : []),
+    ...(unverifiedAddressesCount > 0
+      ? [
+          {
+            tab: 'users' as AdminTabKey,
+            label:
+              unverifiedAddressesCount === 1
+                ? '1 indirizzo da convalidare'
+                : `${unverifiedAddressesCount} indirizzi da convalidare`,
+            count: unverifiedAddressesCount,
+            tone: 'blue' as const,
+          },
+        ]
+      : []),
+    ...(pausedChefsCount > 0
+      ? [
+          {
+            tab: 'chefs' as AdminTabKey,
+            label: pausedChefsCount === 1 ? '1 cucina in pausa' : `${pausedChefsCount} cucine in pausa`,
+            count: pausedChefsCount,
+            tone: 'amber' as const,
+          },
+        ]
+      : []),
+    ...(pendingOnlinePaymentsCount > 0
+      ? [
+          {
+            tab: 'accounting' as AdminTabKey,
+            label: `${pendingOnlinePaymentsCount} pagamenti online in attesa`,
+            count: pendingOnlinePaymentsCount,
+            tone: 'blue' as const,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="animate-fade-in space-y-10 pb-20 text-left">
-      
-      {/* Intestazione Controllo Lancio */}
-      <div className="bg-black rounded-[3rem] sm:rounded-[3.5rem] p-8 sm:p-10 text-white relative overflow-hidden border-b-8 border-orange-600 shadow-2xl">
-        <div className="absolute top-0 right-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/circuit-board.png')]"></div>
-        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
-           <div className="flex items-center gap-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-amber-600 rounded-[2rem] flex items-center justify-center shadow-2xl animate-pulse shrink-0">
-                <Rocket className="w-10 h-10 text-black" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                   <span className="bg-orange-600/20 text-orange-400 text-[10px] font-black px-3 py-1 rounded-full border border-orange-500/30 uppercase tracking-[0.2em]">
-                     Cockpit Amministratore MESA v6.0
-                   </span>
-                   {pendingAppsCount > 0 && (
-                     <span className="bg-red-500 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full animate-bounce">
-                       {pendingAppsCount} CANDIDATURE DA VALUTARE
-                     </span>
-                   )}
-                   {unreadClubAlerts.length > 0 && (
-                     <button
-                       type="button"
-                       onClick={() => setAdminTab('club-chefs')}
-                       className="bg-amber-400 hover:bg-amber-300 text-black text-[10px] font-black px-3 py-0.5 rounded-full animate-pulse inline-flex items-center gap-1"
-                     >
-                       <BellRing className="w-3 h-3" />
-                       <span>
-                         {unreadClubAlerts.length}{' '}
-                         {unreadClubAlerts.length === 1
-                           ? 'NUOVO ABBONAMENTO CUOCO'
-                           : 'NUOVI ABBONAMENTI CUOCHI'}
-                       </span>
-                     </button>
-                   )}
-                </div>
-                <h1 className="text-3xl sm:text-5xl font-black italic tracking-tighter leading-none">
-                  Gestione & Valutazione Cuochi
-                </h1>
-              </div>
-           </div>
-           
-            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-4">
-              <div className="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-3xl text-center">
-                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Ordini In Attesa</p>
-                 <p className="text-2xl font-black text-orange-500 italic">{pendingOrdersCount}</p>
-              </div>
-              <div className="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-3xl text-center">
-                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Candidature In Attesa</p>
-                 <p className="text-2xl font-black text-orange-500 italic">{pendingAppsCount}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAdminTab('qr-share')}
-                className="px-4 py-4 rounded-3xl bg-white/10 hover:bg-orange-600 text-white hover:text-black border border-white/15 font-black uppercase text-[10px] tracking-widest transition-all shadow-xl flex items-center gap-2 shrink-0"
-                title="Apri Condividi / QR Code MESA"
-              >
-                <QrCode className="w-5 h-5 shrink-0" />
-                <span>QR Code</span>
-              </button>
-              <button 
-                onClick={generateAiReport}
-                className="bg-orange-600 p-4 rounded-3xl text-black hover:bg-white transition-all shadow-xl group flex items-center justify-center"
-                title="Rigenera Advisor AI"
-              >
-                <RefreshCw className={`w-6 h-6 ${isGenerating ? 'animate-spin' : 'group-hover:rotate-180 transition-transform'}`} />
-              </button>
-           </div>
+    <div className="animate-fade-in space-y-5 pb-20 text-left">
+      {/* Barra Compatta della Pagina Dedicata + Interruttore Notifiche Push */}
+      <div className="bg-white rounded-3xl px-5 py-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-900 text-[10px] font-black uppercase tracking-widest">
+              Area Admin
+            </span>
+            {sectionAlerts.length > 0 && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider">
+                <BellRing className="w-3 h-3 animate-pulse" />
+                {sectionAlerts.length} {sectionAlerts.length === 1 ? 'avviso attivo' : 'avvisi attivi'}
+              </span>
+            )}
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black italic tracking-tight text-gray-900 mt-1 truncate">
+            {activePageMeta.title}
+          </h1>
+          <p className="text-xs text-gray-500 font-medium truncate">{activePageMeta.subtitle}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {pushPermission !== 'unsupported' && (
+            <button
+              type="button"
+              onClick={handleRequestBrowserPush}
+              className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
+                pushPermission === 'granted'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : pushPermission === 'denied'
+                    ? 'bg-gray-100 text-gray-500 border-gray-200'
+                    : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
+              }`}
+              title="Attiva notifiche push del browser per ordini, candidature e abbonamenti"
+            >
+              <BellRing className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {pushPermission === 'granted'
+                  ? 'Notifiche Push Attive'
+                  : pushPermission === 'denied'
+                    ? 'Push Bloccate nel Browser'
+                    : 'Attiva Notifiche Push'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Fascia Compatta Avvisi Push per Sezione (visibile solo se ci sono avvisi attivi) */}
+      {sectionAlerts.length > 0 && (
+        <div className="bg-amber-50/80 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-black uppercase tracking-widest text-amber-900 flex items-center gap-1 mr-1">
+            <BellRing className="w-3.5 h-3.5 text-amber-600" />
+            Avvisi:
+          </span>
+          {sectionAlerts.map((alert, idx) => (
+            <button
+              key={`${alert.tab}-${idx}`}
+              type="button"
+              onClick={() => selectAdminPage(alert.tab)}
+              className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all hover:scale-[1.02] ${
+                alert.tone === 'red'
+                  ? 'bg-red-600 text-white border-red-700'
+                  : alert.tone === 'orange'
+                    ? 'bg-orange-500 text-black border-orange-600'
+                    : alert.tone === 'blue'
+                      ? 'bg-blue-600 text-white border-blue-700'
+                      : 'bg-amber-400 text-black border-amber-500'
+              }`}
+            >
+              {alert.label} →
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Navigazione Amministratore Riorganizzata in 2 Gruppi Chiari */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
@@ -502,7 +690,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setAdminTab('orders')}
+              onClick={() => selectAdminPage('orders')}
               className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
                 adminTab === 'orders'
                   ? 'bg-black text-white border-black shadow-md'
@@ -520,7 +708,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setAdminTab('club-chefs')}
+              onClick={() => selectAdminPage('club-chefs')}
               className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
                 adminTab === 'club-chefs'
                   ? 'bg-amber-400 text-black border-amber-500 shadow-md'
@@ -529,16 +717,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <Crown className="w-4 h-4 shrink-0" />
               <span>Abbonamenti Cuochi ({totalActiveClubChefs})</span>
-              {unreadClubAlerts.length > 0 && (
+              {totalClubNoticesCount > 0 && (
                 <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
-                  +{unreadClubAlerts.length}
+                  {unreadClubAlerts.length > 0 ? `+${unreadClubAlerts.length}` : totalClubNoticesCount}
                 </span>
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setAdminTab('applications')}
+              onClick={() => selectAdminPage('applications')}
               className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
                 adminTab === 'applications'
                   ? 'bg-black text-white border-black shadow-md'
@@ -556,7 +744,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setAdminTab('accounting')}
+              onClick={() => selectAdminPage('accounting')}
               className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
                 adminTab === 'accounting'
                   ? 'bg-black text-white border-black shadow-md'
@@ -565,6 +753,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <Landmark className="w-4 h-4 shrink-0" />
               <span>Contabilità &amp; Pagamenti</span>
+              {pendingOnlinePaymentsCount > 0 && (
+                <span className="px-2 py-0.5 text-[10px] bg-blue-600 text-white rounded-full font-black">
+                  {pendingOnlinePaymentsCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -577,7 +770,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setAdminTab('chefs')}
+              onClick={() => selectAdminPage('chefs')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'chefs'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -586,11 +779,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <ChefHat className="w-3.5 h-3.5 shrink-0" />
               <span>Cuochi ({chefs.length})</span>
+              {pausedChefsCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[9px] bg-amber-400 text-black rounded-full font-black">
+                  {pausedChefsCount}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
-              onClick={() => setAdminTab('dishes')}
+              onClick={() => selectAdminPage('dishes')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'dishes'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -603,7 +801,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setAdminTab('users')}
+              onClick={() => selectAdminPage('users')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'users'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -612,11 +810,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <Users className="w-3.5 h-3.5 shrink-0" />
               <span>Utenti &amp; Piani ({registeredUsers.length})</span>
+              {unverifiedAddressesCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[9px] bg-blue-600 text-white rounded-full font-black">
+                  {unverifiedAddressesCount}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
-              onClick={() => setAdminTab('reviews')}
+              onClick={() => selectAdminPage('reviews')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'reviews'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -629,7 +832,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setAdminTab('qr-share')}
+              onClick={() => selectAdminPage('qr-share')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'qr-share'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
@@ -642,7 +845,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setAdminTab('cockpit')}
+              onClick={() => selectAdminPage('cockpit')}
               className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-all ${
                 adminTab === 'cockpit'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
