@@ -109,6 +109,9 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
 
   // Documents (empty by default so applicants must upload real files)
   const [documents, setDocuments] = useState<ChefDocument[]>([]);
+  const [vatNumber, setVatNumber] = useState('');
+  const [sciaIadProtocol, setSciaIadProtocol] = useState('');
+  const [foodSafetyAccepted, setFoodSafetyAccepted] = useState(true);
 
   // Proposed Dish (vuoti di default così il cuoco inserisce il suo vero piatto forte)
   const [proposedDishName, setProposedDishName] = useState('');
@@ -190,7 +193,7 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
   const MAX_PDF_DOC_BYTES = 450 * 1024;
   const MAX_TOTAL_DOCS_DATA_CHARS = 700 * 1024;
 
-  const handleDocumentFileUpload = (type: 'id_card' | 'haccp_certificate' | 'kitchen_hygiene' | 'other', title: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocumentFileUpload = (type: 'id_card' | 'haccp_certificate' | 'scia_iad' | 'kitchen_hygiene' | 'other', title: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     let fileData: string | undefined;
@@ -291,6 +294,11 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
       setErrorMsg('Inserisci il nome reale, la descrizione e un prezzo valido per il tuo primo piatto.');
       return;
     }
+    if (!foodSafetyAccepted) {
+      setErrorMsg('Devi confermare la dichiarazione di conformità igienico-sanitaria e responsabilità alimentare nello Step 3.');
+      setStep(3);
+      return;
+    }
 
     setIsSubmitting(true);
     const appId = `APP-CHEF-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
@@ -312,6 +320,9 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
       avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80',
       kitchenPhotos: kitchenPhotos,
       documents: documents,
+      ...(vatNumber.trim() ? { vatNumber: sanitizeText(vatNumber, 32) } : {}),
+      ...(sciaIadProtocol.trim() ? { sciaIadProtocol: sanitizeText(sciaIadProtocol, 80) } : {}),
+      foodSafetyAccepted,
       proposedDishName: sanitizeText(proposedDishName, TEXT_LIMITS.DISH_NAME),
       proposedDishDesc: sanitizeText(proposedDishDesc, TEXT_LIMITS.DISH_DESC) || 'Piatto preparato fresco su ordinazione.',
       proposedDishPrice: proposedDishPrice || 14.50,
@@ -762,6 +773,67 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                         )}
                       </div>
 
+                      {/* 3. SCIA / Autorizzazione IAD e Partita IVA */}
+                      <div className="p-5 bg-gray-50 border border-gray-200 rounded-3xl space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <h4 className="font-black text-sm text-gray-900">
+                              3. SCIA Sanitaria / IAD &amp; Dati Fiscali (Consigliato)
+                            </h4>
+                            <p className="text-[11px] text-gray-500">
+                              Carica la ricevuta SCIA / Impresa Alimentare Domestica (Reg. CE 852/2004) e indica eventuale Partita IVA.
+                            </p>
+                          </div>
+                          <label className="px-4 py-2.5 bg-black hover:bg-orange-600 text-white hover:text-black rounded-xl text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+                            <Upload className="w-3.5 h-3.5" /> Carica SCIA / IAD
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              className="hidden"
+                              onChange={handleDocumentFileUpload('scia_iad', 'Ricevuta SCIA / IAD')}
+                            />
+                          </label>
+                        </div>
+
+                        {documents.some((d) => d.type === 'scia_iad') && (
+                          <div className="p-3 bg-white rounded-2xl border border-green-200 flex items-center justify-between text-xs">
+                            <span className="font-bold text-green-800 truncate">
+                              ✓ {documents.find((d) => d.type === 'scia_iad')?.fileName}
+                            </span>
+                            <span className="text-[10px] font-black text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
+                              Caricato
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">
+                              Protocollo SCIA / SUAP (opzionale)
+                            </label>
+                            <input
+                              type="text"
+                              value={sciaIadProtocol}
+                              onChange={(e) => setSciaIadProtocol(sanitizeInputLive(e.target.value, 80))}
+                              placeholder="es. SUAP-PN-2026-00123"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-orange-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">
+                              Partita IVA (se già attiva)
+                            </label>
+                            <input
+                              type="text"
+                              value={vatNumber}
+                              onChange={(e) => setVatNumber(sanitizeInputLive(e.target.value, 32))}
+                              placeholder="es. IT01234567890"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-orange-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
                       {/* Lista Tutti Documenti Caricati */}
                       {documents.length > 0 && (
                         <div className="p-4 bg-white border border-gray-200 rounded-3xl space-y-2">
@@ -781,10 +853,16 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                         </div>
                       )}
 
-                      <div className="p-4 bg-orange-50 border border-orange-200 rounded-2xl flex items-center gap-3">
-                         <input type="checkbox" id="terms-check" defaultChecked={true} className="w-5 h-5 accent-orange-600 rounded-md" />
-                         <label htmlFor="terms-check" className="text-xs font-bold text-gray-800 leading-tight">
-                           Dichiaro che le informazioni fornite sono veritiere e che autorizzo l'Amministratore MESA alla verifica della conformità igienica.
+                      <div className="p-4 bg-orange-50 border border-orange-200 rounded-2xl flex items-start gap-3">
+                         <input
+                           type="checkbox"
+                           id="terms-check"
+                           checked={foodSafetyAccepted}
+                           onChange={(e) => setFoodSafetyAccepted(e.target.checked)}
+                           className="w-5 h-5 mt-0.5 accent-orange-600 rounded-md shrink-0"
+                         />
+                         <label htmlFor="terms-check" className="text-xs font-bold text-gray-800 leading-relaxed cursor-pointer">
+                           Dichiaro che le informazioni fornite sono veritiere, di operare nel rispetto delle norme igienico-sanitarie (Reg. CE 852/2004 e Reg. UE 1169/2011 sugli allergeni), di essere responsabile della preparazione dei piatti e di autorizzare l&apos;Amministratore MESA alla verifica documentale.
                          </label>
                       </div>
                    </div>

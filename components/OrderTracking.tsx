@@ -14,6 +14,8 @@ import {
   MapPin,
   MessageSquare,
   PackageCheck,
+  Printer,
+  RotateCcw,
   Send,
   Star,
   Store,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react';
 import { AppUser, Chef, Message, ORDER_STATUS_LABELS, Order, OrderReview, OrderStatus } from '../types';
 import { canClientCancelOrder, formatOrderCode, getOrderPaymentInfo } from '../utils/orderUtils';
+import { printOrderPackagingLabel } from '../utils/packagingLabelPrint';
 import { isOrderEligibleForReview } from '../utils/reviewUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 
@@ -49,6 +52,7 @@ interface OrderTrackingProps {
   onUpdateOrderStatus?: (orderId: string, status: OrderStatus) => void;
   onCancelOrder?: (orderId: string) => void;
   onSendMessage?: (orderId: string, message: Message) => void;
+  onReorderOrder?: (order: Order) => void;
   deliveryAddress?: string;
 }
 
@@ -179,6 +183,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
   onUpdateOrderStatus,
   onCancelOrder,
   onSendMessage,
+  onReorderOrder,
   deliveryAddress,
 }) => {
   const isChefView = userRole === 'chef' || userRole === 'admin';
@@ -518,7 +523,37 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
                 <span>Ordine completato</span>
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={() => printOrderPackagingLabel(order)}
+              className="col-span-2 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-xs font-black uppercase tracking-wider transition-colors"
+              title="Stampa l'etichetta adesiva MESA. Chiusura di Sicurezza con Cuoco, Piatto, Data e Allergeni"
+            >
+              <Printer className="w-4 h-4 shrink-0" />
+              <span>Stampa Etichetta Confezione (Chiusura di Sicurezza)</span>
+            </button>
           </div>
+        </section>
+      )}
+
+      {/* Pulsante "Riordina in 1 clic" per il Cliente */}
+      {!isChefView && userRole === 'client' && onReorderOrder && order.items.length > 0 && (
+        <section className="rounded-2xl p-4 border border-orange-200 bg-orange-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-left">
+            <p className="text-sm font-black text-stone-900">Ti è piaciuto questo ordine?</p>
+            <p className="text-xs text-stone-600">
+              Rimetto nel carrello gli stessi piatti di {formatChefDisplayName(order.chefName)} con un solo clic.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onReorderOrder(order)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-black text-white text-xs font-black uppercase tracking-wider shrink-0 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>Riordina in 1 clic</span>
+          </button>
         </section>
       )}
 

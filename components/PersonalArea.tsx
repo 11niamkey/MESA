@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, MapPin, ShieldCheck, ShieldAlert, Trash2, 
   Plus, LogOut, ChefHat, Calendar, ClipboardList, 
-  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode, CreditCard, Banknote, Crown 
+  Clock, CheckCircle, Smartphone, Mail, Globe, Check, XCircle, Sparkles, AlertCircle, Volume2, VolumeX, BellRing, ChevronDown, ChevronUp, Copy, QrCode, CreditCard, Banknote, Crown, RotateCcw 
 } from 'lucide-react';
 import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef, Dish, ChefApplication, ORDER_STATUS_LABELS, PaymentSettings, ClubSettings, ClubBillingInterval } from '../types';
 import { CountryFlag } from './CountryFlag';
@@ -52,6 +52,7 @@ interface PersonalAreaProps {
   activeAddress?: string;
   reviews?: OrderReview[];
   onRateOrder?: (order: Order) => void;
+  onReorderOrder?: (order: Order) => void;
   onNavigate: (view: ViewState) => void;
   onSelectOrder: (order: Order) => void;
   chefs: Chef[];
@@ -99,6 +100,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   activeAddress = '',
   reviews = [],
   onRateOrder,
+  onReorderOrder,
   onNavigate,
   onSelectOrder,
   chefs,
@@ -748,6 +750,44 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         )}
       </div>
 
+      {/* Promemoria automatico fine prova per il Cuoco (<= 2 piatti rimasti o <= 5 giorni rimasti) */}
+      {currentUser.role === 'chef' &&
+        chefTrialStatus &&
+        !chefTrialStatus.isClubActive &&
+        !chefTrialStatus.isTrialExhausted &&
+        (chefTrialStatus.dishesRemaining <= 2 || chefTrialStatus.daysRemaining <= 5) && (
+          <div className="p-4 sm:p-5 rounded-3xl border-2 bg-amber-50/90 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+            <div className="flex items-start gap-3">
+              <BellRing className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 animate-pulse" />
+              <div>
+                <p className="font-black text-xs uppercase tracking-wider">
+                  Promemoria Fine Prova 1° Mese
+                </p>
+                <p className="text-xs font-medium mt-0.5 text-amber-900">
+                  Ti restano solo{' '}
+                  <strong>
+                    {chefTrialStatus.dishesRemaining}{' '}
+                    {chefTrialStatus.dishesRemaining === 1 ? 'piatto' : 'piatti'}
+                  </strong>{' '}
+                  e{' '}
+                  <strong>
+                    {chefTrialStatus.daysRemaining}{' '}
+                    {chefTrialStatus.daysRemaining === 1 ? 'giorno' : 'giorni'}
+                  </strong>{' '}
+                  del 1° mese gratuito. Attiva <strong>MESA Club</strong> (€ {normalizedClubSettings.monthlyPriceEur.toFixed(2)}/mese • {normalizedClubSettings.clubCommissionPct}% comm.) per vendere senza interruzioni!
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('mesa-club')}
+              className="min-h-[44px] px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-black rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors shadow"
+            >
+              Passa a MESA Club
+            </button>
+          </div>
+        )}
+
       {/* Banner avviso Cuoco se la prova gratuita del 1° mese (10 piatti / 30 gg) è conclusa */}
       {currentUser.role === 'chef' && chefTrialStatus && chefTrialStatus.isTrialExhausted && (
         <div className="p-5 rounded-3xl border-2 bg-amber-50 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
@@ -1383,6 +1423,20 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                         }`}>
                           {ORDER_STATUS_LABELS[order.status] || order.status}
                         </span>
+                        {currentUser.role === 'client' && onReorderOrder && order.items.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onReorderOrder(order);
+                            }}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-black text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors shrink-0"
+                            title="Aggiungi nuovamente questi piatti al carrello"
+                          >
+                            <RotateCcw className="w-3 h-3 shrink-0" />
+                            <span>Riordina</span>
+                          </button>
+                        )}
                         {currentUser.role === 'client' && order.status === 'COMPLETED' && (() => {
                           const existingReview = reviews.find(r => r.orderId === order.id);
                           const eligible = isOrderEligibleForReview(order, reviews) && Boolean(onRateOrder);

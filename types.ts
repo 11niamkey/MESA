@@ -58,7 +58,7 @@ export type Continent = 'Europa' | 'Asia' | 'Africa' | 'Americhe' | 'Oceania';
 
 export interface ChefDocument {
   id: string;
-  type: 'id_card' | 'haccp_certificate' | 'kitchen_hygiene' | 'other';
+  type: 'id_card' | 'haccp_certificate' | 'scia_iad' | 'kitchen_hygiene' | 'other';
   title: string;
   fileName: string;
   fileData?: string; // base64 or preview url
@@ -83,6 +83,9 @@ export interface ChefApplication {
   avatarUrl: string;
   kitchenPhotos: string[];
   documents: ChefDocument[];
+  vatNumber?: string;
+  sciaIadProtocol?: string;
+  foodSafetyAccepted?: boolean;
   proposedDishName: string;
   proposedDishDesc: string;
   proposedDishPrice: number;
@@ -340,5 +343,6 @@ export interface FilterState {
   dietary: string[];
   categories: string[];
   countries: string[];
+  excludeAllergens?: string[];
   onlyAvailableNow?: boolean;
 }

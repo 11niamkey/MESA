@@ -334,6 +334,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.maxPrice < 50 ? 1 : 0) +
     (filters.onlyAvailableNow ? 1 : 0);
 
+  const COMMON_ALLERGEN_FILTERS = [
+    { key: 'Glutine', label: 'Senza Glutine' },
+    { key: 'Latte', label: 'Senza Lattosio' },
+    { key: 'Uova', label: 'Senza Uova' },
+    { key: 'Arachidi', label: 'Senza Arachidi' },
+    { key: 'Frutta a guscio', label: 'Senza Frutta a guscio' },
+    { key: 'Crostacei', label: 'Senza Crostacei' },
+    { key: 'Soia', label: 'Senza Soia' },
+  ];
+
+  const toggleExcludeAllergen = (allergenKey: string) => {
+    const current = filters.excludeAllergens || [];
+    const next = current.includes(allergenKey)
+      ? current.filter((a) => a !== allergenKey)
+      : [...current, allergenKey];
+    onFilterChange({ ...filters, excludeAllergens: next });
+  };
+
   const resetFilters = () => {
     onFilterChange({
       search: '',
@@ -341,6 +359,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       dietary: [],
       categories: [],
       countries: [],
+      excludeAllergens: [],
       onlyAvailableNow: false,
     });
   };
@@ -458,6 +477,44 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       <CountryFlag flag={country.flag} title={country.name} size="sm" />
                       <span className="text-xs font-bold">{country.name}</span>
                       <span className="text-[10px] font-black text-gray-400">({country.dishCount})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Filtro "Senza Allergeni" */}
+            <div className="pt-4 border-t border-gray-50">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                  Escludi Allergeni (Reg. UE 1169/2011)
+                </p>
+                {(filters.excludeAllergens?.length || 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterChange({ ...filters, excludeAllergens: [] })}
+                    className="text-[10px] font-black text-orange-600 uppercase hover:underline"
+                  >
+                    Rimuovi ({filters.excludeAllergens?.length})
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {COMMON_ALLERGEN_FILTERS.map((al) => {
+                  const active = (filters.excludeAllergens || []).includes(al.key);
+                  return (
+                    <button
+                      key={al.key}
+                      type="button"
+                      onClick={() => toggleExcludeAllergen(al.key)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition-all ${
+                        active
+                          ? 'bg-emerald-50 border-emerald-600 text-emerald-900 font-black'
+                          : 'bg-gray-50/70 border-gray-100 text-gray-600 hover:bg-white hover:border-emerald-300'
+                      }`}
+                    >
+                      {active ? '✓ ' : ''}
+                      {al.label}
                     </button>
                   );
                 })}

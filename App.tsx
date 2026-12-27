@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { db, auth, isFirebaseConfigured, OperationType, handleFirestoreError } from './firebase';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, getDoc, arrayUnion, writeBatch, query, where } from 'firebase/firestore';
 import { deleteUser, onAuthStateChanged, signOut } from 'firebase/auth';
@@ -12,18 +12,18 @@ import { ChefProfile } from './components/ChefProfile';
 import { BookingModal } from './components/BookingModal';
 import { DailySpecials } from './components/DailySpecials';
 import { AuthModal } from './components/AuthModal';
-import { MesaChefs } from './components/MesaChefs';
-import { CultureSection } from './components/CultureSection';
-import { ExperiencesSection } from './components/ExperiencesSection';
-import { FavoritesSection } from './components/FavoritesSection';
+const MesaChefs = lazy(() => import('./components/MesaChefs').then((m) => ({ default: m.MesaChefs })));
+const CultureSection = lazy(() => import('./components/CultureSection').then((m) => ({ default: m.CultureSection })));
+const ExperiencesSection = lazy(() => import('./components/ExperiencesSection').then((m) => ({ default: m.ExperiencesSection })));
+const FavoritesSection = lazy(() => import('./components/FavoritesSection').then((m) => ({ default: m.FavoritesSection })));
 import { Footer } from './components/Footer';
 import { NotificationToast, ToastVariant } from './components/NotificationToast';
 import { BottomNav } from './components/BottomNav';
-import { InfoPage } from './components/InfoPage';
+const InfoPage = lazy(() => import('./components/InfoPage').then((m) => ({ default: m.InfoPage })));
 import { OrderTracking } from './components/OrderTracking';
 import { OrderReviewModal, ReviewSubmissionPayload } from './components/OrderReviewModal';
 import { ShareModal } from './components/ShareModal';
-import { AdminDashboard } from './components/AdminDashboard';
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 import { ADMIN_EMAIL } from './adminConfig';
 
 // Hidden staff entry point. The admin login is NOT linked anywhere in the UI:
@@ -33,12 +33,12 @@ const ADMIN_ACCESS_PATH = '/mesa-staff';
 const isAdminAccessPath = () =>
   typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === ADMIN_ACCESS_PATH;
 import { LaunchTour } from './components/LaunchTour';
-import { ChefOnboarding } from './components/ChefOnboarding';
+const ChefOnboarding = lazy(() => import('./components/ChefOnboarding').then((m) => ({ default: m.ChefOnboarding })));
 import { ChefGroupSection } from './components/ChefGroupSection';
 import { PublicStorefront } from './components/PublicStorefront';
-import { HeritageMenu } from './components/HeritageMenu';
+const HeritageMenu = lazy(() => import('./components/HeritageMenu').then((m) => ({ default: m.HeritageMenu })));
 import { LandingPage } from './components/LandingPage';
-import { PersonalArea } from './components/PersonalArea';
+const PersonalArea = lazy(() => import('./components/PersonalArea').then((m) => ({ default: m.PersonalArea })));
 import { DishCatalogByOrigin } from './components/DishCatalogByOrigin';
 import { PwaInstallModal, BeforeInstallPromptEvent } from './components/PwaInstallModal';
 import { CountryFlag } from './components/CountryFlag';
@@ -3558,6 +3558,53 @@ function App() {
     });
   };
 
+  const handleReorderOrder = (order: Order) => {
+    const targetChef = chefs.find((c) => c.id === order.chefId);
+    if (!targetChef || !isChefBookable(targetChef)) {
+      showNotification(
+        `${order.chefName} non è attualmente disponibile per nuovi ordini.`,
+        { title: 'Cucina non disponibile', variant: 'info' }
+      );
+      return;
+    }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const defaultSlot = targetChef.availability?.[0] || '19:00 - 22:00';
+    const reorderedItems: CartItem[] = [];
+
+    order.items.forEach((oldItem) => {
+      const liveDish = targetChef.dishes.find((d) => d.id === oldItem.id);
+      if (liveDish && isDishBookable(liveDish, chefs)) {
+        reorderedItems.push({
+          ...liveDish,
+          quantity: Math.max(1, oldItem.quantity || 1),
+          scheduledDate: todayStr,
+          scheduledTime: defaultSlot,
+          deliveryMode: oldItem.deliveryMode || order.deliveryMode || 'pickup',
+          preferences: oldItem.preferences || { spiceLevel: 1, saltLevel: 'Normal', notes: '' },
+        });
+      }
+    });
+
+    if (reorderedItems.length === 0) {
+      showNotification(
+        'I piatti di questo ordine non sono al momento disponibili nel menu dello chef.',
+        { title: 'Piatti non disponibili', variant: 'warning' }
+      );
+      return;
+    }
+
+    setCart(reorderedItems);
+    setIsCartBarDismissed(false);
+    setIsCartOpen(true);
+    showNotification(
+      `${reorderedItems.length} ${
+        reorderedItems.length === 1 ? 'piatto rimesso' : 'piatti rimessi'
+      } nel carrello da ${targetChef.name}!`,
+      { title: 'Pronto da Riordinare', variant: 'success' }
+    );
+  };
+
   const handleConfirmSwitchChefCart = () => {
     if (!pendingCartSwitchItem) return;
     const nextItem = pendingCartSwitchItem;
@@ -4189,6 +4236,7 @@ function App() {
     filters.search.trim() ||
     filters.countries.length > 0 ||
     filters.categories.length > 0 ||
+    (filters.excludeAllergens && filters.excludeAllergens.length > 0) ||
     filters.maxPrice < 50 ||
     filters.onlyAvailableNow
   );
@@ -4220,6 +4268,14 @@ function App() {
         if (filters.onlyAvailableNow && !isDishBookable(dish, baseChefs)) return;
         if (dish.price > filters.maxPrice) return;
         if (!dishMatchesCategories(dish, filters.categories)) return;
+        if (filters.excludeAllergens && filters.excludeAllergens.length > 0) {
+          const dishAllergensNorm = (dish.allergens || []).map((a) => normalizeSearchText(a));
+          const hasExcluded = filters.excludeAllergens.some((excluded) => {
+            const exNorm = normalizeSearchText(excluded);
+            return dishAllergensNorm.some((da) => da.includes(exNorm) || exNorm.includes(da));
+          });
+          if (hasExcluded) return;
+        }
 
         const dishNameNorm = normalizeSearchText(dish.name);
         const dishText = normalizeSearchText([
@@ -4655,12 +4711,14 @@ function App() {
           onRegisterUser={handleRegisterUser}
           onOpenOnboarding={() => setIsOnboardingOpen(true)}
         />
+        <Suspense fallback={null}>
         <ChefOnboarding 
           isOpen={isOnboardingOpen} 
           onClose={() => setIsOnboardingOpen(false)} 
           onSubmitApplication={handleChefSubmitApplication}
           currentUser={currentUser} 
         />
+        </Suspense>
         <NotificationToast
           message={toastMessage}
           title={toastTitle}
@@ -4780,6 +4838,14 @@ function App() {
       })()}
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full mb-10 pb-4">
+        <Suspense
+          fallback={
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-500">
+              <div className="w-10 h-10 rounded-full border-4 border-orange-200 border-t-orange-600 animate-spin" />
+              <p className="text-xs font-black uppercase tracking-widest">Caricamento sezione MESA...</p>
+            </div>
+          }
+        >
         {currentView === ViewState.HOME && (
           <div className="animate-fade-in">
             {!hasActiveFilters ? (
@@ -5085,6 +5151,7 @@ function App() {
                 onUpdateOrderStatus={currentUser.role === 'chef' || currentUser.role === 'admin' ? handleUpdateOrderStatus : undefined}
                 onCancelOrder={currentUser.role === 'client' ? handleCancelOrderByClient : undefined}
                 onSendMessage={handleSendOrderMessage}
+                onReorderOrder={currentUser.role === 'client' ? handleReorderOrder : undefined}
                 deliveryAddress={resolvedDeliveryAddress}
               />
             );
@@ -5308,6 +5375,7 @@ function App() {
             activeAddress={verifiedAddress}
             reviews={reviews}
             onRateOrder={currentUser.role === 'client' ? setReviewOrder : undefined}
+            onReorderOrder={currentUser.role === 'client' ? handleReorderOrder : undefined}
             onNavigate={navigateTo}
             onSelectOrder={setSelectedOrder}
             chefs={chefs}
@@ -5391,6 +5459,7 @@ function App() {
             chefApplications={chefApplications}
           />
         )}
+        </Suspense>
       </main>
 
       <Footer onNavigate={navigateTo} />

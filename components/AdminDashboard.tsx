@@ -1414,6 +1414,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <h5 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5 border-b pb-2">
                         <ShieldCheck className="w-3.5 h-3.5 text-green-600" /> Documenti Allegati ({app.documents.length})
                       </h5>
+
+                      {(app.sciaIadProtocol || app.vatNumber || app.foodSafetyAccepted) && (
+                        <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1 text-[11px]">
+                          {app.sciaIadProtocol && (
+                            <p className="font-bold text-emerald-950">
+                              <span className="text-emerald-700 font-black uppercase text-[9px] mr-1">SCIA / IAD:</span>
+                              {app.sciaIadProtocol}
+                            </p>
+                          )}
+                          {app.vatNumber && (
+                            <p className="font-bold text-emerald-950">
+                              <span className="text-emerald-700 font-black uppercase text-[9px] mr-1">Partita IVA:</span>
+                              {app.vatNumber}
+                            </p>
+                          )}
+                          {app.foodSafetyAccepted && (
+                            <p className="text-[10px] font-black text-emerald-800">
+                              ✓ Dichiarazione sanitaria Reg. CE 852/2004 e allergeni 1169/2011 accettata
+                            </p>
+                          )}
+                        </div>
+                      )}
                       
                       {app.documents.length === 0 ? (
                         <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-2xl border border-amber-200 font-bold">
