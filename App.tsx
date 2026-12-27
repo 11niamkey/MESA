@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { db, auth, isFirebaseConfigured, OperationType, handleFirestoreError } from './firebase';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, getDoc, arrayUnion, writeBatch, query, where } from 'firebase/firestore';
 import { deleteUser, onAuthStateChanged, signOut } from 'firebase/auth';
@@ -12,53 +12,18 @@ import { ChefProfile } from './components/ChefProfile';
 import { BookingModal } from './components/BookingModal';
 import { DailySpecials } from './components/DailySpecials';
 import { AuthModal } from './components/AuthModal';
-// Caricamento resiliente dei moduli lazy: su mobile/PWA evita errori "Failed to fetch dynamically imported module"
-// quando esce un nuovo aggiornamento o la rete cellulare ha un'interruzione momentanea.
-const lazyWithRetry = <T extends React.ComponentType<any>>(
-  importer: () => Promise<{ default: T }>
-) =>
-  lazy(async () => {
-    try {
-      return await importer();
-    } catch (firstErr) {
-      try {
-        await new Promise((r) => window.setTimeout(r, 350));
-        return await importer();
-      } catch (secondErr) {
-        if (typeof window !== 'undefined') {
-          const now = Date.now();
-          const lastReload = Number(sessionStorage.getItem('mesa_chunk_reload_at') || '0');
-          if (!lastReload || now - lastReload > 15000) {
-            sessionStorage.setItem('mesa_chunk_reload_at', String(now));
-            if ('caches' in window) {
-              try {
-                const keys = await caches.keys();
-                await Promise.all(keys.map((k) => caches.delete(k)));
-              } catch {
-                // Ignora errori pulizia cache
-              }
-            }
-            window.location.reload();
-            return new Promise<{ default: T }>(() => {});
-          }
-        }
-        throw secondErr;
-      }
-    }
-  });
-
-const MesaChefs = lazyWithRetry(() => import('./components/MesaChefs').then((m) => ({ default: m.MesaChefs })));
-const CultureSection = lazyWithRetry(() => import('./components/CultureSection').then((m) => ({ default: m.CultureSection })));
-const ExperiencesSection = lazyWithRetry(() => import('./components/ExperiencesSection').then((m) => ({ default: m.ExperiencesSection })));
-const FavoritesSection = lazyWithRetry(() => import('./components/FavoritesSection').then((m) => ({ default: m.FavoritesSection })));
+import { MesaChefs } from './components/MesaChefs';
+import { CultureSection } from './components/CultureSection';
+import { ExperiencesSection } from './components/ExperiencesSection';
+import { FavoritesSection } from './components/FavoritesSection';
 import { Footer } from './components/Footer';
 import { NotificationToast, ToastVariant } from './components/NotificationToast';
 import { BottomNav } from './components/BottomNav';
-const InfoPage = lazyWithRetry(() => import('./components/InfoPage').then((m) => ({ default: m.InfoPage })));
+import { InfoPage } from './components/InfoPage';
 import { OrderTracking } from './components/OrderTracking';
 import { OrderReviewModal, ReviewSubmissionPayload } from './components/OrderReviewModal';
 import { ShareModal } from './components/ShareModal';
-const AdminDashboard = lazyWithRetry(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+import { AdminDashboard } from './components/AdminDashboard';
 import { ADMIN_EMAIL } from './adminConfig';
 
 // Hidden staff entry point. The admin login is NOT linked anywhere in the UI:
@@ -68,12 +33,12 @@ const ADMIN_ACCESS_PATH = '/mesa-staff';
 const isAdminAccessPath = () =>
   typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === ADMIN_ACCESS_PATH;
 import { LaunchTour } from './components/LaunchTour';
-const ChefOnboarding = lazyWithRetry(() => import('./components/ChefOnboarding').then((m) => ({ default: m.ChefOnboarding })));
+import { ChefOnboarding } from './components/ChefOnboarding';
 import { ChefGroupSection } from './components/ChefGroupSection';
 import { PublicStorefront } from './components/PublicStorefront';
-const HeritageMenu = lazyWithRetry(() => import('./components/HeritageMenu').then((m) => ({ default: m.HeritageMenu })));
+import { HeritageMenu } from './components/HeritageMenu';
 import { LandingPage } from './components/LandingPage';
-const PersonalArea = lazyWithRetry(() => import('./components/PersonalArea').then((m) => ({ default: m.PersonalArea })));
+import { PersonalArea } from './components/PersonalArea';
 import { DishCatalogByOrigin } from './components/DishCatalogByOrigin';
 import { PwaInstallModal, BeforeInstallPromptEvent } from './components/PwaInstallModal';
 import { CountryFlag } from './components/CountryFlag';
@@ -4969,14 +4934,12 @@ function App() {
           onRegisterUser={handleRegisterUser}
           onOpenOnboarding={() => setIsOnboardingOpen(true)}
         />
-        <Suspense fallback={null}>
         <ChefOnboarding 
           isOpen={isOnboardingOpen} 
           onClose={() => setIsOnboardingOpen(false)} 
           onSubmitApplication={handleChefSubmitApplication}
           currentUser={currentUser} 
         />
-        </Suspense>
         <NotificationToast
           message={toastMessage}
           title={toastTitle}
@@ -5096,14 +5059,6 @@ function App() {
       })()}
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full mb-10 pb-4">
-        <Suspense
-          fallback={
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-500">
-              <div className="w-10 h-10 rounded-full border-4 border-orange-200 border-t-orange-600 animate-spin" />
-              <p className="text-xs font-black uppercase tracking-widest">Caricamento sezione MESA...</p>
-            </div>
-          }
-        >
         {currentView === ViewState.HOME && (
           <div className="animate-fade-in">
             {!hasActiveFilters ? (
@@ -5717,7 +5672,6 @@ function App() {
             chefApplications={chefApplications}
           />
         )}
-        </Suspense>
       </main>
 
       <Footer onNavigate={navigateTo} />
