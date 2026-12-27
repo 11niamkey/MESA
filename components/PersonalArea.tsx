@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   User, MapPin, ShieldCheck, ShieldAlert, Trash2, 
   Plus, LogOut, ChefHat, Calendar, ClipboardList, 
@@ -577,12 +577,38 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   const activeClientOrdersCount = clientOrders.filter((o) => !isConcludedOrder(o)).length;
   const chefDishesCount = matchingChef?.dishes?.length || 0;
 
+  const personalNavRef = useRef<HTMLDivElement | null>(null);
+  const personalSectionRef = useRef<HTMLDivElement | null>(null);
+  const isFirstPersonalTabRender = useRef(true);
+
+  const scrollToPersonalSection = () => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        personalSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  };
+
+  const scrollToPersonalMenu = () => {
+    if (typeof window === 'undefined') return;
+    personalNavRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const selectPersonalPage = (tab: PersistedPersonalTab) => {
     setActiveTab(tab);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    scrollToPersonalSection();
   };
+
+  useEffect(() => {
+    if (isFirstPersonalTabRender.current) {
+      isFirstPersonalTabRender.current = false;
+      return;
+    }
+    if (initialTab) {
+      scrollToPersonalSection();
+    }
+  }, [initialTab]);
 
   const personalPageMetaMap: Record<PersistedPersonalTab, { title: string; subtitle: string }> = {
     profile: {
@@ -1060,7 +1086,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       )}
 
       {/* Navigazione Area Cliente / Area Cuoco a Sezioni Dedicate (identica allo stile Area Admin) */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
+      <div ref={personalNavRef} className="scroll-mt-24 bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
         {currentUser.role === 'chef' ? (
           <>
             {/* Gruppo 1 Cuoco: Operativo Cucina */}
@@ -1303,7 +1329,22 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       </div>
 
       {/* Contenuti della Pagina Dedicata */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 md:p-8 border border-gray-100 shadow-sm min-h-[400px]">
+      <div
+        ref={personalSectionRef}
+        className="scroll-mt-24 bg-white rounded-3xl p-5 sm:p-6 md:p-8 border border-gray-100 shadow-sm min-h-[400px]"
+      >
+        <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-gray-100">
+          <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 truncate">
+            Sezione attiva: <strong className="text-gray-900">{activePersonalPageMeta.title}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={scrollToPersonalMenu}
+            className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
+          >
+            ↑ Tutte le sezioni
+          </button>
+        </div>
         
         {/* TAB 1: INFO PERSONALI */}
         {activeTab === 'profile' && (

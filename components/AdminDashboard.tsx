@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   BarChart3, Users, ChefHat, ShoppingBag, 
   TrendingUp, AlertCircle, CheckCircle, 
@@ -125,17 +125,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
+  const adminNavRef = useRef<HTMLDivElement | null>(null);
+  const adminSectionRef = useRef<HTMLDivElement | null>(null);
+  const isFirstInitialTabRender = useRef(true);
+
+  const scrollToAdminSection = () => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        adminSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  };
+
+  const scrollToAdminMenu = () => {
+    if (typeof window === 'undefined') return;
+    adminNavRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const selectAdminPage = (tab: AdminTabKey) => {
     setAdminTab(tab);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    scrollToAdminSection();
   };
 
   useEffect(() => {
     if (initialTab) {
       setAdminTab(prev => (prev === initialTab ? prev : initialTab));
+      if (!isFirstInitialTabRender.current) {
+        scrollToAdminSection();
+      }
     }
+    isFirstInitialTabRender.current = false;
   }, [initialTab]);
 
   useEffect(() => {
@@ -707,7 +727,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Navigazione Amministratore Riorganizzata in 2 Gruppi Chiari */}
-      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
+      <div ref={adminNavRef} className="scroll-mt-24 bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
         {/* Gruppo 1: Operativo Live */}
         <div className="space-y-2">
           <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
@@ -883,6 +903,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Ancoraggio diretto dell'area di riferimento scelta + pulsante rapido torna alle sezioni */}
+      <div ref={adminSectionRef} className="scroll-mt-24 flex items-center justify-between gap-2 px-1">
+        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 truncate">
+          Sezione attiva: <strong className="text-gray-900">{activePageMeta.title}</strong>
+        </span>
+        <button
+          type="button"
+          onClick={scrollToAdminMenu}
+          className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
+        >
+          ↑ Tutte le sezioni
+        </button>
       </div>
 
       {/* TAB 0: MONITORAGGIO ORDINI IN TEMPO REALE */}
