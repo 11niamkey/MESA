@@ -140,6 +140,106 @@ export const CHEF_TRANSLATIONS_EN: Record<string, ChefTranslationEn> = {
     bio: 'Slow-cooked Moroccan tagines with warm spices and sweet prunes.',
     fullBio: 'Fatima cooks in traditional clay tagines so every meat and vegetable dish stays tender and deeply aromatic.',
   },
+  c13: {
+    bio: 'Spicy Ethiopian Zighinì served on homemade Injera.',
+    fullBio: 'Amara prepares authentic Ethiopian stews simmered with berbere spices and served on soft fermented injera.',
+  },
+  c5: {
+    bio: 'Authentic Ivorian Attiéké, fried plantains, and coastal fish.',
+    fullBio: 'Koffi brings the vibrant flavors of Ivory Coast with fluffy fermented cassava attiéké, crispy fish, and slow-cooked kédjénou.',
+  },
+  c6: {
+    bio: 'Traditional Cairo family recipes and sweet semolina desserts.',
+    fullBio: 'Nadia cooks classic Egyptian comfort food from hearty koshary to crispy fava bean ta’ameya and honey basbousa.',
+  },
+  c7: {
+    bio: 'Authentic Ghanaian Waakye, Red Red stew, and spiced plantains.',
+    fullBio: 'Kwame shares warm West African recipes from Accra, rich in slow-simmered beans, spices, and sweet fried plantains.',
+  },
+  c21: {
+    bio: 'Swahili coastal cuisine from Mombasa with fragrant spices.',
+    fullBio: 'Zalika blends East African and Indian Ocean spices for aromatic pilau, grilled nyama choma, and crispy samosas.',
+  },
+  c23: {
+    bio: 'Authentic Cameroonian Ndolé, Poulet DG, and golden beignets.',
+    fullBio: 'Samuel prepares rich Cameroonian classics with bitterleaf, ground peanuts, fresh prawns, and sweet plantains.',
+  },
+  c26: {
+    bio: 'Spicy Tunisian fish couscous, crispy Brik, and Harissa Ojja.',
+    fullBio: 'Leila crafts hand-rolled couscous and crisp golden brik pastries inspired by coastal Tunisian home cooking.',
+  },
+  c2: {
+    bio: 'Osaka sushi master crafting fresh nigiri and sashimi.',
+    fullBio: 'Kenji brings Japanese precision and fresh seasonal fish to every hand-pressed nigiri and sashimi platter.',
+  },
+  c15: {
+    bio: 'Vibrant Bangkok street food and wok-fired Pad Thai.',
+    fullBio: 'Siriwat balances sweet, sour, salty, and spicy notes in authentic Thai noodle and wok classics.',
+  },
+  c16: {
+    bio: 'Korean Bibimbap, handmade kimchi, and traditional ferments.',
+    fullBio: 'Ji-Soo prepares colorful Korean bowls with crisp seasoned vegetables, marinated beef, and house gochujang.',
+  },
+  c17: {
+    bio: 'Authentic Punjabi curries and creamy tandoori classics.',
+    fullBio: 'Priya slow-simmers aromatic North Indian spices for rich butter chicken and comforting homemade curries.',
+  },
+  c18: {
+    bio: 'Lebanese Mezzé, velvety hummus, and crisp homemade falafel.',
+    fullBio: 'Samir celebrates Levantine sharing tables with smoky babaganoush, fresh pita bread, and herb-packed falafel.',
+  },
+  c19: {
+    bio: 'Aromatic Vietnamese Pho broth and fresh spring rolls.',
+    fullBio: 'Minh simmers traditional beef bone broth for hours with star anise, cinnamon, and fresh ginger.',
+  },
+  c20: {
+    bio: 'Crispy pistachio Baklava and gourmet Turkish specialties.',
+    fullBio: 'Osman layers paper-thin phyllo pastry with roasted pistachios and floral honey alongside savory Anatolian dishes.',
+  },
+  c35: {
+    bio: 'Handmade steamed pork dumplings and classic Chinese flavors.',
+    fullBio: 'Wei folds delicate dumplings by hand every day, served hot with black vinegar and soy dipping sauce.',
+  },
+  c10: {
+    bio: 'Authentic Mexican street Tacos al Pastor with fresh pineapple.',
+    fullBio: 'Elena brings vibrant Mexican street food with achiote-marinated pork, warm corn tortillas, and fresh cilantro.',
+  },
+  c29: {
+    bio: 'Hand-crimped Argentine empanadas and traditional grill flavors.',
+    fullBio: 'Sofia bakes golden empanadas filled with spiced beef, sweet corn humita, and melted cheese.',
+  },
+  c12: {
+    bio: 'Traditional Brazilian Feijoada and warm Carioca hospitality.',
+    fullBio: 'Beatriz slow-cooks rich black bean feijoada served with fluffy rice, toasted farofa, and fresh orange slices.',
+  },
+  c14: {
+    bio: 'Fresh Peruvian Ceviche and coastal Nikkei specialties.',
+    fullBio: 'Carlos marinates fresh white fish in bright lime leche de tigre with red onion, chili, and cilantro.',
+  },
+  c30: {
+    bio: '12-hour slow-smoked BBQ pulled pork and classic American comfort.',
+    fullBio: 'John slow-smokes pork shoulder for 12 hours until tender, served with tangy BBQ sauce and crisp coleslaw.',
+  },
+  c22: {
+    bio: 'South African Bobotie, spicy Chakalaka, and grilled Boerewors.',
+    fullBio: 'Jabari brings Rainbow Nation comfort dishes with warm Cape Malay spices and smoky flame-grilled sausages.',
+  },
+  c24: {
+    bio: 'Congolese Moambe chicken, banana-leaf fish, and warm mikate.',
+    fullBio: 'Bantu cooks rich Central African home recipes wrapped in fragrant banana leaves and palm-nut sauces.',
+  },
+  c25: {
+    bio: 'Creamy Malian peanut Maafe and citrus-marinated Yassa fish.',
+    fullBio: 'Anika prepares comforting Sahel classics with roasted peanut stews, caramelized onions, and steamed breads.',
+  },
+  c40: {
+    bio: 'Fragrant Somali Bariis Iskukaris rice and crispy Sambusas.',
+    fullBio: 'Faduma seasons basmati rice with traditional Xawaash spice blend alongside tender braised lamb and hand-folded sambusas.',
+  },
+  c41: {
+    bio: 'Madagascan Romazava beef stew and Bourbon vanilla coconut chicken.',
+    fullBio: 'Tendry combines fresh ginger, aromatic greens, and Madagascar Bourbon vanilla in authentic island home cooking.',
+  },
 };
 
 export const DISH_TRANSLATIONS_EN: Record<string, DishTranslationEn> = {
@@ -325,11 +425,215 @@ export const DISH_TRANSLATIONS_EN: Record<string, DishTranslationEn> = {
     name: 'Lamb Maafe',
     description: 'Slow-cooked lamb stew in a rich, savory roasted peanut and tomato sauce served with steamed white rice.',
   },
+  d8_2: {
+    name: 'Chicken Pastilla',
+    description: 'Sweet-and-savory Moroccan classic: crisp layers of warqa pastry stuffed with shredded spiced chicken, creamy egg, toasted almonds, and cinnamon.',
+  },
+  d8_3: {
+    name: 'Seven-Vegetable Couscous',
+    description: 'Hand-rolled traditional couscous topped with a generous medley of garden vegetables simmered in aromatic spiced broth.',
+  },
+  d13_1: {
+    name: 'Beef Zighinì',
+    description: 'Spicy Ethiopian beef stew simmered in rich berbere sauce, served with boiled eggs on large spongy injera flatbread.',
+  },
+  d13_2: {
+    name: 'Festive Doro Wat',
+    description: 'Rich Ethiopian chicken stew marinated in lemon and slow-cooked with caramelized onion puree and berbere spices, served with boiled eggs and injera.',
+  },
+  d13_3: {
+    name: 'Crispy Lentil Sambusas (Trio)',
+    description: 'Golden fried phyllo triangles stuffed with spiced lentils, cumin, garlic, ginger, and fresh coriander.',
+  },
+  d5_1: {
+    name: 'Attiéké with Crispy Fried Fish (Garba)',
+    description: 'Light, tangy fermented cassava couscous (Attiéké) served with crispy fried tuna steak, diced red onion, fresh tomatoes, and Ivorian chili.',
+  },
+  d5_2: {
+    name: 'Alloco with Grilled Sea Bream',
+    description: 'Sweet golden fried plantain cubes served with whole flame-grilled sea bream, tomato-onion relish, and crushed chili.',
+  },
+  d5_3: {
+    name: 'Chicken Kédjénou',
+    description: 'Aromatic Ivorian chicken slow-steamed in a sealed clay pot with eggplant, fresh tomatoes, ginger, and warming herbs.',
+  },
+  d6_1: {
+    name: 'Royal Koshary',
+    description: 'Egypt’s beloved comfort bowl of rice, lentils, pasta, and chickpeas topped with spiced tomato sauce and crispy fried onions.',
+  },
+  d6_2: {
+    name: 'Old Cairo Veg Ta’ameya',
+    description: 'Crispy golden Egyptian falafel made exclusively with crushed fava beans, fresh coriander, garlic, parsley, and sesame seeds.',
+  },
+  d6_3: {
+    name: 'Honey & Orange Blossom Basbousa',
+    description: 'Soft traditional Egyptian semolina cake soaked in warm orange-blossom honey syrup and topped with toasted almonds.',
+  },
+  d7_1: {
+    name: 'Ghanaian Waakye Mix',
+    description: 'Fragrant rice and black-eyed peas cooked with sorghum leaves for natural color, served with tender stewed goat meat.',
+  },
+  d7_2: {
+    name: 'Red Red Stew',
+    description: 'Hearty black-eyed pea stew slow-cooked in pure red palm oil with fresh tomatoes, served with sweet caramelized fried plantains.',
+  },
+  d7_3: {
+    name: 'Spiced Ghanaian Kelewele',
+    description: 'Crispy fried ripe plantain cubes marinated in freshly grated ginger, nutmeg, cayenne pepper, and bright lemon.',
+  },
+  d21_1: {
+    name: 'Swahili Beef Pilau',
+    description: 'Fragrant spiced rice cooked with cinnamon, cardamom, cloves, and tender slow-braised beef.',
+  },
+  d21_2: {
+    name: 'Swahili Nyama Choma',
+    description: 'Savory grilled meat marinated in Mombasa coastal spices, served with traditional Ugali maize polenta and fresh kachumbari salad.',
+  },
+  d21_3: {
+    name: 'Swahili Beef Samosas (Trio)',
+    description: 'Hand-rolled crispy triangular pastries filled with spiced minced beef, onion, parsley, coriander, and fresh ginger.',
+  },
+  d23_1: {
+    name: 'Ndolé with Fresh Prawns',
+    description: 'Traditional Cameroonian bitterleaf stew simmered with creamy ground peanut paste, warm spices, and sautéed prawns.',
+  },
+  d23_2: {
+    name: 'Royal Poulet DG',
+    description: 'Flavorful marinated chicken sautéed with sweet fried plantains, grilled carrots, bell peppers, and crisp green beans.',
+  },
+  d23_3: {
+    name: 'Cameroonian Beignets & Spiced Beans',
+    description: 'Soft golden homemade sweet dough fritters served warm alongside rich, aromatic stewed black bean sauce.',
+  },
+  d26_1: {
+    name: 'Tunisian Fish Couscous',
+    description: 'Hand-rolled semolina couscous served with spicy aromatic fish broth and fresh local catch.',
+  },
+  d26_2: {
+    name: 'Tunisian Egg Brik (Duo)',
+    description: 'Ultra-crisp golden malsouka pastry triangles stuffed with tuna, capers, runny egg yolk, and fresh parsley.',
+  },
+  d26_3: {
+    name: 'Spicy Merguez Ojja',
+    description: 'Eggs poached gently in a rich spiced tomato and green pepper sauce flavored with artisanal Tunisian Harissa and lamb Merguez sausage.',
+  },
+  d2_1: {
+    name: 'Sushi Moriawase (12 pcs)',
+    description: 'Curated 12-piece selection of fresh Nigiri and Sashimi prepared with premium-grade fish.',
+  },
+  d15_1: {
+    name: 'Prawn Pad Thai',
+    description: 'Wok-tossed rice noodles with juicy prawns, egg, tofu, crisp bean sprouts, tamarind sauce, and crushed roasted peanuts.',
+  },
+  d16_1: {
+    name: 'Classic Bibimbap',
+    description: 'Steaming rice bowl topped with sautéed seasoned vegetables, marinated beef, sunny-side-up egg, and spicy gochujang sauce.',
+  },
+  d17_1: {
+    name: 'Butter Chicken',
+    description: 'Tandoori-roasted chicken simmered in a rich, velvety spiced tomato, butter, and cream sauce.',
+  },
+  d18_1: {
+    name: 'Lebanese Mezzé Platter',
+    description: 'Generous sharing assortment of creamy Hummus, smoky Babaganoush, crispy Falafel, and freshly baked warm pita bread.',
+  },
+  d19_1: {
+    name: 'Pho Bo (Beef Noodle Soup)',
+    description: 'Fragrant Vietnamese rice noodle soup in slow-simmered beef broth infused with cinnamon, star anise, and fresh ginger.',
+  },
+  d20_1: {
+    name: 'Pistachio Baklava',
+    description: 'Crisp golden layers of handmade phyllo pastry filled with selected pistachios and fragrant blossom honey.',
+  },
+  d35_1: {
+    name: 'Steamed Pork Dumplings',
+    description: 'Handmade steamed dumplings filled with seasoned pork, fresh ginger, and scallions, served with soy and black vinegar.',
+  },
+  d10_1: {
+    name: 'Tacos Al Pastor',
+    description: 'Achiote-marinated spiced pork served on warm corn tortillas with sweet pineapple, fresh cilantro, and diced onion.',
+  },
+  d29_1: {
+    name: 'Argentine Empanadas Trio',
+    description: 'Selection of three baked Argentine empanadas: spiced Salteña beef, sweet corn humita, and ham & melted cheese.',
+  },
+  d12_1: {
+    name: 'Complete Brazilian Feijoada',
+    description: 'Traditional slow-cooked black bean stew with choice cuts of pork, served with steamed rice, toasted farofa, orange, and greens.',
+  },
+  d14_1: {
+    name: 'Classic Peruvian Ceviche',
+    description: 'Fresh white fish cured in bright lime "leche de tigre" with chili, crisp red onion, and fresh cilantro.',
+  },
+  d30_1: {
+    name: '12-Hour Pulled Pork Sandwich',
+    description: 'Pork shoulder slow-smoked for 12 hours, hand-pulled and served on a soft bun with smoky BBQ sauce and crunchy coleslaw.',
+  },
+  d24_2: {
+    name: 'Liboke de Poisson (Banana-Leaf Fish)',
+    description: 'Fresh whole fish baked in fragrant wild banana leaves with cherry tomatoes, garlic, onion, and fresh ginger.',
+  },
+  d24_3: {
+    name: 'Warm Cassava Fufu & Mikate',
+    description: 'Traditional smooth cassava fufu served with crispy golden Congolese vanilla-scented mikate fritters.',
+  },
+  d25_2: {
+    name: 'Malian Citrus Fish Yassa',
+    description: 'Fresh lemon-marinated fish fillet simmered with sweet caramelized golden onions, served with boiled plantain mash.',
+  },
+  d25_3: {
+    name: 'Steamed Widjila Brioche',
+    description: 'Unique soft steamed bread cooked over spiced tomato and wild herb sauce.',
+  },
+  d40_1: {
+    name: 'Aromatic Somali Bariis Iskukaris',
+    description: 'Fragrant basmati rice spiced with traditional Xawaash blend (cumin, cardamom, cloves), sweet raisins, crispy onions, and tender lamb stew.',
+  },
+  d40_2: {
+    name: 'Crispy Somali Beef Sambusas (Trio)',
+    description: 'Hand-folded fried pastries stuffed with finely spiced minced beef, red onion, garlic, cumin, and coriander.',
+  },
+  d41_1: {
+    name: 'Traditional Madagascan Romazava',
+    description: 'Madagascar’s iconic national beef stew cooked with fresh ginger, garlic, and mildly peppery aromatic greens.',
+  },
+  d41_2: {
+    name: 'Madagascan Coconut & Vanilla Chicken',
+    description: 'Free-range chicken simmered gently in creamy coconut milk, fresh ginger, golden turmeric, and fragrant Bourbon vanilla.',
+  },
 };
+
+const DISH_TRANSLATIONS_BY_NAME_EN: Record<string, DishTranslationEn> = {
+  'grigliata mista alla brace': {
+    name: 'Mixed Charcoal Grill',
+    description: 'Generous selection of flame-grilled meats: artisanal sausage, pork ribs, chop, and herb-marinated chicken skewer served with roasted potatoes.',
+  },
+  'piadina di carne stile kebab': {
+    name: 'Kebab-Style Meat Piadina Wrap',
+    description: 'Warm artisanal flatbread wrap filled with spiced griddled kebab-style meat strips, crisp lettuce, fresh tomatoes, red onion, and homemade yogurt sauce.',
+  },
+  'specialità della casa': {
+    name: 'House Specialty',
+    description: 'Authentic homemade specialty prepared fresh to order by the chef.',
+  },
+  'specialità tradizionale della casa': {
+    name: 'Traditional House Specialty',
+    description: 'Traditional family recipe cooked fresh to order with local ingredients.',
+  },
+};
+
+// Indice rapido anche per nome italiano normalizzato (così traduce anche piatti con ID Firestore diversi)
+Object.values(DISH_TRANSLATIONS_EN).forEach((entry) => {
+  if (entry.name) {
+    DISH_TRANSLATIONS_BY_NAME_EN[entry.name.trim().toLowerCase()] = entry;
+  }
+});
 
 export const getLocalizedDish = <T extends Dish>(dish: T, lang: Language): T => {
   if (lang !== 'en') return dish;
-  const trDish = DISH_TRANSLATIONS_EN[dish.id];
+  const byId = DISH_TRANSLATIONS_EN[dish.id];
+  const byName = DISH_TRANSLATIONS_BY_NAME_EN[(dish.name || '').trim().toLowerCase()];
+  const trDish = byId || byName;
   if (!trDish) return dish;
   return {
     ...dish,
