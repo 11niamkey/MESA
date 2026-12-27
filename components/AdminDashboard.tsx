@@ -164,11 +164,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const effectiveClubSettings = normalizeClubSettings(clubSettings);
   const [clubIntervalFilter, setClubIntervalFilter] = useState<'all' | 'monthly' | 'annual'>('all');
+  const [acknowledgedExpiredTrialIds, setAcknowledgedExpiredTrialIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('mesa_admin_ack_expired_trials_v1');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const subscribedClubChefs = registeredUsers.filter(
     (u) => u.role === 'chef' && isMesaClubActive(u)
   );
   const totalActiveClubChefs = subscribedClubChefs.length;
-  const expiredTrialChefsCount = registeredUsers
+  const expiredTrialChefs = registeredUsers
     .filter((u) => u.role === 'chef' && !isMesaClubActive(u))
     .filter((u) => {
       const linked = chefs.find(
@@ -179,7 +188,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
       const sold = countChefDishesSold(orders, linked, u);
       return evaluateChefTrialStatus(u, sold, effectiveClubSettings).isTrialExhausted;
-    }).length;
+    });
+  const unseenExpiredTrialChefs = expiredTrialChefs.filter(
+    (u) => !acknowledgedExpiredTrialIds.includes(u.id)
+  );
+  const expiredTrialChefsCount = unseenExpiredTrialChefs.length;
+
+  const handleAcknowledgeClubNotices = () => {
+    const nextAck = Array.from(
+      new Set([...acknowledgedExpiredTrialIds, ...expiredTrialChefs.map((u) => u.id)])
+    );
+    setAcknowledgedExpiredTrialIds(nextAck);
+    try {
+      localStorage.setItem('mesa_admin_ack_expired_trials_v1', JSON.stringify(nextAck));
+    } catch {
+      // Ignora limiti localStorage
+    }
+    onClearUnreadClubAlerts?.();
+  };
   const unverifiedAddressesCount = registeredUsers.reduce(
     (sum, u) => sum + (Array.isArray(u.addresses) ? u.addresses.filter((a) => !a.isVerified).length : 0),
     0
@@ -1583,10 +1609,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <BellRing className="w-4 h-4 text-amber-600 animate-bounce" />
                   Nuove Attivazioni &amp; Cambi Piano in Tempo Reale ({unreadClubAlerts.length})
                 </p>
-                {onClearUnreadClubAlerts && (
+                {(onClearUnreadClubAlerts || unseenExpiredTrialChefs.length > 0) && (
                   <button
                     type="button"
-                    onClick={onClearUnreadClubAlerts}
+                    onClick={handleAcknowledgeClubNotices}
                     className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-[10px] font-black uppercase tracking-wider self-start sm:self-auto"
                   >
                     Segna tutte come lette
@@ -1609,6 +1635,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-black uppercase shrink-0">
                       Nuovo
                     </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Avvisi Prove 1° Mese Concluse (azzerabili con 1 clic, si riattivano solo per nuovi cuochi futuri) */}
+          {unseenExpiredTrialChefs.length > 0 && (
+            <div className="rounded-3xl border-2 border-amber-300 bg-amber-50/70 p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    Prove 1° Mese Concluse da Verificare ({unseenExpiredTrialChefs.length})
+                  </p>
+                  <p className="text-[11px] text-amber-900 font-medium mt-0.5">
+                    Questi cuochi hanno terminato i 30 giorni o i {effectiveClubSettings.trialMaxDishesSold} piatti gratuiti di prova. Segnali come visti per azzerare il badge (verrai avvisato solo per nuovi casi futuri).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAcknowledgeClubNotices}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-black hover:bg-amber-500 text-amber-300 hover:text-black text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors self-start sm:self-auto"
+                >
+                  Segna come visti ({unseenExpiredTrialChefs.length})
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {unseenExpiredTrialChefs.map((u) => (
+                  <div
+                    key={`exp-${u.id}`}
+                    className="bg-white rounded-2xl p-3.5 border border-amber-200 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-black text-gray-900 truncate">
+                        {u.brandName || `${u.name} ${u.lastName}`}
+                      </p>
+                      <p className="text-[10px] text-gray-500 truncate">{u.email}</p>
+                    </div>
+                    {onUpdateUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextHistory = appendPlanHistoryEntry(u, {
+                            action: 'activated_club',
+                            plan: 'club',
+                            billingInterval: 'monthly',
+                            source: 'admin',
+                          });
+                          onUpdateUser({
+                            ...u,
+                            ...buildTestClubActivationPatch('monthly', false),
+                            planHistory: nextHistory,
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-black text-[9px] font-black uppercase tracking-wider shrink-0"
+                      >
+                        Attiva Club
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
