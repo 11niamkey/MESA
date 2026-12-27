@@ -185,13 +185,18 @@ export type ClubBillingInterval = 'monthly' | 'annual';
 
 export interface ClubSettings {
   limitsEnabled: boolean;
-  freeMonthlyLimit: number;
+  trialMaxDishesSold: number;
+  trialDurationDays: number;
+  trialCommissionPct: number;
+  clubCommissionPct: number;
   monthlyPriceEur: number;
   annualPriceEur: number;
   testActivationEnabled: boolean;
   stripeMonthlyPriceId?: string;
   stripeAnnualPriceId?: string;
   updatedAt?: string;
+  // Compatibilità retroattiva campi precedenti
+  freeMonthlyLimit?: number;
 }
 
 export interface Order {
@@ -299,6 +304,8 @@ export interface AppUser {
   subscriptionStatus?: SubscriptionStatus;
   subscriptionEndDate?: string;
   billingInterval?: ClubBillingInterval;
+  trialStartedAt?: string;
+  trialMaxDishesSold?: number;
   freeMonthlyLimit?: number;
   monthlyRequestsCount?: number;
   monthlyRequestsPeriod?: string;

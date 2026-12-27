@@ -12,9 +12,10 @@ import { MesaQrSection } from './MesaQrSection';
 import { MesaClubSection, ClubManageAction } from './MesaClubSection';
 import {
   DEFAULT_CLUB_SETTINGS,
-  getEffectiveMonthlyRequestsUsed,
-  getUserFreeMonthlyLimit,
+  countChefDishesSold,
+  evaluateChefTrialStatus,
   isMesaClubActive,
+  normalizeClubSettings,
 } from '../utils/mesaClubUtils';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation, normalizeLocationToPordenone } from './italianTerritoryData';
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
@@ -529,6 +530,18 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   };
 
   const isChefRole = currentUser.role === 'chef';
+  const normalizedClubSettings = normalizeClubSettings(clubSettings);
+  const chefDishesSoldCount = isChefRole
+    ? countChefDishesSold(orders, matchingChef, currentUser)
+    : 0;
+  const chefTrialStatus = isChefRole
+    ? evaluateChefTrialStatus(
+        currentUser,
+        chefDishesSoldCount,
+        normalizedClubSettings,
+        paymentSettings.platformCommissionPct ?? DEFAULT_PLATFORM_COMMISSION_PCT
+      )
+    : null;
   const roleAccentBorderText = isChefRole ? 'border-emerald-600 text-emerald-600' : 'border-orange-600 text-orange-600';
 
   return (
@@ -583,28 +596,35 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                       ? 'Amministratore'
                       : 'Cliente MESA'}
                 </span>
-                {isMesaClubActive(currentUser) ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('mesa-club')}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-amber-400 text-black shadow-md hover:bg-amber-300 transition-colors"
-                  >
-                    <Crown className="w-3 h-3 shrink-0" />
-                    <span>MESA Club</span>
-                  </button>
-                ) : currentUser.role === 'client' ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('mesa-club')}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-white/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30 transition-colors"
-                  >
-                    <Crown className="w-3 h-3 shrink-0" />
-                    <span>
-                      Piano Base • {getEffectiveMonthlyRequestsUsed(currentUser)}/
-                      {getUserFreeMonthlyLimit(currentUser, clubSettings)} mese
-                    </span>
-                  </button>
-                ) : null}
+                {currentUser.role === 'chef' && chefTrialStatus && (
+                  chefTrialStatus.isClubActive ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('mesa-club')}
+                      className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-amber-400 text-black shadow-md hover:bg-amber-300 transition-colors"
+                    >
+                      <Crown className="w-3 h-3 shrink-0" />
+                      <span>MESA Club • {normalizedClubSettings.clubCommissionPct}% comm.</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('mesa-club')}
+                      className={`inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full border transition-colors ${
+                        chefTrialStatus.isTrialExhausted
+                          ? 'bg-red-500/20 text-red-300 border-red-400/40 hover:bg-red-500/30'
+                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/30'
+                      }`}
+                    >
+                      <Crown className="w-3 h-3 shrink-0" />
+                      <span>
+                        {chefTrialStatus.isTrialExhausted
+                          ? 'Prova conclusa • Attiva MESA Club'
+                          : `Prova 1° Mese • ${chefTrialStatus.dishesSold}/${chefTrialStatus.maxDishesAllowed} piatti (${normalizedClubSettings.trialCommissionPct}%)`}
+                      </span>
+                    </button>
+                  )
+                )}
                 <span className="text-[10px] text-gray-400 font-bold">Registrato il {currentUser.createdAt}</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-black italic tracking-tight">{currentUser.name} {currentUser.lastName}</h1>
@@ -632,6 +652,36 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Banner avviso Cuoco se la prova gratuita del 1° mese (10 piatti / 30 gg) è conclusa */}
+      {currentUser.role === 'chef' && chefTrialStatus && chefTrialStatus.isTrialExhausted && (
+        <div className="p-5 rounded-3xl border-2 bg-amber-50 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+          <div className="flex items-start gap-3">
+            <Crown className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-black text-xs uppercase tracking-wider">
+                {chefTrialStatus.isBlockedForNewOrders
+                  ? 'Prova 1° Mese Conclusa — Attiva MESA Club per ricevere nuovi ordini'
+                  : 'Prova 1° Mese Conclusa (Modalità Beta Aperta attiva)'}
+              </p>
+              <p className="text-xs font-medium mt-0.5 text-amber-900">
+                Hai completato il periodo di prova gratuito ({chefTrialStatus.dishesSold}/
+                {chefTrialStatus.maxDishesAllowed} piatti venduti). Passa a{' '}
+                <strong>MESA Club Cuoco (€ {normalizedClubSettings.monthlyPriceEur.toFixed(2)}/mese)</strong>{' '}
+                per piatti vendibili illimitati e solo il{' '}
+                <strong>{normalizedClubSettings.clubCommissionPct}% di commissione MESA</strong>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('mesa-club')}
+            className="min-h-[44px] px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-black rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors shadow"
+          >
+            Attiva MESA Club
+          </button>
+        </div>
+      )}
 
       {/* Live Sync Banner for Chef Approval / Onboarding */}
       {(currentUser.role === 'chef' && !matchingChef) && (
@@ -749,22 +799,24 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           )}
         </button>
 
-        <button
-          onClick={() => setActiveTab('mesa-club')}
-          className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-            activeTab === 'mesa-club'
-              ? 'border-amber-500 text-amber-600'
-              : 'border-transparent text-gray-400 hover:text-amber-600'
-          }`}
-        >
-          <Crown className="w-4 h-4 shrink-0 text-amber-500" />
-          <span>MESA Club</span>
-          {isMesaClubActive(currentUser) && (
-            <span className="ml-1 px-1.5 py-0.5 text-[9px] rounded-full bg-amber-100 text-amber-800 font-black">
-              Attivo
-            </span>
-          )}
-        </button>
+        {currentUser.role === 'chef' && (
+          <button
+            onClick={() => setActiveTab('mesa-club')}
+            className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
+              activeTab === 'mesa-club'
+                ? 'border-amber-500 text-amber-600'
+                : 'border-transparent text-gray-400 hover:text-amber-600'
+            }`}
+          >
+            <Crown className="w-4 h-4 shrink-0 text-amber-500" />
+            <span>MESA Club</span>
+            {isMesaClubActive(currentUser) && (
+              <span className="ml-1 px-1.5 py-0.5 text-[9px] rounded-full bg-amber-100 text-amber-800 font-black">
+                {normalizedClubSettings.clubCommissionPct}%
+              </span>
+            )}
+          </button>
+        )}
 
         {currentUser.role === 'client' && (
           <>
@@ -2201,7 +2253,9 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           const commissionPct =
             typeof currentUser.commissionRate === 'number' && Number.isFinite(currentUser.commissionRate)
               ? Math.min(100, Math.max(0, currentUser.commissionRate))
-              : DEFAULT_PLATFORM_COMMISSION_PCT;
+              : chefTrialStatus
+                ? chefTrialStatus.effectiveCommissionPct
+                : DEFAULT_PLATFORM_COMMISSION_PCT;
           const netPct = 100 - commissionPct;
           const netRevenue = grossRevenue * (netPct / 100);
           const isChefApproved = Boolean(matchingChef && matchingChef.verificationStatus === 'approved');
@@ -2237,18 +2291,26 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   : 'Profilo in attesa di attivazione Admin'}
               </p>
               <p className="text-xs text-gray-600 mt-1">
-                I clienti pagano direttamente in contanti al ritiro o alla consegna. Il {commissionPct}% di commissione MESA viene calcolato automaticamente sugli ordini completati.
+                {chefTrialStatus?.isClubActive
+                  ? `Sei abbonato a MESA Club Cuoco: commissione piattaforma ridotta al ${commissionPct}% sugli ordini completati e piatti vendibili illimitati.`
+                  : chefTrialStatus && !chefTrialStatus.isTrialExhausted
+                    ? `Sei nel 1° mese di prova gratuita (${chefTrialStatus.dishesSold}/${chefTrialStatus.maxDishesAllowed} piatti venduti): ${commissionPct}% di commissione MESA sui tuoi piatti!`
+                    : `La commissione MESA del ${commissionPct}% viene calcolata automaticamente sugli ordini completati. Passa a MESA Club per ridurla al ${normalizedClubSettings.clubCommissionPct}%.`}
               </p>
             </div>
           </div>
           );
         })()}
 
-        {/* TAB MESA CLUB (Tutti i ruoli autenticati) */}
-        {activeTab === 'mesa-club' && (
+        {/* TAB MESA CLUB (Riservato ai Cuochi) */}
+        {activeTab === 'mesa-club' && currentUser.role === 'chef' && (
           <MesaClubSection
             currentUser={currentUser}
             clubSettings={clubSettings}
+            chefDishesSold={chefDishesSoldCount}
+            standardCommissionPct={
+              paymentSettings.platformCommissionPct ?? DEFAULT_PLATFORM_COMMISSION_PCT
+            }
             onActivateClub={
               onActivateClub ||
               (async () => ({

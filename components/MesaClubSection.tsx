@@ -10,16 +10,15 @@ import {
   AlertCircle,
   ExternalLink,
   RefreshCw,
+  ChefHat,
+  Percent,
 } from 'lucide-react';
 import { AppUser, ClubBillingInterval, ClubSettings } from '../types';
 import {
   DEFAULT_CLUB_SETTINGS,
+  evaluateChefTrialStatus,
   formatSubscriptionEndDateIt,
-  getCurrentMonthLabelIt,
-  getEffectiveMonthlyRequestsUsed,
-  getUserFreeMonthlyLimit,
   getUserSubscriptionStatus,
-  isMesaClubActive,
   normalizeClubSettings,
 } from '../utils/mesaClubUtils';
 
@@ -32,6 +31,8 @@ export type ClubManageAction =
 interface MesaClubSectionProps {
   currentUser: AppUser;
   clubSettings?: ClubSettings;
+  chefDishesSold?: number;
+  standardCommissionPct?: number;
   onActivateClub: (
     interval: ClubBillingInterval,
     viaTest?: boolean
@@ -44,15 +45,24 @@ interface MesaClubSectionProps {
 export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
   currentUser,
   clubSettings = DEFAULT_CLUB_SETTINGS,
+  chefDishesSold = 0,
+  standardCommissionPct = 12,
   onActivateClub,
   onManageOrCancelClub,
 }) => {
   const cfg = normalizeClubSettings(clubSettings);
-  const clubActive = isMesaClubActive(currentUser);
+  const trialStatus = evaluateChefTrialStatus(
+    currentUser,
+    chefDishesSold,
+    cfg,
+    standardCommissionPct
+  );
+  const clubActive = trialStatus.isClubActive;
   const subStatus = getUserSubscriptionStatus(currentUser);
-  const freeLimit = getUserFreeMonthlyLimit(currentUser, cfg);
-  const usedThisMonth = getEffectiveMonthlyRequestsUsed(currentUser);
-  const usagePct = Math.min(100, Math.round((usedThisMonth / Math.max(1, freeLimit)) * 100));
+  const usagePct = Math.min(
+    100,
+    Math.round((trialStatus.dishesSold / Math.max(1, trialStatus.maxDishesAllowed)) * 100)
+  );
 
   const [selectedInterval, setSelectedInterval] = useState<ClubBillingInterval>(
     currentUser.billingInterval === 'annual' ? 'annual' : 'monthly'
@@ -87,9 +97,9 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
       } else if (viaTest) {
         setFeedback({
           type: 'success',
-          text: `Abbonamento MESA Club (${
+          text: `Abbonamento MESA Club Cuoco (${
             selectedInterval === 'annual' ? 'Annuale' : 'Mensile'
-          }) attivato in modalità Test!`,
+          }) attivato in modalità Test! Commissione MESA impostata al ${cfg.clubCommissionPct}% con piatti illimitati.`,
         });
       }
     } finally {
@@ -114,8 +124,8 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
           type: 'success',
           text:
             action === 'cancel_test'
-              ? 'Abbonamento Test disattivato: il tuo profilo è tornato al Piano Base gratuito.'
-              : `Ciclo di fatturazione aggiornato a ${
+              ? 'Abbonamento Test disattivato: la tua cucina è tornata al piano di prova.'
+              : `Formula aggiornata a ${
                   action === 'switch_annual' ? 'Annuale' : 'Mensile'
                 }.`,
         });
@@ -130,12 +140,14 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
 
   return (
     <div className="space-y-8 animate-fade-in text-left">
-      {/* Intestazione e Stato Attuale */}
+      {/* Intestazione e Stato Attuale Cuoco */}
       <div
         className={`rounded-3xl p-6 sm:p-8 border-2 relative overflow-hidden ${
           clubActive
             ? 'bg-gradient-to-br from-amber-950 via-stone-900 to-black text-white border-amber-400/60 shadow-xl'
-            : 'bg-gradient-to-br from-stone-950 to-stone-900 text-white border-stone-800 shadow-lg'
+            : trialStatus.isTrialExhausted
+              ? 'bg-gradient-to-br from-red-950 via-stone-900 to-black text-white border-red-500/60 shadow-xl'
+              : 'bg-gradient-to-br from-emerald-950 via-stone-900 to-black text-white border-emerald-500/50 shadow-lg'
         }`}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
@@ -144,79 +156,102 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
               {clubActive ? (
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-widest shadow">
                   <Crown className="w-3.5 h-3.5" />
-                  MESA Club {subStatus === 'trial' ? '• Prova Attiva' : '• Abbonato Attivo'}
+                  MESA Club Cuoco • Commissione {cfg.clubCommissionPct}%
+                </span>
+              ) : trialStatus.isTrialExhausted ? (
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-500 text-white text-[10px] font-black uppercase tracking-widest">
+                  Prova 1° Mese Conclusa
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-stone-200 border border-white/15 text-[10px] font-black uppercase tracking-widest">
-                  Piano Base Gratuito
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-400 text-black text-[10px] font-black uppercase tracking-widest">
+                  <ChefHat className="w-3.5 h-3.5" />
+                  1° Mese Gratuito • {cfg.trialCommissionPct}% Commissione
                 </span>
               )}
 
               {!cfg.limitsEnabled && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-black uppercase tracking-wider">
                   <Sparkles className="w-3 h-3" />
-                  Beta Aperta: Limiti Disattivati
+                  Beta Aperta: Nessun Blocco Attivo
                 </span>
               )}
             </div>
 
             <h3 className="text-2xl sm:text-3xl font-black italic tracking-tight">
               {clubActive
-                ? 'Benvenuto nel MESA Club'
-                : 'Scopri MESA Club: richieste illimitate ogni mese'}
+                ? 'La tua cucina è in MESA Club'
+                : trialStatus.isTrialExhausted
+                  ? 'Hai completato il 1° mese di prova gratuita'
+                  : '1° Mese di Prova Gratuita attivo per la tua cucina'}
             </h3>
+
             <p className="text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
               {clubActive
-                ? `Il tuo piano ${
+                ? `Piano ${
                     currentUser.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
-                  } è attivo${
+                  } attivo${
                     currentUser.subscriptionEndDate
                       ? ` fino al ${formatSubscriptionEndDateIt(currentUser.subscriptionEndDate)}`
                       : ''
-                  }. Hai richieste e ordini illimitati su tutte le cucine autentiche di MESA.`
-                : `Con il Piano Base gratuito hai fino a ${freeLimit} richieste al mese. Passa a MESA Club per ordinare senza limiti e sostenere le cucine casalinghe del territorio.`}
+                  }. Vendi piatti senza limiti con commissione MESA ridotta al ${
+                    cfg.clubCommissionPct
+                  }% (i clienti ordinano sempre gratis).`
+                : trialStatus.isTrialExhausted
+                  ? `Hai raggiunto il limite della prova gratuita (${trialStatus.dishesSold}/${trialStatus.maxDishesAllowed} piatti venduti o ${cfg.trialDurationDays} giorni trascorsi). Passa a MESA Club a € ${cfg.monthlyPriceEur.toFixed(
+                      2
+                    )}/mese con commissione al ${cfg.clubCommissionPct}% per continuare a vendere senza limiti.`
+                  : `Nel tuo primo mese gratuito puoi vendere fino a ${trialStatus.maxDishesAllowed} piatti con ${cfg.trialCommissionPct}% di commissione MESA. Poi passi a MESA Club (€ ${cfg.monthlyPriceEur.toFixed(
+                      2
+                    )}/mese) con piatti illimitati e solo il ${cfg.clubCommissionPct}% di commissione.`}
             </p>
           </div>
 
-          {/* Box Contatore Mensile */}
-          <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 min-w-[230px] shrink-0">
+          {/* Box Contatore Piatti Venduti & Giorni Prova */}
+          <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 min-w-[245px] shrink-0">
             <p className="text-[10px] font-black uppercase tracking-widest text-amber-300 mb-1">
-              Richieste di {getCurrentMonthLabelIt()}
+              {clubActive ? 'Vendite con MESA Club' : 'Stato 1° Mese di Prova'}
             </p>
             {clubActive ? (
-              <div>
-                <p className="text-2xl font-black text-white">Illimitate</p>
-                <p className="text-[11px] text-stone-300 mt-0.5">
-                  {usedThisMonth} {usedThisMonth === 1 ? 'richiesta effettuata' : 'richieste effettuate'} questo mese
+              <div className="space-y-1">
+                <p className="text-2xl font-black text-white">Piatti Illimitati</p>
+                <p className="text-[11px] text-amber-200 font-bold">
+                  Commissione MESA: {cfg.clubCommissionPct}% (tuo netto: {100 - cfg.clubCommissionPct}%)
+                </p>
+                <p className="text-[11px] text-stone-300">
+                  {trialStatus.dishesSold}{' '}
+                  {trialStatus.dishesSold === 1 ? 'piatto venduto' : 'piatti venduti'} finora
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-2xl font-black text-white">
-                    {usedThisMonth}{' '}
-                    <span className="text-sm font-bold text-stone-300">/ {freeLimit}</span>
+                    {trialStatus.dishesSold}{' '}
+                    <span className="text-sm font-bold text-stone-300">
+                      / {trialStatus.maxDishesAllowed} piatti
+                    </span>
                   </p>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-stone-300">
-                    {!cfg.limitsEnabled
-                      ? 'Senza blocchi in Beta'
-                      : usedThisMonth >= freeLimit
-                        ? 'Limite raggiunto'
-                        : `${Math.max(0, freeLimit - usedThisMonth)} disponibili`}
+                  <span className="text-[10px] font-black uppercase tracking-wider text-stone-200">
+                    {trialStatus.daysRemaining > 0
+                      ? `${trialStatus.daysRemaining} gg rimasti`
+                      : '30 gg scaduti'}
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${
-                      !cfg.limitsEnabled
-                        ? 'bg-emerald-400'
-                        : usedThisMonth >= freeLimit
-                          ? 'bg-red-500'
-                          : 'bg-amber-400'
+                      trialStatus.isTrialExhausted
+                        ? 'bg-red-500'
+                        : usagePct >= 80
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-400'
                     }`}
                     style={{ width: `${usagePct}%` }}
                   />
                 </div>
+                <p className="text-[11px] text-emerald-300 font-bold">
+                  Commissione attuale: {trialStatus.effectiveCommissionPct}% MESA
+                </p>
               </div>
             )}
           </div>
@@ -255,10 +290,10 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-stone-50 border border-stone-200 rounded-2xl p-4">
         <div>
           <p className="text-xs font-black uppercase tracking-wider text-stone-900">
-            Scegli la formula MESA Club
+            Scegli la formula MESA Club Cuoco
           </p>
           <p className="text-xs text-stone-500 font-medium">
-            Predisposto per Stripe Billing (Modalità Test) • Nessun vincolo di permanenza
+            Predisposto per Stripe Billing (Modalità Test) • Disdici quando vuoi senza vincoli
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-stone-200">
@@ -290,65 +325,85 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
         </div>
       </div>
 
-      {/* Confronto Piani: Piano Base vs MESA Club */}
+      {/* Confronto Piani Cuoco: 1° Mese Prova Gratuita vs MESA Club Cuoco */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Card Piano Base */}
+        {/* Card 1° Mese Gratuito */}
         <div
           className={`rounded-3xl p-6 sm:p-7 border-2 flex flex-col justify-between ${
-            !clubActive ? 'border-stone-900 bg-white shadow-md' : 'border-stone-200 bg-stone-50/70'
+            !clubActive ? 'border-emerald-600 bg-white shadow-md' : 'border-stone-200 bg-stone-50/70'
           }`}
         >
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-stone-500">
-                  Per iniziare
+                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
+                  Per iniziare senza rischi
                 </p>
-                <h4 className="text-xl font-black text-stone-900">Piano Base</h4>
+                <h4 className="text-xl font-black text-stone-900">1° Mese di Prova</h4>
               </div>
               {!clubActive && (
-                <span className="px-3 py-1 rounded-full bg-stone-900 text-white text-[10px] font-black uppercase tracking-wider">
-                  Piano Attuale
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                    trialStatus.isTrialExhausted
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {trialStatus.isTrialExhausted ? 'Concluso' : 'Piano Attuale'}
                 </span>
               )}
             </div>
 
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-black text-stone-900">Gratis</span>
-              <span className="text-xs font-bold text-stone-500">per sempre</span>
+            <div className="space-y-0.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-3xl font-black text-stone-900">Gratis</span>
+                <span className="text-xs font-bold text-stone-500">
+                  per {cfg.trialDurationDays} giorni
+                </span>
+              </div>
+              <p className="text-xs font-black text-emerald-700 flex items-center gap-1">
+                <Percent className="w-3.5 h-3.5" />
+                {cfg.trialCommissionPct}% di commissione MESA sui tuoi piatti
+              </p>
             </div>
 
             <ul className="space-y-3 text-xs sm:text-sm text-stone-700 font-medium">
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Esplorazione libera di tutti i cuochi, menu e storie culturali</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
-                  Fino a <strong>{freeLimit} richieste al mese</strong> verso le cucine MESA
-                  {!cfg.limitsEnabled ? ' (illimitate durante la Beta aperta)' : ''}
+                  Fino a <strong>{cfg.trialMaxDishesSold} piatti venduti</strong> nel primo mese di prova
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Gestione indirizzi verificati e recensioni certificate</span>
+                <span>
+                  <strong>{cfg.trialCommissionPct}% di commissione MESA</strong>: incassi il 100% sui primi{' '}
+                  {cfg.trialMaxDishesSold} piatti
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Pagamento online Stripe o diretto al ritiro/consegna</span>
+                <span>Vetrina Cuoco completa, QR Code personale e notifiche ordini</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>I tuoi clienti ordinano sempre gratuitamente senza limiti</span>
               </li>
             </ul>
           </div>
 
           <div className="pt-6 mt-6 border-t border-stone-200">
             <div className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-600 text-xs font-black uppercase tracking-wider flex items-center justify-center">
-              {!clubActive ? 'Incluso nel tuo account' : 'Disponibile in caso di disdetta'}
+              {!clubActive
+                ? trialStatus.isTrialExhausted
+                  ? 'Limite prova raggiunto — Passa a MESA Club'
+                  : `Attivo (${trialStatus.dishesSold}/${trialStatus.maxDishesAllowed} piatti venduti)`
+                : 'Prova iniziale completata'}
             </div>
           </div>
         </div>
 
-        {/* Card MESA Club */}
+        {/* Card MESA Club Cuoco */}
         <div
           className={`rounded-3xl p-6 sm:p-7 border-2 flex flex-col justify-between relative overflow-hidden ${
             clubActive
@@ -360,9 +415,9 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1">
-                  <Crown className="w-3.5 h-3.5" /> Consigliato
+                  <Crown className="w-3.5 h-3.5" /> Piano Professionale Cuoco
                 </p>
-                <h4 className="text-xl font-black text-stone-900">MESA Club</h4>
+                <h4 className="text-xl font-black text-stone-900">MESA Club Cuoco</h4>
               </div>
               {clubActive ? (
                 <span className="px-3 py-1 rounded-full bg-amber-500 text-black text-[10px] font-black uppercase tracking-wider">
@@ -370,7 +425,7 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
                 </span>
               ) : (
                 <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider">
-                  Senza limiti
+                  Piatti Illimitati
                 </span>
               )}
             </div>
@@ -401,25 +456,30 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
                   </p>
                 </div>
               )}
+              <p className="text-xs font-black text-amber-700 flex items-center gap-1 mt-1">
+                <Percent className="w-3.5 h-3.5" />
+                Solo {cfg.clubCommissionPct}% di commissione MESA (invece del {standardCommissionPct}%)
+              </p>
             </div>
 
             <ul className="space-y-3 text-xs sm:text-sm text-stone-800 font-medium">
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Richieste e ordini illimitati</strong> ogni mese senza blocchi
+                  <strong>Piatti vendibili illimitati</strong> ogni mese senza alcun tetto
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Badge ufficiale "MESA Club"</strong> sul tuo profilo utente
+                  <strong>Commissione dimezzata al {cfg.clubCommissionPct}%</strong>: trattieni il{' '}
+                  {100 - cfg.clubCommissionPct}% di ogni ordine
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  Accesso prioritario ai piatti del giorno e alle nuove cucine verificate
+                  <strong>Badge ufficiale &ldquo;MESA Club&rdquo;</strong> sul tuo profilo Cuoco
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -444,7 +504,7 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
                   <span>
                     {isSubmitting
                       ? 'Collegamento in corso...'
-                      : `Passa a MESA Club (${
+                      : `Attiva MESA Club (${
                           selectedInterval === 'annual' ? 'Annuale' : 'Mensile'
                         })`}
                   </span>
@@ -476,14 +536,14 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
         </div>
       </div>
 
-      {/* Pannello "Gestisci abbonamento" per gli iscritti MESA Club */}
+      {/* Pannello "Gestisci abbonamento" per i Cuochi iscritti MESA Club */}
       {clubActive && showManagePanel && (
         <div className="rounded-3xl border-2 border-amber-200 bg-amber-50/40 p-6 space-y-5 animate-fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h4 className="text-base font-black text-stone-900 flex items-center gap-2">
                 <Settings className="w-4 h-4 text-amber-600" />
-                Gestione Abbonamento MESA Club
+                Gestione Abbonamento MESA Club Cuoco
               </h4>
               <p className="text-xs text-stone-600 font-medium mt-0.5">
                 Stato: <strong>{subStatus === 'trial' ? 'Periodo di prova' : 'Attivo'}</strong> •
@@ -492,7 +552,7 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
                   {currentUser.billingInterval === 'annual' ? 'Annuale' : 'Mensile'}
                 </strong>
                 {currentUser.subscriptionEndDate
-                  ? ` • Prossima scadenza/rinnovo: ${formatSubscriptionEndDateIt(
+                  ? ` • Prossimo rinnovo: ${formatSubscriptionEndDateIt(
                       currentUser.subscriptionEndDate
                     )}`
                   : ''}
@@ -542,7 +602,7 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
                   className="min-h-[46px] px-4 py-3 rounded-2xl bg-white hover:bg-red-50 border border-red-200 text-red-700 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
                 >
                   <Calendar className="w-4 h-4 shrink-0" />
-                  <span>Disattiva e torna a Base</span>
+                  <span>Disattiva Abbonamento</span>
                 </button>
               </>
             )}

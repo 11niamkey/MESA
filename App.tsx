@@ -51,10 +51,11 @@ import { ClubManageAction } from './components/MesaClubSection';
 import {
   DEFAULT_CLUB_SETTINGS,
   buildClubDeactivationPatch,
-  buildMonthlyRequestIncrementPatch,
   buildTestClubActivationPatch,
   consumeClubReturnParams,
-  hasReachedFreeMonthlyLimit,
+  countChefDishesSold,
+  evaluateChefTrialStatus,
+  findChefUserAccount,
   normalizeClubSettings,
   openStripeClubBillingPortal,
   startStripeClubSubscriptionCheckout,
@@ -682,18 +683,6 @@ function App() {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
   const [clubSettings, setClubSettings] = useState<ClubSettings>(DEFAULT_CLUB_SETTINGS);
   const [isClubLimitModalOpen, setIsClubLimitModalOpen] = useState(false);
-  const [pendingClubResumeContext, setPendingClubResumeContext] = useState<
-    | { type: 'cart'; total: number }
-    | {
-        type: 'direct';
-        dish: Dish;
-        date: string;
-        time: string;
-        deliveryMode: 'delivery' | 'pickup';
-        preferences: any;
-      }
-    | null
-  >(null);
   const [paymentModalContext, setPaymentModalContext] = useState<{
     items: CartItem[];
     total: number;
@@ -1015,7 +1004,7 @@ function App() {
 
     if (clubReturn.status === 'cancel') {
       showNotification(
-        'Abbonamento MESA Club non completato: il tuo carrello e la tua sessione sono rimasti intatti.',
+        'Abbonamento MESA Club Cuoco non completato. Puoi attivarlo quando preferisci dalla tua Area Cuoco.',
         {
           title: 'Abbonamento Annullato',
           variant: 'info',
@@ -1026,18 +1015,14 @@ function App() {
 
     if (clubReturn.status === 'success') {
       clearPendingStripeCart();
-      if (restored && restored.length > 0) {
-        setIsCartOpen(true);
-      } else {
-        setPersonalTab('mesa-club');
-        setCurrentView(ViewState.PROFILE);
-      }
+      setPersonalTab('mesa-club');
+      setCurrentView(ViewState.PROFILE);
       showNotification(
-        `Benvenuto in MESA Club (${
+        `Benvenuto in MESA Club Cuoco (${
           clubReturn.interval === 'annual' ? 'Annuale' : 'Mensile'
-        })! Ora puoi inviare richieste illimitate ogni mese.`,
+        })! Ora hai piatti vendibili illimitati con commissione ridotta al ${clubSettings.clubCommissionPct}%.`,
         {
-          title: 'MESA Club Attivo',
+          title: 'MESA Club Cuoco Attivo',
           variant: 'success',
         }
       );
@@ -1775,6 +1760,7 @@ function App() {
         ...(newApp.avatarUrl ? { avatarUrl: newApp.avatarUrl } : {}),
         role: 'chef',
         createdAt: new Date().toLocaleDateString('it-IT'),
+        trialStartedAt: new Date().toISOString(),
         addresses: [
           {
             id: `addr-${newApp.id}`,
@@ -1886,6 +1872,7 @@ function App() {
         role: existingUser.role === 'admin' ? 'admin' : 'chef',
         phone: app.phone || existingUser.phone,
         brandName: app.brandName || existingUser.brandName,
+        trialStartedAt: existingUser.trialStartedAt || new Date().toISOString(),
         ...(app.avatarUrl ? { avatarUrl: app.avatarUrl } : existingUser.avatarUrl ? { avatarUrl: existingUser.avatarUrl } : {}),
         addresses: updatedAddresses
       };
@@ -1906,6 +1893,7 @@ function App() {
         ...(app.avatarUrl ? { avatarUrl: app.avatarUrl } : {}),
         role: 'chef',
         createdAt: new Date().toLocaleDateString('it-IT'),
+        trialStartedAt: new Date().toISOString(),
         addresses: [
           { id: `addr-${app.id}`, street: safeAppLocation, city: resolvedAppCity, zip: resolvedAppZip, isVerified: true }
         ],
@@ -3468,7 +3456,6 @@ function App() {
     knownOrderIdsRef.current.add(newOrder.id);
     setOrders(prev => [newOrder, ...prev.filter(o => o.id !== newOrder.id)]);
     await firestoreWrite('orders', newOrder.id, newOrder);
-    void recordUserMonthlyRequest(authenticatedUser);
     void dispatchChefOrderEmail(newOrder, targetChef, registeredUsers, async (docId, mailPayload) => {
       await firestoreWrite('emailNotifications', docId, mailPayload, true);
     });
@@ -3555,25 +3542,31 @@ function App() {
     });
   };
 
+  const isChefTrialBlockedForOrders = (chefId: string): boolean => {
+    const targetChef = chefs.find((c) => c.id === chefId);
+    const chefUser = findChefUserAccount(targetChef, registeredUsers);
+    if (!chefUser) return false;
+    const soldCount = countChefDishesSold(orders, targetChef, chefUser);
+    const status = evaluateChefTrialStatus(chefUser, soldCount, clubSettings);
+    return status.isBlockedForNewOrders;
+  };
+
   const openDirectBookingPaymentChoice = (
     user: AppUser,
     dish: Dish,
     date: string,
     time: string,
     deliveryMode: 'delivery' | 'pickup',
-    preferences: any,
-    bypassClubCheck = false
+    preferences: any
   ) => {
-    if (!bypassClubCheck && hasReachedFreeMonthlyLimit(user, clubSettings)) {
-      setPendingClubResumeContext({
-        type: 'direct',
-        dish,
-        date,
-        time,
-        deliveryMode,
-        preferences,
-      });
-      setIsClubLimitModalOpen(true);
+    if (isChefTrialBlockedForOrders(dish.chefId)) {
+      showNotification(
+        'Questa cucina ha temporaneamente terminato i piatti disponibili nel mese di prova. Scegli un altro cuoco oppure riprova a breve!',
+        {
+          title: 'Cucina temporaneamente non disponibile',
+          variant: 'info',
+        }
+      );
       return;
     }
     const deliveryFee = deliveryMode === 'delivery' ? 2.50 : 0;
@@ -3689,7 +3682,6 @@ function App() {
     knownOrderIdsRef.current.add(newOrder.id);
     setOrders(prev => [newOrder, ...prev.filter(o => o.id !== newOrder.id)]);
     await firestoreWrite('orders', newOrder.id, newOrder);
-    void recordUserMonthlyRequest(authenticatedUser);
     void dispatchChefOrderEmail(newOrder, targetChef, registeredUsers, async (docId, mailPayload) => {
       await firestoreWrite('emailNotifications', docId, mailPayload, true);
     });
@@ -3723,9 +3715,14 @@ function App() {
       return;
     }
 
-    if (hasReachedFreeMonthlyLimit(currentUser, clubSettings)) {
-      setPendingClubResumeContext({ type: 'cart', total });
-      setIsClubLimitModalOpen(true);
+    if (cart[0]?.chefId && isChefTrialBlockedForOrders(cart[0].chefId)) {
+      showNotification(
+        'Questa cucina ha temporaneamente terminato i piatti disponibili nel mese di prova. Scegli un altro cuoco oppure riprova a breve!',
+        {
+          title: 'Cucina temporaneamente non disponibile',
+          variant: 'info',
+        }
+      );
       return;
     }
 
@@ -3735,16 +3732,6 @@ function App() {
       total,
       source: 'cart',
     });
-  };
-
-  const recordUserMonthlyRequest = async (user: AppUser) => {
-    const patch = buildMonthlyRequestIncrementPatch(user, clubSettings);
-    const nextUser: AppUser = { ...user, ...patch };
-    setRegisteredUsers((prev) => prev.map((u) => (u.id === user.id ? nextUser : u)));
-    if (currentUserRef.current && currentUserRef.current.id === user.id) {
-      setCurrentUser(nextUser);
-    }
-    await firestoreWrite('users', user.id, patch, true);
   };
 
   const handleSaveClubSettings = async (next: ClubSettings): Promise<boolean> => {
@@ -3772,14 +3759,14 @@ function App() {
     interval: ClubBillingInterval,
     viaTest = false
   ): Promise<{ ok: boolean; error?: string; notConfigured?: boolean }> => {
-    if (!currentUser) {
-      return { ok: false, error: 'Accedi al tuo profilo per attivare MESA Club.' };
+    if (!currentUser || currentUser.role !== 'chef') {
+      return {
+        ok: false,
+        error: 'MESA Club è riservato ai Cuochi partner (i Clienti ordinano sempre gratis!).',
+      };
     }
 
     if (!viaTest) {
-      if (cart.length > 0) {
-        savePendingStripeCart(cart);
-      }
       const res = await startStripeClubSubscriptionCheckout(currentUser, interval);
       if (res.ok && res.url) {
         window.location.assign(res.url);
@@ -3804,38 +3791,15 @@ function App() {
     const updatedUser: AppUser = { ...currentUser, ...patch };
     await handleUpdateUser(updatedUser);
 
-    const resume = pendingClubResumeContext;
     setIsClubLimitModalOpen(false);
-    setPendingClubResumeContext(null);
 
     showNotification(
-      `MESA Club (${interval === 'annual' ? 'Annuale' : 'Mensile'}) attivato in Modalità Test!`,
+      `MESA Club Cuoco (${interval === 'annual' ? 'Annuale' : 'Mensile'}) attivato in Modalità Test! Commissione ridotta al ${clubSettings.clubCommissionPct}% e piatti illimitati.`,
       {
-        title: 'MESA Club Attivo',
+        title: 'MESA Club Cuoco Attivo',
         variant: 'success',
       }
     );
-
-    if (resume) {
-      if (resume.type === 'cart') {
-        setIsCartOpen(false);
-        setPaymentModalContext({
-          items: cart,
-          total: resume.total,
-          source: 'cart',
-        });
-      } else if (resume.type === 'direct') {
-        openDirectBookingPaymentChoice(
-          updatedUser,
-          resume.dish,
-          resume.date,
-          resume.time,
-          resume.deliveryMode,
-          resume.preferences,
-          true
-        );
-      }
-    }
 
     return { ok: true };
   };
@@ -3978,11 +3942,6 @@ function App() {
       setPendingCheckoutTotal(null);
       const deliveryMode: 'delivery' | 'pickup' = cart.some(i => i.deliveryMode === 'delivery') ? 'delivery' : 'pickup';
       if (!requireVerifiedDeliveryAddress(user, deliveryMode)) {
-        return;
-      }
-      if (hasReachedFreeMonthlyLimit(user, clubSettings)) {
-        setPendingClubResumeContext({ type: 'cart', total: amt });
-        setIsClubLimitModalOpen(true);
         return;
       }
       setIsCartOpen(false);
@@ -5385,12 +5344,18 @@ function App() {
 
       <MesaClubLimitModal
         isOpen={isClubLimitModalOpen}
-        onClose={() => {
-          setIsClubLimitModalOpen(false);
-          setPendingClubResumeContext(null);
-        }}
+        onClose={() => setIsClubLimitModalOpen(false)}
         user={currentUser}
         clubSettings={clubSettings}
+        chefDishesSold={
+          currentUser?.role === 'chef'
+            ? countChefDishesSold(
+                orders,
+                chefs.find((c) => c.id === `chef-${currentUser.id}` || c.id === currentUser.id),
+                currentUser
+              )
+            : 0
+        }
         onUpgradeAndContinue={handleActivateMesaClub}
         onOpenClubSection={() => {
           setIsClubLimitModalOpen(false);

@@ -1,19 +1,30 @@
 import { auth } from '../firebase';
 import {
   AppUser,
+  Chef,
   ClubBillingInterval,
   ClubSettings,
+  Order,
   SubscriptionStatus,
   UserPlan,
 } from '../types';
 
-export const DEFAULT_FREE_MONTHLY_LIMIT = 3;
+export const DEFAULT_TRIAL_MAX_DISHES_SOLD = 10;
+export const DEFAULT_TRIAL_DURATION_DAYS = 30;
+export const DEFAULT_TRIAL_COMMISSION_PCT = 0;
+export const DEFAULT_CLUB_COMMISSION_PCT = 6;
+export const DEFAULT_STANDARD_COMMISSION_PCT = 12;
+export const DEFAULT_CLUB_MONTHLY_PRICE_EUR = 19.9;
+export const DEFAULT_CLUB_ANNUAL_PRICE_EUR = 179.0;
 
 export const DEFAULT_CLUB_SETTINGS: ClubSettings = {
   limitsEnabled: true,
-  freeMonthlyLimit: DEFAULT_FREE_MONTHLY_LIMIT,
-  monthlyPriceEur: 4.99,
-  annualPriceEur: 39.9,
+  trialMaxDishesSold: DEFAULT_TRIAL_MAX_DISHES_SOLD,
+  trialDurationDays: DEFAULT_TRIAL_DURATION_DAYS,
+  trialCommissionPct: DEFAULT_TRIAL_COMMISSION_PCT,
+  clubCommissionPct: DEFAULT_CLUB_COMMISSION_PCT,
+  monthlyPriceEur: DEFAULT_CLUB_MONTHLY_PRICE_EUR,
+  annualPriceEur: DEFAULT_CLUB_ANNUAL_PRICE_EUR,
   testActivationEnabled: true,
 };
 
@@ -24,7 +35,10 @@ export const normalizeClubSettings = (
     return { ...DEFAULT_CLUB_SETTINGS };
   }
   const candidate = raw as Partial<ClubSettings>;
-  const rawLimit = Number(candidate.freeMonthlyLimit);
+  const rawMaxDishes = Number(candidate.trialMaxDishesSold);
+  const rawTrialDays = Number(candidate.trialDurationDays);
+  const rawTrialComm = Number(candidate.trialCommissionPct);
+  const rawClubComm = Number(candidate.clubCommissionPct);
   const rawMonthly = Number(candidate.monthlyPriceEur);
   const rawAnnual = Number(candidate.annualPriceEur);
 
@@ -33,12 +47,24 @@ export const normalizeClubSettings = (
       typeof candidate.limitsEnabled === 'boolean'
         ? candidate.limitsEnabled
         : DEFAULT_CLUB_SETTINGS.limitsEnabled,
-    freeMonthlyLimit:
-      Number.isFinite(rawLimit) && rawLimit >= 1
-        ? Math.min(100, Math.floor(rawLimit))
-        : DEFAULT_CLUB_SETTINGS.freeMonthlyLimit,
+    trialMaxDishesSold:
+      Number.isFinite(rawMaxDishes) && rawMaxDishes >= 1
+        ? Math.min(500, Math.floor(rawMaxDishes))
+        : DEFAULT_CLUB_SETTINGS.trialMaxDishesSold,
+    trialDurationDays:
+      Number.isFinite(rawTrialDays) && rawTrialDays >= 1
+        ? Math.min(365, Math.floor(rawTrialDays))
+        : DEFAULT_CLUB_SETTINGS.trialDurationDays,
+    trialCommissionPct:
+      Number.isFinite(rawTrialComm) && rawTrialComm >= 0
+        ? Math.min(100, Math.round(rawTrialComm * 100) / 100)
+        : DEFAULT_CLUB_SETTINGS.trialCommissionPct,
+    clubCommissionPct:
+      Number.isFinite(rawClubComm) && rawClubComm >= 0
+        ? Math.min(100, Math.round(rawClubComm * 100) / 100)
+        : DEFAULT_CLUB_SETTINGS.clubCommissionPct,
     monthlyPriceEur:
-      Number.isFinite(rawMonthly) && rawMonthly >= 0.5
+      Number.isFinite(rawMonthly) && rawMonthly >= 1
         ? Math.round(rawMonthly * 100) / 100
         : DEFAULT_CLUB_SETTINGS.monthlyPriceEur,
     annualPriceEur:
@@ -59,18 +85,26 @@ export const normalizeClubSettings = (
   };
 };
 
-export const getCurrentMonthKey = (date: Date = new Date()): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  return `${year}-${month}`;
-};
-
-export const getCurrentMonthLabelIt = (date: Date = new Date()): string => {
-  try {
-    return date.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  } catch {
-    return getCurrentMonthKey(date);
+export const parseUserStartDate = (user?: AppUser | null): Date => {
+  if (user?.trialStartedAt) {
+    const parsedIso = new Date(user.trialStartedAt);
+    if (!Number.isNaN(parsedIso.getTime())) return parsedIso;
   }
+  if (user?.createdAt) {
+    const raw = user.createdAt.trim();
+    // Formato italiano dd/mm/yyyy
+    const itMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (itMatch) {
+      const day = Number(itMatch[1]);
+      const month = Number(itMatch[2]) - 1;
+      const year = Number(itMatch[3]);
+      const d = new Date(year, month, day);
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date();
 };
 
 export const getUserPlan = (user?: AppUser | null): UserPlan => {
@@ -102,81 +136,122 @@ export const isMesaClubActive = (user?: AppUser | null, now: Date = new Date()):
   return effectiveStatus === 'active' || effectiveStatus === 'trial';
 };
 
-export const getUserFreeMonthlyLimit = (
-  user?: AppUser | null,
-  settings?: ClubSettings | null
+export interface ChefTrialStatus {
+  isClubActive: boolean;
+  trialStartDate: Date;
+  trialEndDate: Date;
+  daysRemaining: number;
+  isTimeExpired: boolean;
+  dishesSold: number;
+  maxDishesAllowed: number;
+  dishesRemaining: number;
+  isDishesLimitReached: boolean;
+  isTrialExhausted: boolean;
+  isBlockedForNewOrders: boolean;
+  effectiveCommissionPct: number;
+}
+
+/**
+ * Conta quanti piatti totali ha venduto il cuoco sugli ordini non annullati e non rifiutati.
+ */
+export const countChefDishesSold = (
+  orders: Order[],
+  chef?: Chef | null,
+  user?: AppUser | null
 ): number => {
-  const cfg = normalizeClubSettings(settings);
-  if (
-    typeof user?.freeMonthlyLimit === 'number' &&
-    Number.isFinite(user.freeMonthlyLimit) &&
-    user.freeMonthlyLimit >= 1
-  ) {
-    return Math.floor(user.freeMonthlyLimit);
+  const chefIds = new Set<string>();
+  if (chef?.id) chefIds.add(chef.id);
+  if (user?.id) {
+    chefIds.add(user.id);
+    chefIds.add(`chef-${user.id}`);
   }
-  return cfg.freeMonthlyLimit;
-};
-
-export const getEffectiveMonthlyRequestsUsed = (
-  user?: AppUser | null,
-  now: Date = new Date()
-): number => {
-  if (!user) return 0;
-  const currentKey = getCurrentMonthKey(now);
-  if (user.monthlyRequestsPeriod !== currentKey) {
-    return 0;
+  if (user?.authUid) {
+    chefIds.add(user.authUid);
+    chefIds.add(`chef-${user.authUid}`);
   }
-  const count = Number(user.monthlyRequestsCount);
-  if (!Number.isFinite(count) || count < 0) return 0;
-  return Math.floor(count);
+  if (chefIds.size === 0) return 0;
+
+  return orders.reduce((totalDishes, order) => {
+    if (order.status === 'CANCELLED' || order.status === 'REJECTED') {
+      return totalDishes;
+    }
+    const matches =
+      chefIds.has(order.chefId) ||
+      (order.chefAuthUid ? chefIds.has(order.chefAuthUid) : false);
+    if (!matches) return totalDishes;
+
+    const orderQty = Array.isArray(order.items)
+      ? order.items.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0)
+      : 1;
+    return totalDishes + orderQty;
+  }, 0);
 };
 
-export const getRemainingFreeRequests = (
-  user?: AppUser | null,
+export const evaluateChefTrialStatus = (
+  chefUser?: AppUser | null,
+  dishesSold = 0,
   settings?: ClubSettings | null,
+  standardCommissionPct = DEFAULT_STANDARD_COMMISSION_PCT,
   now: Date = new Date()
-): number => {
-  const limit = getUserFreeMonthlyLimit(user, settings);
-  const used = getEffectiveMonthlyRequestsUsed(user, now);
-  return Math.max(0, limit - used);
-};
-
-export const hasReachedFreeMonthlyLimit = (
-  user?: AppUser | null,
-  settings?: ClubSettings | null,
-  now: Date = new Date()
-): boolean => {
-  if (!user) return false;
-  if (user.role === 'admin') return false;
+): ChefTrialStatus => {
   const cfg = normalizeClubSettings(settings);
-  if (!cfg.limitsEnabled) return false;
-  if (isMesaClubActive(user, now)) return false;
-  const used = getEffectiveMonthlyRequestsUsed(user, now);
-  const limit = getUserFreeMonthlyLimit(user, cfg);
-  return used >= limit;
-};
+  const clubActive = isMesaClubActive(chefUser, now);
+  const startDate = parseUserStartDate(chefUser);
+  const endDate = new Date(startDate.getTime() + cfg.trialDurationDays * 24 * 60 * 60 * 1000);
+  const msRemaining = endDate.getTime() - now.getTime();
+  const daysRemaining = Math.max(0, Math.ceil(msRemaining / (24 * 60 * 60 * 1000)));
+  const isTimeExpired = msRemaining <= 0;
 
-export const buildMonthlyRequestIncrementPatch = (
-  user: AppUser,
-  settings?: ClubSettings | null,
-  now: Date = new Date()
-): Pick<
-  AppUser,
-  | 'monthlyRequestsCount'
-  | 'monthlyRequestsPeriod'
-  | 'freeMonthlyLimit'
-  | 'plan'
-  | 'subscriptionStatus'
-> => {
-  const currentKey = getCurrentMonthKey(now);
-  const currentUsed = getEffectiveMonthlyRequestsUsed(user, now);
+  const maxDishesAllowed =
+    typeof chefUser?.trialMaxDishesSold === 'number' && chefUser.trialMaxDishesSold >= 1
+      ? Math.floor(chefUser.trialMaxDishesSold)
+      : cfg.trialMaxDishesSold;
+
+  const safeSold = Math.max(0, Math.floor(dishesSold));
+  const dishesRemaining = Math.max(0, maxDishesAllowed - safeSold);
+  const isDishesLimitReached = safeSold >= maxDishesAllowed;
+  const isTrialExhausted = !clubActive && (isTimeExpired || isDishesLimitReached);
+  const isBlockedForNewOrders = cfg.limitsEnabled && isTrialExhausted;
+
+  let effectiveCommissionPct = standardCommissionPct;
+  if (clubActive) {
+    effectiveCommissionPct = cfg.clubCommissionPct;
+  } else if (!isTrialExhausted) {
+    effectiveCommissionPct = cfg.trialCommissionPct;
+  }
+
   return {
-    monthlyRequestsPeriod: currentKey,
-    monthlyRequestsCount: currentUsed + 1,
-    freeMonthlyLimit: getUserFreeMonthlyLimit(user, settings),
-    plan: user.plan || 'free',
-    subscriptionStatus: user.subscriptionStatus || 'inactive',
+    isClubActive: clubActive,
+    trialStartDate: startDate,
+    trialEndDate: endDate,
+    daysRemaining,
+    isTimeExpired,
+    dishesSold: safeSold,
+    maxDishesAllowed,
+    dishesRemaining,
+    isDishesLimitReached,
+    isTrialExhausted,
+    isBlockedForNewOrders,
+    effectiveCommissionPct,
   };
+};
+
+export const findChefUserAccount = (
+  chef: Chef | null | undefined,
+  users: AppUser[]
+): AppUser | null => {
+  if (!chef) return null;
+  const cleanEmail = (chef.email || '').trim().toLowerCase();
+  return (
+    users.find(
+      (u) =>
+        (chef.userId && u.id === chef.userId) ||
+        (chef.authUid && (u.authUid === chef.authUid || u.id === chef.authUid)) ||
+        u.id === chef.id ||
+        `chef-${u.id}` === chef.id ||
+        (cleanEmail && u.email.trim().toLowerCase() === cleanEmail)
+    ) || null
+  );
 };
 
 export const buildTestClubActivationPatch = (
@@ -222,19 +297,6 @@ export const formatSubscriptionEndDateIt = (isoDate?: string): string => {
   } catch {
     return isoDate.slice(0, 10);
   }
-};
-
-export const getSubscriptionStatusLabelIt = (
-  user?: AppUser | null,
-  now: Date = new Date()
-): string => {
-  if (!user) return 'Piano Base';
-  const active = isMesaClubActive(user, now);
-  const status = getUserSubscriptionStatus(user, now);
-  if (active && status === 'trial') return 'MESA Club (Prova attiva)';
-  if (active) return 'MESA Club (Attivo)';
-  if (user.plan === 'club' && status === 'inactive') return 'MESA Club (Scaduto)';
-  return 'Piano Base (Gratuito)';
 };
 
 export interface ClubStripeReturnResult {
@@ -288,7 +350,7 @@ export const startStripeClubSubscriptionCheckout = async (
   if (!fbUser) {
     return {
       ok: false,
-      error: 'Sessione utente non attiva. Effettua nuovamente l\'accesso per abbonarti.',
+      error: 'Sessione Cuoco non attiva. Effettua nuovamente l\'accesso per abbonarti.',
     };
   }
 
@@ -365,7 +427,7 @@ export const openStripeClubBillingPortal = async (
   if (!fbUser) {
     return {
       ok: false,
-      error: 'Sessione utente non attiva. Effettua nuovamente l\'accesso.',
+      error: 'Sessione Cuoco non attiva. Effettua nuovamente l\'accesso.',
     };
   }
 

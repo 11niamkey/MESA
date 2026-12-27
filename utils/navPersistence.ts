@@ -57,11 +57,10 @@ const CLIENT_TABS = new Set<PersistedPersonalTab>([
   'profile',
   'addresses',
   'orders',
-  'mesa-club',
   'client-payments',
 ]);
 
-const ADMIN_TABS = new Set<PersistedPersonalTab>(['profile', 'addresses', 'mesa-club']);
+const ADMIN_TABS = new Set<PersistedPersonalTab>(['profile', 'addresses']);
 
 export const resolvePersonalTab = (
   role: AppUser['role'],

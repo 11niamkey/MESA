@@ -15,10 +15,13 @@ const STRIPE_SECRET_KEY = defineSecret('STRIPE_SECRET_KEY');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 
 const DELIVERY_FEE_CENTS = 250; // € 2,50
-const DEFAULT_COMMISSION_PCT = 12; // 12%
-const DEFAULT_FREE_MONTHLY_LIMIT = 3;
-const DEFAULT_CLUB_MONTHLY_CENTS = 499; // € 4,99 / mese
-const DEFAULT_CLUB_ANNUAL_CENTS = 3990; // € 39,90 / anno
+const DEFAULT_COMMISSION_PCT = 12; // 12% standard
+const DEFAULT_TRIAL_MAX_DISHES_SOLD = 10; // 10 piatti nel 1° mese di prova gratuita
+const DEFAULT_TRIAL_DURATION_DAYS = 30;
+const DEFAULT_TRIAL_COMMISSION_PCT = 0; // 0% durante i 10 piatti del 1° mese
+const DEFAULT_CLUB_COMMISSION_PCT = 6; // 6% con abbonamento MESA Club Cuoco
+const DEFAULT_CLUB_MONTHLY_CENTS = 1990; // € 19,90 / mese
+const DEFAULT_CLUB_ANNUAL_CENTS = 17900; // € 179,00 / anno
 
 const getCurrentMonthKeyServer = (date: Date = new Date()): string => {
   const year = date.getUTCFullYear();
@@ -181,46 +184,22 @@ export const createStripeCheckoutSession = onRequest(
       }
 
       const rawCommission = Number(paymentSettings.platformCommissionPct);
-      const platformFeePct = Number.isFinite(rawCommission)
+      const standardFeePct = Number.isFinite(rawCommission)
         ? Math.min(100, Math.max(0, rawCommission))
         : DEFAULT_COMMISSION_PCT;
       const stripeConnectGlobalEnabled = Boolean(paymentSettings.stripeConnectEnabled);
 
-      // 2b. Verifica eventuale limite mensile Piano Base (se non in modalità "Beta aperta")
-      const [clubSettingsSnap, customerUserSnap] = await Promise.all([
-        db.doc('settings/club').get(),
-        db.collection('users').doc(decodedToken.uid).get(),
-      ]);
+      // 2b. Legge le impostazioni MESA Club Cuoco (clienti sempre gratuiti senza limiti!)
+      const clubSettingsSnap = await db.doc('settings/club').get();
       const clubSettings = clubSettingsSnap.exists ? clubSettingsSnap.data() || {} : {};
-      const customerUserData = customerUserSnap.exists ? customerUserSnap.data() || {} : {};
-      const limitsEnabled = clubSettings.limitsEnabled !== false;
-      if (
-        limitsEnabled &&
-        customerUserData.role !== 'admin' &&
-        !isServerUserClubActive(customerUserData)
-      ) {
-        const currentMonthKey = getCurrentMonthKeyServer();
-        const usedCount =
-          customerUserData.monthlyRequestsPeriod === currentMonthKey
-            ? Math.max(0, Math.floor(Number(customerUserData.monthlyRequestsCount) || 0))
-            : 0;
-        const userLimit =
-          Number.isFinite(Number(customerUserData.freeMonthlyLimit)) &&
-          Number(customerUserData.freeMonthlyLimit) >= 1
-            ? Math.floor(Number(customerUserData.freeMonthlyLimit))
-            : Number.isFinite(Number(clubSettings.freeMonthlyLimit)) &&
-                Number(clubSettings.freeMonthlyLimit) >= 1
-              ? Math.floor(Number(clubSettings.freeMonthlyLimit))
-              : DEFAULT_FREE_MONTHLY_LIMIT;
-
-        if (usedCount >= userLimit) {
-          res.status(403).json({
-            code: 'FREE_MONTHLY_LIMIT_REACHED',
-            error: `Hai raggiunto il limite di ${userLimit} richieste mensili del Piano Base. Passa a MESA Club per continuare senza limiti.`,
-          });
-          return;
-        }
-      }
+      const trialCommissionPct =
+        Number.isFinite(Number(clubSettings.trialCommissionPct)) && Number(clubSettings.trialCommissionPct) >= 0
+          ? Math.min(100, Number(clubSettings.trialCommissionPct))
+          : DEFAULT_TRIAL_COMMISSION_PCT;
+      const clubCommissionPct =
+        Number.isFinite(Number(clubSettings.clubCommissionPct)) && Number(clubSettings.clubCommissionPct) >= 0
+          ? Math.min(100, Number(clubSettings.clubCommissionPct))
+          : DEFAULT_CLUB_COMMISSION_PCT;
 
       // 3. Verifica Stripe Secret Key
       let stripe: Stripe;
@@ -368,6 +347,71 @@ export const createStripeCheckoutSession = onRequest(
       }
 
       const totalCents = subtotalCents + deliveryFeeCents;
+
+      // Determina la commissione effettiva del Cuoco:
+      // - MESA Club attivo -> clubCommissionPct (6%)
+      // - 1° Mese di Prova (<= 10 piatti e <= 30 gg) -> trialCommissionPct (0%)
+      // - Fallback standard -> standardFeePct (12%)
+      let platformFeePct = standardFeePct;
+      const linkedChefUserId = cleanText(
+        chefData.userId || chefData.authUid || chefId.replace(/^chef-/, ''),
+        80
+      );
+      if (linkedChefUserId) {
+        const chefUserSnap = await db.collection('users').doc(linkedChefUserId).get();
+        if (chefUserSnap.exists) {
+          const chefUserData = chefUserSnap.data() || {};
+          if (isServerUserClubActive(chefUserData)) {
+            platformFeePct = clubCommissionPct;
+          } else {
+            const trialDays =
+              Number.isFinite(Number(clubSettings.trialDurationDays)) &&
+              Number(clubSettings.trialDurationDays) >= 1
+                ? Math.floor(Number(clubSettings.trialDurationDays))
+                : DEFAULT_TRIAL_DURATION_DAYS;
+            const trialMaxDishes =
+              Number.isFinite(Number(chefUserData.trialMaxDishesSold)) &&
+              Number(chefUserData.trialMaxDishesSold) >= 1
+                ? Math.floor(Number(chefUserData.trialMaxDishesSold))
+                : Number.isFinite(Number(clubSettings.trialMaxDishesSold)) &&
+                    Number(clubSettings.trialMaxDishesSold) >= 1
+                  ? Math.floor(Number(clubSettings.trialMaxDishesSold))
+                  : DEFAULT_TRIAL_MAX_DISHES_SOLD;
+
+            const chefOrdersSnap = await db
+              .collection('orders')
+              .where('chefId', '==', chefId)
+              .get();
+            const soldDishesCount = chefOrdersSnap.docs.reduce((sum, d) => {
+              const od = d.data() || {};
+              if (od.status === 'CANCELLED' || od.status === 'REJECTED') return sum;
+              const items = Array.isArray(od.items) ? od.items : [];
+              return (
+                sum +
+                items.reduce((acc: number, it: any) => acc + Math.max(1, Number(it?.quantity) || 1), 0)
+              );
+            }, 0);
+
+            const startIso = cleanText(chefUserData.trialStartedAt, 40);
+            const startMs = startIso ? new Date(startIso).getTime() : Date.now();
+            const isTimeExpired =
+              !Number.isNaN(startMs) && Date.now() - startMs > trialDays * 24 * 60 * 60 * 1000;
+            const isTrialExhausted = isTimeExpired || soldDishesCount >= trialMaxDishes;
+
+            if (!isTrialExhausted) {
+              platformFeePct = trialCommissionPct;
+            } else if (clubSettings.limitsEnabled !== false) {
+              res.status(403).json({
+                code: 'CHEF_TRIAL_EXPIRED',
+                error:
+                  'Questa cucina ha completato il mese di prova gratuito e non può ricevere nuovi ordini finché lo chef non attiva MESA Club.',
+              });
+              return;
+            }
+          }
+        }
+      }
+
       const platformFeeCents = Math.round(totalCents * (platformFeePct / 100));
       const chefNetCents = Math.max(0, totalCents - platformFeeCents);
 
@@ -608,10 +652,10 @@ export const createStripeClubCheckoutSession = onRequest(
               product_data: {
                 name:
                   billingInterval === 'annual'
-                    ? 'MESA Club — Piano Annuale'
-                    : 'MESA Club — Piano Mensile',
+                    ? 'MESA Club Cuoco — Piano Annuale'
+                    : 'MESA Club Cuoco — Piano Mensile',
                 description:
-                  'Richieste e ordini illimitati ogni mese, badge esclusivo MESA Club e accesso prioritario alle cucine.',
+                  'Piatti vendibili illimitati, commissione MESA ridotta al 6% e badge ufficiale MESA Club Cuoco.',
               },
             },
           };
