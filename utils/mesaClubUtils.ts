@@ -5,6 +5,7 @@ import {
   ClubBillingInterval,
   ClubSettings,
   Order,
+  PlanHistoryEntry,
   SubscriptionStatus,
   UserPlan,
 } from '../types';
@@ -257,8 +258,17 @@ export const findChefUserAccount = (
 export const buildTestClubActivationPatch = (
   interval: ClubBillingInterval = 'monthly',
   asTrial = false
-): Pick<AppUser, 'plan' | 'subscriptionStatus' | 'subscriptionEndDate' | 'billingInterval'> => {
-  const endDate = new Date();
+): Pick<
+  AppUser,
+  | 'plan'
+  | 'subscriptionStatus'
+  | 'subscriptionStartedAt'
+  | 'subscriptionEndDate'
+  | 'planUpdatedAt'
+  | 'billingInterval'
+> => {
+  const now = new Date();
+  const endDate = new Date(now.getTime());
   if (asTrial) {
     endDate.setDate(endDate.getDate() + 14);
   } else if (interval === 'annual') {
@@ -266,23 +276,61 @@ export const buildTestClubActivationPatch = (
   } else {
     endDate.setMonth(endDate.getMonth() + 1);
   }
+  const nowIso = now.toISOString();
 
   return {
     plan: 'club',
     subscriptionStatus: asTrial ? 'trial' : 'active',
     billingInterval: interval,
+    subscriptionStartedAt: nowIso,
+    planUpdatedAt: nowIso,
     subscriptionEndDate: endDate.toISOString(),
   };
 };
 
 export const buildClubDeactivationPatch = (): Pick<
   AppUser,
-  'plan' | 'subscriptionStatus' | 'subscriptionEndDate'
+  'plan' | 'subscriptionStatus' | 'subscriptionEndDate' | 'planUpdatedAt'
 > => ({
   plan: 'free',
   subscriptionStatus: 'inactive',
   subscriptionEndDate: '',
+  planUpdatedAt: new Date().toISOString(),
 });
+
+export const appendPlanHistoryEntry = (
+  user: AppUser,
+  entry: Omit<PlanHistoryEntry, 'id' | 'timestamp'> & { timestamp?: string }
+): PlanHistoryEntry[] => {
+  const existing = Array.isArray(user.planHistory) ? user.planHistory : [];
+  const nextEntry: PlanHistoryEntry = {
+    id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: entry.timestamp || new Date().toISOString(),
+    action: entry.action,
+    plan: entry.plan,
+    ...(entry.billingInterval ? { billingInterval: entry.billingInterval } : {}),
+    source: entry.source,
+    ...(entry.note ? { note: entry.note } : {}),
+  };
+  return [nextEntry, ...existing].slice(0, 20);
+};
+
+export const formatDateTimeIt = (isoDate?: string): string => {
+  if (!isoDate) return '—';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  try {
+    return parsed.toLocaleString('it-IT', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return isoDate.slice(0, 16).replace('T', ' ');
+  }
+};
 
 export const formatSubscriptionEndDateIt = (isoDate?: string): string => {
   if (!isoDate) return '—';

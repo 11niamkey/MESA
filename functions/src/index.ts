@@ -980,6 +980,7 @@ export const stripeWebhook = onRequest(
             endIso = fallbackEnd.toISOString();
           }
 
+          const nowIso = new Date().toISOString();
           await db
             .collection('users')
             .doc(clubUserId)
@@ -988,7 +989,17 @@ export const stripeWebhook = onRequest(
                 plan: 'club',
                 subscriptionStatus: subStatus,
                 billingInterval,
+                subscriptionStartedAt: nowIso,
+                planUpdatedAt: nowIso,
                 subscriptionEndDate: endIso,
+                planHistory: admin.firestore.FieldValue.arrayUnion({
+                  id: `stripe-${Date.now()}`,
+                  action: 'activated_club',
+                  plan: 'club',
+                  billingInterval,
+                  source: 'stripe',
+                  timestamp: nowIso,
+                }),
                 ...(customerId ? { stripeCustomerId: customerId } : {}),
                 ...(subscriptionId ? { stripeSubscriptionId: subscriptionId } : {}),
               },

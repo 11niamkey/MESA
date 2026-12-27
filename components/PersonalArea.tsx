@@ -14,6 +14,7 @@ import {
   DEFAULT_CLUB_SETTINGS,
   countChefDishesSold,
   evaluateChefTrialStatus,
+  formatSubscriptionEndDateIt,
   isMesaClubActive,
   normalizeClubSettings,
 } from '../utils/mesaClubUtils';
@@ -651,6 +652,100 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Barra Stato Piano Cuoco SEMPRE VISIBILE su tutte le schede dell'Area Cuoco */}
+        {currentUser.role === 'chef' && chefTrialStatus && (
+          <div
+            className={`relative z-10 mt-6 pt-5 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+              chefTrialStatus.isClubActive
+                ? 'border-amber-400/30'
+                : chefTrialStatus.isTrialExhausted
+                  ? 'border-red-400/30'
+                  : 'border-emerald-500/30'
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 min-w-0">
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                    chefTrialStatus.isClubActive
+                      ? 'bg-amber-400 text-black'
+                      : chefTrialStatus.isTrialExhausted
+                        ? 'bg-red-500 text-white'
+                        : 'bg-emerald-500 text-black'
+                  }`}
+                >
+                  <Crown className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                    Il Tuo Piano Attuale
+                  </p>
+                  <p className="text-sm sm:text-base font-black text-white leading-tight">
+                    {chefTrialStatus.isClubActive
+                      ? `MESA Club ${
+                          currentUser.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
+                        } • Commissione ${normalizedClubSettings.clubCommissionPct}%`
+                      : chefTrialStatus.isTrialExhausted
+                        ? '1° Mese di Prova Concluso'
+                        : `1° Mese di Prova Gratuita • ${normalizedClubSettings.trialCommissionPct}% Commissione`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                {chefTrialStatus.isClubActive ? (
+                  <>
+                    <span className="px-3 py-1 rounded-xl bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                      Piatti illimitati ({chefTrialStatus.dishesSold} venduti)
+                    </span>
+                    {currentUser.subscriptionEndDate && (
+                      <span className="px-3 py-1 rounded-xl bg-white/10 text-gray-200 border border-white/15">
+                        Rinnovo / Scadenza: {formatSubscriptionEndDateIt(currentUser.subscriptionEndDate)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span
+                      className={`px-3 py-1 rounded-xl border ${
+                        chefTrialStatus.dishesRemaining === 0
+                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                      }`}
+                    >
+                      {chefTrialStatus.dishesRemaining} piatti rimanenti ({chefTrialStatus.dishesSold}/
+                      {chefTrialStatus.maxDishesAllowed} venduti)
+                    </span>
+                    <span
+                      className={`px-3 py-1 rounded-xl border ${
+                        chefTrialStatus.daysRemaining === 0
+                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
+                          : 'bg-white/10 text-gray-200 border-white/15'
+                      }`}
+                    >
+                      {chefTrialStatus.daysRemaining > 0
+                        ? `${chefTrialStatus.daysRemaining} giorni rimanenti`
+                        : '30 giorni scaduti'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('mesa-club')}
+              className={`min-h-[42px] px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shrink-0 transition-all self-start lg:self-auto ${
+                chefTrialStatus.isClubActive
+                  ? 'bg-white/10 hover:bg-amber-400 hover:text-black text-amber-300 border border-amber-400/30'
+                  : 'bg-amber-400 hover:bg-amber-300 text-black shadow-lg'
+              }`}
+            >
+              {chefTrialStatus.isClubActive ? 'Gestisci Piano →' : 'Passa a MESA Club →'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Banner avviso Cuoco se la prova gratuita del 1° mese (10 piatti / 30 gg) è conclusa */}

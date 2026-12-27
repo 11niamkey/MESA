@@ -50,6 +50,7 @@ import { MesaClubLimitModal } from './components/MesaClubLimitModal';
 import { ClubManageAction } from './components/MesaClubSection';
 import {
   DEFAULT_CLUB_SETTINGS,
+  appendPlanHistoryEntry,
   buildClubDeactivationPatch,
   buildTestClubActivationPatch,
   consumeClubReturnParams,
@@ -3788,7 +3789,13 @@ function App() {
     }
 
     const patch = buildTestClubActivationPatch(interval, false);
-    const updatedUser: AppUser = { ...currentUser, ...patch };
+    const nextHistory = appendPlanHistoryEntry(currentUser, {
+      action: 'activated_club',
+      plan: 'club',
+      billingInterval: interval,
+      source: 'chef_test',
+    });
+    const updatedUser: AppUser = { ...currentUser, ...patch, planHistory: nextHistory };
     await handleUpdateUser(updatedUser);
 
     setIsClubLimitModalOpen(false);
@@ -3832,9 +3839,15 @@ function App() {
     }
 
     if (action === 'cancel_test') {
+      const nextHistory = appendPlanHistoryEntry(currentUser, {
+        action: 'deactivated_club',
+        plan: 'free',
+        source: 'chef_test',
+      });
       const updatedUser: AppUser = {
         ...currentUser,
         ...buildClubDeactivationPatch(),
+        planHistory: nextHistory,
       };
       await handleUpdateUser(updatedUser);
       return { ok: true };
@@ -3842,9 +3855,16 @@ function App() {
 
     const nextInterval: ClubBillingInterval =
       action === 'switch_annual' ? 'annual' : 'monthly';
+    const nextHistory = appendPlanHistoryEntry(currentUser, {
+      action: 'switched_interval',
+      plan: 'club',
+      billingInterval: nextInterval,
+      source: 'chef_test',
+    });
     const updatedUser: AppUser = {
       ...currentUser,
       ...buildTestClubActivationPatch(nextInterval, false),
+      planHistory: nextHistory,
     };
     await handleUpdateUser(updatedUser);
     return { ok: true };

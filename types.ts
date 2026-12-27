@@ -183,6 +183,16 @@ export type SubscriptionStatus = 'active' | 'inactive' | 'trial';
 
 export type ClubBillingInterval = 'monthly' | 'annual';
 
+export interface PlanHistoryEntry {
+  id: string;
+  action: 'activated_club' | 'switched_interval' | 'deactivated_club' | 'trial_started';
+  plan: UserPlan;
+  billingInterval?: ClubBillingInterval;
+  source: 'chef_test' | 'stripe' | 'admin';
+  timestamp: string;
+  note?: string;
+}
+
 export interface ClubSettings {
   limitsEnabled: boolean;
   trialMaxDishesSold: number;
@@ -302,10 +312,13 @@ export interface AppUser {
   commissionRate?: number;
   plan?: UserPlan;
   subscriptionStatus?: SubscriptionStatus;
+  subscriptionStartedAt?: string;
   subscriptionEndDate?: string;
+  planUpdatedAt?: string;
   billingInterval?: ClubBillingInterval;
   trialStartedAt?: string;
   trialMaxDishesSold?: number;
+  planHistory?: PlanHistoryEntry[];
   freeMonthlyLimit?: number;
   monthlyRequestsCount?: number;
   monthlyRequestsPeriod?: string;
