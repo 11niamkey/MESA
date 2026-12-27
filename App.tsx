@@ -4660,6 +4660,10 @@ function App() {
         onChangeAddress={() => setIsAddressGateOpen(true)}
         personalTab={personalTab}
         onSelectPersonalTab={setPersonalTab}
+        adminTab={adminTab}
+        onSelectAdminTab={setAdminTab}
+        adminPendingAppsCount={chefApplications.filter((a) => a.status === 'pending').length}
+        adminUnreadClubCount={unreadClubAlerts.length}
       />
       
       {currentView === ViewState.HOME && (
@@ -5350,10 +5354,14 @@ function App() {
         userRole={currentUser?.role}
         personalTab={personalTab}
         onSelectPersonalTab={setPersonalTab}
+        adminTab={adminTab}
+        onSelectAdminTab={setAdminTab}
+        adminPendingAppsCount={chefApplications.filter((a) => a.status === 'pending').length}
+        adminUnreadClubCount={unreadClubAlerts.length}
       />
 
       {/* Glovo-style Sticky Floating Cart Bar - Non-intrusive, dismissible & non-blocking */}
-      {currentUser?.role !== 'chef' && cartCount > 0 && !isCartOpen && !isCartBarDismissed && (
+      {currentUser?.role !== 'chef' && currentUser?.role !== 'admin' && cartCount > 0 && !isCartOpen && !isCartBarDismissed && (
         <div 
           className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg bg-orange-600 hover:bg-orange-700 text-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-2xl shadow-orange-950/30 border border-orange-500 flex items-center justify-between cursor-pointer transition-all transform hover:scale-[1.01] active:scale-95 animate-fade-in-up group" 
           onClick={() => setIsCartOpen(true)}

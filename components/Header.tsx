@@ -1,8 +1,9 @@
 
 import React from 'react';
-import { ShoppingBag, UtensilsCrossed, Home, User, ChefHat, Heart, ClipboardList, Share2, Compass, ShieldCheck, MapPin, Smartphone, Crown, Wallet } from 'lucide-react';
+import { ShoppingBag, UtensilsCrossed, Home, User, ChefHat, Heart, ClipboardList, Share2, Compass, ShieldCheck, MapPin, Smartphone, Crown, Wallet, FileText, Users, Landmark, Eye } from 'lucide-react';
 import { ViewState, AppUser } from '../types';
 import { PersistedPersonalTab } from '../utils/navPersistence';
+import { AdminTabKey } from '../utils/historyNav';
 
 interface HeaderProps {
   cartCount: number;
@@ -22,6 +23,10 @@ interface HeaderProps {
   onChangeAddress?: () => void;
   personalTab?: PersistedPersonalTab;
   onSelectPersonalTab?: (tab: PersistedPersonalTab) => void;
+  adminTab?: AdminTabKey;
+  onSelectAdminTab?: (tab: AdminTabKey) => void;
+  adminPendingAppsCount?: number;
+  adminUnreadClubCount?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({ 
@@ -40,6 +45,10 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeAddress,
   personalTab,
   onSelectPersonalTab,
+  adminTab,
+  onSelectAdminTab,
+  adminPendingAppsCount = 0,
+  adminUnreadClubCount = 0,
 }) => {
   const roleTheme = (() => {
     if (
@@ -143,7 +152,120 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Center Nav (Tablet & Desktop) */}
-          {currentUser?.role === 'chef' && onSelectPersonalTab ? (
+          {currentUser?.role === 'admin' && onSelectAdminTab ? (
+            <nav className="hidden md:flex items-center gap-2.5 lg:gap-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('orders');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'orders'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Ordini</span>
+                {orderCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full bg-orange-500 text-black shrink-0">
+                    {orderCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('club-chefs');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'club-chefs'
+                    ? 'text-amber-400'
+                    : 'text-amber-300/80 hover:text-amber-300'
+                }`}
+              >
+                <Crown className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Abbonamenti</span>
+                {adminUnreadClubCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full bg-red-600 text-white animate-pulse shrink-0">
+                    +{adminUnreadClubCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('applications');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'applications'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Candidature</span>
+                {adminPendingAppsCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full bg-red-600 text-white animate-pulse shrink-0">
+                    {adminPendingAppsCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('chefs');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'chefs'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <ChefHat className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Cuochi</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('users');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'users'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Users className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Utenti</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectAdminTab('accounting');
+                  onNavigate(ViewState.ADMIN_DASHBOARD);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.ADMIN_DASHBOARD && adminTab === 'accounting'
+                    ? 'text-violet-300'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Landmark className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Conti</span>
+              </button>
+            </nav>
+          ) : currentUser?.role === 'chef' && onSelectPersonalTab ? (
             <nav className="hidden md:flex items-center gap-3 lg:gap-5 shrink-0">
               <button
                 type="button"
@@ -316,7 +438,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {currentUser?.role !== 'chef' && (
+            {currentUser?.role !== 'chef' && currentUser?.role !== 'admin' && (
               <button
                 type="button"
                 onClick={() => onNavigate(ViewState.FAVORITES)}
@@ -331,13 +453,37 @@ export const Header: React.FC<HeaderProps> = ({
             {currentUser?.role === 'admin' && (
               <button
                 type="button"
-                onClick={() => onNavigate(ViewState.ADMIN_DASHBOARD)}
-                className="flex px-2.5 py-1.5 sm:px-3 sm:py-2 border leading-none font-black uppercase tracking-wider rounded-xl transition-all shadow-md hover:scale-105 active:scale-95 items-center gap-1.5 bg-orange-500 hover:bg-orange-600 border-orange-600 text-black text-[9px] sm:text-[10px] whitespace-nowrap shrink-0"
-                title="Vai alla Dashboard Amministratore"
+                onClick={() =>
+                  onNavigate(
+                    currentView === ViewState.ADMIN_DASHBOARD
+                      ? ViewState.HOME
+                      : ViewState.ADMIN_DASHBOARD
+                  )
+                }
+                className={`flex px-2.5 py-1.5 sm:px-3 sm:py-2 border leading-none font-black uppercase tracking-wider rounded-xl transition-all shadow-md hover:scale-105 active:scale-95 items-center gap-1.5 text-[9px] sm:text-[10px] whitespace-nowrap shrink-0 ${
+                  currentView === ViewState.ADMIN_DASHBOARD
+                    ? 'bg-white/10 hover:bg-white/20 border-violet-400/40 text-violet-200'
+                    : 'bg-orange-500 hover:bg-orange-600 border-orange-600 text-black'
+                }`}
+                title={
+                  currentView === ViewState.ADMIN_DASHBOARD
+                    ? 'Anteprima Vetrina Cliente'
+                    : 'Torna alla Dashboard Amministratore'
+                }
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-black shrink-0" />
-                <span className="hidden xl:inline whitespace-nowrap">Area Admin</span>
-                <span className="inline xl:hidden whitespace-nowrap">Admin</span>
+                {currentView === ViewState.ADMIN_DASHBOARD ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden xl:inline whitespace-nowrap">Anteprima Sito</span>
+                    <span className="inline xl:hidden whitespace-nowrap">Sito</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-black shrink-0" />
+                    <span className="hidden xl:inline whitespace-nowrap">Area Admin</span>
+                    <span className="inline xl:hidden whitespace-nowrap">Admin</span>
+                  </>
+                )}
               </button>
             )}
 
