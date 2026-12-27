@@ -5,6 +5,9 @@ import { AppUser } from '../types';
 
 const LOCAL_TOKEN_STORAGE_KEY = 'mesa_fcm_push_token_v1';
 const LOCAL_TOKEN_DOC_ID_KEY = 'mesa_fcm_push_doc_id_v1';
+// Chiave pubblica Web Push (VAPID) del progetto Firebase MESA Italia (mesa-app-59376)
+const DEFAULT_MESA_VAPID_KEY =
+  'BFESqAcuoAESmTKDGzEBhXJYL2aV5p04ail21lxyzDNrPXLFsvGH486Hs8_2_fOUMmQiG7K6x2RmCbh7-eTckLk';
 
 export interface PushSupportInfo {
   supported: boolean;
@@ -84,17 +87,19 @@ export const loadPushVapidKey = async (): Promise<string> => {
   ).trim();
   if (envKey) return envKey;
 
-  if (!isFirebaseConfigured || !db) return '';
-  try {
-    const snap = await getDoc(doc(db, 'settings', 'notifications'));
-    if (snap.exists()) {
-      const data = snap.data() as { vapidKey?: string };
-      return (data?.vapidKey || '').trim();
+  if (isFirebaseConfigured && db) {
+    try {
+      const snap = await getDoc(doc(db, 'settings', 'notifications'));
+      if (snap.exists()) {
+        const data = snap.data() as { vapidKey?: string };
+        const saved = (data?.vapidKey || '').trim();
+        if (saved) return saved;
+      }
+    } catch {
+      // Fallback alla chiave pubblica predefinita se offline o regola non ancora attiva
     }
-  } catch {
-    // Fallback silenzioso se offline o regola non ancora attiva
   }
-  return '';
+  return DEFAULT_MESA_VAPID_KEY;
 };
 
 export const savePushVapidKey = async (vapidKey: string): Promise<{ ok: boolean; message: string }> => {
