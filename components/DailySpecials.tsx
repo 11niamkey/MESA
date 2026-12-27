@@ -3,6 +3,7 @@ import { Sparkles, Heart, Clock, Utensils, Info, ChevronRight } from 'lucide-rea
 import { Dish, Chef } from '../types';
 import { isItemAvailableSoon, getDishUnavailableLabel } from '../utils/chefUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
+import { useLanguage, translateUnavailableLabel } from '../utils/i18n';
 
 interface DailySpecialsProps {
   chefs: Chef[];
@@ -38,6 +39,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
   favorites,
   onToggleFavorite,
 }) => {
+  const { lang, tr } = useLanguage();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const specials = useMemo(() => {
@@ -102,10 +104,10 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
           </div>
           <h2 className="text-base sm:text-xl font-black text-orange-600 tracking-tight whitespace-nowrap truncate">
-            Piatti del Giorno
+            {tr('Piatti del Giorno', "Today's Specials")}
           </h2>
           <span className="hidden md:inline-block text-[10px] font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">
-            • {specials.length} proposte selezionate
+            • {specials.length} {tr('proposte selezionate', 'selected dishes')}
           </span>
         </div>
 
@@ -113,9 +115,9 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
           type="button"
           onClick={handleScrollNext}
           className="inline-flex items-center gap-0.5 text-[11px] font-black text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-full transition-colors shrink-0 whitespace-nowrap"
-          aria-label="Scorri i Piatti del Giorno"
+          aria-label={tr('Scorri i Piatti del Giorno', "Scroll Today's Specials")}
         >
-          <span>Scorri</span>
+          <span>{tr('Scorri', 'Scroll')}</span>
           <span aria-hidden="true">→</span>
           <ChevronRight className="w-3.5 h-3.5 hidden sm:inline" />
         </button>
@@ -144,7 +146,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
               <div className="absolute top-2 left-2">
                 <span className="bg-orange-600 text-white text-[8.5px] font-black px-2 py-0.5 rounded-lg uppercase tracking-wider shadow-md inline-flex items-center gap-1">
                   <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                  Speciale
+                  {tr('Speciale', 'Special')}
                 </span>
               </div>
 
@@ -189,13 +191,13 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
                   className="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95"
                 >
                   <Utensils className="w-3.5 h-3.5 shrink-0" />
-                  <span>Prenota Ora</span>
+                  <span>{tr('Prenota Ora', 'Order Now')}</span>
                 </button>
               ) : (
                 <div className="space-y-1">
                   <div className="w-full py-0.5 px-2 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-black uppercase tracking-wider text-[9px] flex items-center justify-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
-                    <span>{getDishUnavailableLabel(dish, chefs)}</span>
+                    <span>{translateUnavailableLabel(getDishUnavailableLabel(dish, chefs), lang)}</span>
                   </div>
                   <button
                     type="button"
@@ -206,7 +208,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
                     className="w-full py-1.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 font-black uppercase tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all active:scale-95"
                   >
                     <Info className="w-3 h-3 shrink-0" />
-                    <span>Scopri ricetta</span>
+                    <span>{tr('Scopri ricetta', 'View recipe')}</span>
                   </button>
                 </div>
               )}

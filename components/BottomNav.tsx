@@ -13,6 +13,7 @@ import {
 import { AppUser, ViewState } from '../types';
 import { PersistedPersonalTab } from '../utils/navPersistence';
 import { AdminTabKey } from '../utils/historyNav';
+import { useLanguage } from '../utils/i18n';
 
 interface BottomNavProps {
   currentView: ViewState;
@@ -43,6 +44,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   adminPendingAppsCount = 0,
   adminUnreadClubCount = 0,
 }) => {
+  const { tr } = useLanguage();
   const isAdminMode = userRole === 'admin';
   const isChefMode = userRole === 'chef';
 
@@ -55,10 +57,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       pulse?: boolean;
       isClub?: boolean;
     }> = [
-      { tab: 'orders', label: 'Ordini', icon: ClipboardList, badge: orderCount },
+      { tab: 'orders', label: tr('Ordini', 'Orders'), icon: ClipboardList, badge: orderCount },
       {
         tab: 'club-chefs',
-        label: 'Abbonati',
+        label: tr('Abbonati', 'Club'),
         icon: Crown,
         badge: adminUnreadClubCount,
         pulse: adminUnreadClubCount > 0,
@@ -66,13 +68,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       },
       {
         tab: 'applications',
-        label: 'Richieste',
+        label: tr('Richieste', 'Apps'),
         icon: FileText,
         badge: adminPendingAppsCount,
         pulse: adminPendingAppsCount > 0,
       },
-      { tab: 'chefs', label: 'Cuochi', icon: ChefHat },
-      { tab: 'accounting', label: 'Conti', icon: Landmark },
+      { tab: 'chefs', label: tr('Cuochi', 'Chefs'), icon: ChefHat },
+      { tab: 'accounting', label: tr('Conti', 'Finance'), icon: Landmark },
     ];
 
     return (
@@ -142,9 +144,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       isOrders?: boolean;
       isClub?: boolean;
     }> = [
-      { tab: 'chef-orders', label: 'Ordini', icon: ClipboardList, isOrders: true },
-      { tab: 'chef-menu', label: 'Miei Piatti', icon: UtensilsCrossed },
-      { tab: 'kitchen', label: 'Cucina', icon: ChefHat },
+      { tab: 'chef-orders', label: tr('Ordini', 'Orders'), icon: ClipboardList, isOrders: true },
+      { tab: 'chef-menu', label: tr('Miei Piatti', 'My Dishes'), icon: UtensilsCrossed },
+      { tab: 'kitchen', label: tr('Cucina', 'Kitchen'), icon: ChefHat },
       { tab: 'mesa-club', label: 'MESA Club', icon: Crown, isClub: true },
     ];
 
@@ -209,10 +211,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   const navItems = [
     { view: ViewState.HOME, label: 'Home', icon: Home },
-    { view: ViewState.CHEFS, label: 'Cuochi', icon: ChefHat },
-    { view: ViewState.HERITAGE, label: 'Radici', icon: Compass },
-    { view: ViewState.ORDERS, label: 'Ordini', icon: ClipboardList },
-    { view: ViewState.FAVORITES, label: 'Preferiti', icon: Heart },
+    { view: ViewState.CHEFS, label: tr('Cuochi', 'Chefs'), icon: ChefHat },
+    { view: ViewState.HERITAGE, label: tr('Radici', 'Heritage'), icon: Compass },
+    { view: ViewState.ORDERS, label: tr('Ordini', 'Orders'), icon: ClipboardList },
+    { view: ViewState.FAVORITES, label: tr('Preferiti', 'Favorites'), icon: Heart },
   ];
 
   const activeTextClass = 'text-orange-500';

@@ -4,6 +4,7 @@ import { Chef, FilterState } from '../types';
 import { MOCK_CHEFS } from '../constants';
 import { CountryFlag } from './CountryFlag';
 import { isDishBookable } from '../utils/chefUtils';
+import { useLanguage } from '../utils/i18n';
 
 export const nationalityNames: Record<string, string[]> = {
   '🇮🇹': ['Italia', 'Italiano', 'Pizza', 'Pasta', 'Italy'],
@@ -107,6 +108,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onCartClick,
   showCartButton = true,
 }) => {
+  const { tr } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const categoryOptions: {
@@ -122,8 +124,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   }[] = [
     {
       name: 'Carne',
-      microLabel: 'Carne',
-      ariaLabel: 'Filtra piatti di Carne',
+      microLabel: tr('Carne', 'Meat'),
+      ariaLabel: tr('Filtra piatti di Carne', 'Filter Meat dishes'),
       circleIdleClass: 'bg-rose-50 border-rose-200 hover:bg-rose-100/80 hover:border-rose-400',
       circleActiveClass: 'bg-rose-100 border-rose-600 ring-2 ring-rose-500/30 shadow-md shadow-rose-500/20 scale-105',
       labelIdleClass: 'text-rose-900/80',
@@ -163,8 +165,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     },
     {
       name: 'Pesce',
-      microLabel: 'Pesce',
-      ariaLabel: 'Filtra piatti di Pesce',
+      microLabel: tr('Pesce', 'Fish'),
+      ariaLabel: tr('Filtra piatti di Pesce', 'Filter Fish dishes'),
       circleIdleClass: 'bg-sky-50 border-sky-200 hover:bg-sky-100/80 hover:border-sky-400',
       circleActiveClass: 'bg-sky-100 border-sky-600 ring-2 ring-sky-500/30 shadow-md shadow-sky-500/20 scale-105',
       labelIdleClass: 'text-sky-900/80',
@@ -202,8 +204,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     },
     {
       name: 'Piccante',
-      microLabel: 'Piccante',
-      ariaLabel: 'Filtra piatti Piccanti',
+      microLabel: tr('Piccante', 'Spicy'),
+      ariaLabel: tr('Filtra piatti Piccanti', 'Filter Spicy dishes'),
       circleIdleClass: 'bg-amber-50 border-red-200 hover:bg-red-50 hover:border-red-400',
       circleActiveClass: 'bg-red-100 border-red-600 ring-2 ring-red-500/30 shadow-md shadow-red-500/20 scale-105',
       labelIdleClass: 'text-red-900/80',
@@ -335,13 +337,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.onlyAvailableNow ? 1 : 0);
 
   const COMMON_ALLERGEN_FILTERS = [
-    { key: 'Glutine', label: 'Senza Glutine' },
-    { key: 'Latte', label: 'Senza Lattosio' },
-    { key: 'Uova', label: 'Senza Uova' },
-    { key: 'Arachidi', label: 'Senza Arachidi' },
-    { key: 'Frutta a guscio', label: 'Senza Frutta a guscio' },
-    { key: 'Crostacei', label: 'Senza Crostacei' },
-    { key: 'Soia', label: 'Senza Soia' },
+    { key: 'Glutine', label: tr('Senza Glutine', 'Gluten-Free') },
+    { key: 'Latte', label: tr('Senza Lattosio', 'Dairy-Free') },
+    { key: 'Uova', label: tr('Senza Uova', 'Egg-Free') },
+    { key: 'Arachidi', label: tr('Senza Arachidi', 'Peanut-Free') },
+    { key: 'Frutta a guscio', label: tr('Senza Frutta a guscio', 'Tree Nut-Free') },
+    { key: 'Crostacei', label: tr('Senza Crostacei', 'Shellfish-Free') },
+    { key: 'Soia', label: tr('Senza Soia', 'Soy-Free') },
   ];
 
   const toggleExcludeAllergen = (allergenKey: string) => {
@@ -377,7 +379,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </div>
               <input
                 type="text"
-                placeholder="Cerca piatti o ingredienti..."
+                placeholder={tr('Cerca piatti o ingredienti...', 'Search dishes or ingredients...')}
                 className="block w-full min-w-0 overflow-hidden text-ellipsis whitespace-nowrap pl-10 pr-9 py-2.5 sm:py-3 border-2 border-gray-100 rounded-2xl bg-gray-50/50 text-xs sm:text-sm font-bold focus:outline-none focus:border-orange-500 focus:bg-white transition-all shadow-inner placeholder-gray-400"
                 value={filters.search}
                 onChange={(e) => onFilterChange({ ...filters, search: e.target.value })}
@@ -386,7 +388,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 <button 
                   onClick={() => onFilterChange({ ...filters, search: '' })}
                   className="absolute inset-y-0 right-0 pr-3 sm:pr-4 flex items-center text-gray-400 hover:text-orange-600"
-                  title="Pulisci ricerca"
+                  title={tr('Pulisci ricerca', 'Clear search')}
                 >
                   <X className="w-4 h-4 shrink-0" />
                 </button>
@@ -397,7 +399,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               type="button"
               onClick={() => onFilterChange({ ...filters, onlyAvailableNow: !filters.onlyAvailableNow })}
               aria-pressed={Boolean(filters.onlyAvailableNow)}
-              title="Mostra solo piatti ordinabili subito"
+              title={tr('Mostra solo piatti ordinabili subito', 'Show only dishes available to order now')}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl border-2 text-[10px] font-black uppercase tracking-wider transition-all shrink-0 ${
                 filters.onlyAvailableNow
                   ? 'bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-600/20'
@@ -405,7 +407,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">Attivi ora</span>
+              <span className="whitespace-nowrap">{tr('Attivi ora', 'Available Now')}</span>
               {availableNowCount > 0 && (
                 <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none ${
                   filters.onlyAvailableNow ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'
@@ -424,7 +426,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Filtri</span>
+              <span className="hidden sm:inline">{tr('Filtri', 'Filters')}</span>
               {activeFiltersCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-600 text-black border-2 border-white rounded-full flex items-center justify-center text-[9px] font-black">
                   {activeFiltersCount}
@@ -440,9 +442,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             {/* Price Filter */}
             <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block">Prezzo Massimo Piatto</span>
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block">{tr('Prezzo Massimo Piatto', 'Max Dish Price')}</span>
                 <span className="text-sm font-black text-gray-900">
-                  {filters.maxPrice >= 50 ? 'Qualsiasi prezzo' : `Fino a € ${filters.maxPrice.toFixed(0)}`}
+                  {filters.maxPrice >= 50 ? tr('Qualsiasi prezzo', 'Any price') : `${tr('Fino a', 'Up to')} € ${filters.maxPrice.toFixed(0)}`}
                 </span>
               </div>
               <input
@@ -459,7 +461,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             {/* Complete Countries Grid */}
             <div>
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block mb-3">
-                Tutte le Nazioni Disponibili ({countryOptions.length})
+                {tr('Tutte le Nazioni Disponibili', 'All Available Countries')} ({countryOptions.length})
               </span>
               <div className="flex flex-wrap gap-2">
                 {countryOptions.map(country => {
@@ -487,7 +489,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <div className="pt-4 border-t border-gray-50">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Escludi Allergeni (Reg. UE 1169/2011)
+                  {tr('Escludi Allergeni (Reg. UE 1169/2011)', 'Exclude Allergens (EU Reg. 1169/2011)')}
                 </p>
                 {(filters.excludeAllergens?.length || 0) > 0 && (
                   <button
@@ -495,7 +497,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     onClick={() => onFilterChange({ ...filters, excludeAllergens: [] })}
                     className="text-[10px] font-black text-orange-600 uppercase hover:underline"
                   >
-                    Rimuovi ({filters.excludeAllergens?.length})
+                    {tr('Rimuovi', 'Clear')} ({filters.excludeAllergens?.length})
                   </button>
                 )}
               </div>
@@ -526,13 +528,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 onClick={resetFilters}
                 className="text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-black transition-colors"
               >
-                Resetta Tutti i Filtri
+                {tr('Resetta Tutti i Filtri', 'Reset All Filters')}
               </button>
               <button 
                 onClick={() => setIsExpanded(false)}
                 className="px-8 py-3 bg-black hover:bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all active:scale-95"
               >
-                Applica e Chiudi
+                {tr('Applica e Chiudi', 'Apply & Close')}
               </button>
             </div>
           </div>
@@ -595,7 +597,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1 w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-full bg-black text-white hover:bg-orange-600 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95 shadow-sm"
                 >
                   <X className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline whitespace-nowrap">Svuota</span>
+                  <span className="hidden sm:inline whitespace-nowrap">{tr('Svuota', 'Clear')}</span>
                 </button>
               )}
             </div>
@@ -630,7 +632,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         : 'font-bold text-orange-950/80'
                     }`}
                   >
-                    Carrello
+                    {tr('Carrello', 'Cart')}
                   </span>
                 </button>
               </div>

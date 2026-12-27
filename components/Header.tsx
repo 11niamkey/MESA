@@ -4,6 +4,7 @@ import { ShoppingBag, UtensilsCrossed, Home, User, ChefHat, Heart, ClipboardList
 import { ViewState, AppUser } from '../types';
 import { PersistedPersonalTab } from '../utils/navPersistence';
 import { AdminTabKey } from '../utils/historyNav';
+import { useLanguage } from '../utils/i18n';
 
 interface HeaderProps {
   cartCount: number;
@@ -50,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   adminPendingAppsCount = 0,
   adminUnreadClubCount = 0,
 }) => {
+  const { lang, toggleLang, tr } = useLanguage();
   const roleTheme = (() => {
     if (
       currentView === ViewState.ADMIN_DASHBOARD ||
@@ -66,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     if (currentUser?.role === 'chef' || currentView === ViewState.BECOME_CHEF) {
       return {
-        label: 'CUOCO',
+        label: tr('CUOCO', 'CHEF'),
         pillClass:
           'bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-500 hover:to-teal-600 border-emerald-300/50 shadow-emerald-950/60',
         badgeClass: 'bg-emerald-200 text-emerald-950',
@@ -75,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
       };
     }
     return {
-      label: currentUser?.role === 'client' ? 'CLIENTE' : 'OSPITE',
+      label: currentUser?.role === 'client' ? tr('CLIENTE', 'GUEST') : tr('OSPITE', 'GUEST'),
       pillClass:
         'bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 hover:from-orange-400 hover:to-amber-500 border-orange-300/50 shadow-orange-950/50',
       badgeClass: 'bg-black text-orange-400',
@@ -134,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <div className="hidden sm:flex items-center gap-1 min-w-0">
                     <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shrink-0"></span>
-                    <span className="text-[8px] font-black uppercase tracking-widest text-green-400 whitespace-nowrap">Copertura</span>
+                    <span className="text-[8px] font-black uppercase tracking-widest text-green-400 whitespace-nowrap">{tr('Copertura', 'Area')}</span>
                   </div>
                   <div className="flex items-center gap-1 min-w-0 w-full">
                     <span className="sm:hidden w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shrink-0"></span>
@@ -372,34 +374,34 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate(ViewState.CHEFS)}
-                title="Cuochi"
-                aria-label="Cuochi"
+                title={tr('Cuochi', 'Chefs')}
+                aria-label={tr('Cuochi', 'Chefs')}
                 className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.CHEFS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
               >
                 <ChefHat className="w-4 h-4 shrink-0" />
-                <span className="hidden lg:inline whitespace-nowrap">Cuochi</span>
+                <span className="hidden lg:inline whitespace-nowrap">{tr('Cuochi', 'Chefs')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate(ViewState.HERITAGE)}
-                title="Radici"
-                aria-label="Radici"
+                title={tr('Radici', 'Heritage')}
+                aria-label={tr('Radici', 'Heritage')}
                 className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.HERITAGE ? activeNavClass : 'text-gray-400 hover:text-white'}`}
               >
                 <Compass className={`w-4 h-4 shrink-0 ${currentView === ViewState.HERITAGE ? 'animate-spin-slow' : ''}`} />
-                <span className="hidden lg:inline whitespace-nowrap">Radici</span>
+                <span className="hidden lg:inline whitespace-nowrap">{tr('Radici', 'Heritage')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate(ViewState.ORDERS)}
-                title="Ordini"
-                aria-label={orderCount > 0 ? `Ordini (${orderCount})` : 'Ordini'}
+                title={tr('Ordini', 'Orders')}
+                aria-label={orderCount > 0 ? `${tr('Ordini', 'Orders')} (${orderCount})` : tr('Ordini', 'Orders')}
                 className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.ORDERS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
               >
                 <ClipboardList className="w-4 h-4 shrink-0" />
-                <span className="hidden lg:inline whitespace-nowrap">Ordini</span>
+                <span className="hidden lg:inline whitespace-nowrap">{tr('Ordini', 'Orders')}</span>
                 {orderCount > 0 && (
                   <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full shrink-0 ${
                     hasUnreadOrders ? 'bg-red-600 text-white animate-pulse' : isChefMode ? 'bg-emerald-500 text-black' : 'bg-orange-500 text-black'
@@ -413,16 +415,27 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="flex items-center justify-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full bg-neutral-900 hover:bg-white/15 border border-white/15 text-white text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shrink-0"
+              title={lang === 'it' ? 'Switch to English' : 'Passa all’Italiano'}
+              aria-label={lang === 'it' ? 'Switch language to English' : 'Cambia lingua in Italiano'}
+            >
+              <span aria-hidden="true">{lang === 'it' ? '🇮🇹' : '🇬🇧'}</span>
+              <span>{lang.toUpperCase()}</span>
+            </button>
+
             {onPwaInstallClick && (
               <button
                 type="button"
                 onClick={onPwaInstallClick}
                 className="flex items-center justify-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2 rounded-full bg-neutral-900 hover:bg-orange-600 border border-white/10 hover:border-orange-500 text-gray-200 hover:text-black text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shrink-0"
-                title="Salva MESA sulla schermata Home"
-                aria-label="Salva su Home"
+                title={tr('Salva MESA sulla schermata Home', 'Install MESA on Home Screen')}
+                aria-label={tr('Salva su Home', 'Install App')}
               >
                 <Smartphone className="w-4 h-4 shrink-0" />
-                <span className="hidden xl:inline whitespace-nowrap">Salva su Home</span>
+                <span className="hidden xl:inline whitespace-nowrap">{tr('Salva su Home', 'Install App')}</span>
               </button>
             )}
 

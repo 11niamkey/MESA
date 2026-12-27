@@ -7,6 +7,7 @@ import { AllergensRow } from './Allergens';
 import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
+import { useLanguage, translateUnavailableLabel, translateAllergen, translateDishTag } from '../utils/i18n';
 
 interface DishCatalogByOriginProps {
   chefs: Chef[];
@@ -37,6 +38,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
   onToggleFavorite,
   onViewProfile
 }) => {
+  const { lang, tr } = useLanguage();
   const [expandedDishId, setExpandedDishId] = useState<string | null>(null);
 
   // Extract all dishes, bundle with chef info, and sort orderable dishes first
@@ -65,10 +67,10 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
       {/* Compact Single-Line Header */}
       <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5 px-1">
         <h2 className="text-[17px] sm:text-2xl font-black text-orange-600 tracking-tight italic whitespace-nowrap truncate min-w-0">
-          Piatti del Mondo per Provenienza
+          {tr('Piatti del Mondo per Provenienza', 'World Dishes by Origin')}
         </h2>
         <span className="hidden sm:inline-flex text-[10px] font-black text-orange-600 uppercase tracking-[0.2em] shrink-0">
-          Esplora
+          {tr('Esplora', 'Explore')}
         </span>
       </div>
 
@@ -163,7 +165,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                         {dish.ingredients && dish.ingredients.length > 0 && (
                           <div>
                             <span className="font-black text-orange-700 uppercase tracking-wider text-[9px] flex items-center gap-1 mb-0.5">
-                              <Leaf className="w-3 h-3 text-green-600" /> Ingredienti:
+                              <Leaf className="w-3 h-3 text-green-600" /> {tr('Ingredienti:', 'Ingredients:')}
                             </span>
                             <p className="text-black font-medium">{dish.ingredients.join(', ')}</p>
                           </div>
@@ -171,17 +173,17 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                         {dish.preparation && (
                           <div className="pt-1.5 border-t border-orange-200/50">
                             <span className="font-black text-orange-700 uppercase tracking-wider text-[9px] flex items-center gap-1 mb-0.5">
-                              <Utensils className="w-3 h-3 text-orange-600" /> Note dello Chef:
+                              <Utensils className="w-3 h-3 text-orange-600" /> {tr('Note dello Chef:', "Chef's Notes:")}
                             </span>
                             <p className="text-black italic">{dish.preparation}</p>
                           </div>
                         )}
                         <div className="pt-1.5 border-t border-orange-200/50 flex items-center justify-between gap-2 text-[10px] text-black font-bold">
-                          <span>Porzione: ~350g</span>
+                          <span>{tr('Porzione: ~350g', 'Serving: ~350g')}</span>
                           <span className="text-orange-700 font-black truncate">
                             {dish.allergens && dish.allergens.length > 0
-                              ? `Allergeni: ${dish.allergens.join(', ')}`
-                              : 'Nessun allergene principale'}
+                              ? `${tr('Allergeni', 'Allergens')}: ${dish.allergens.map(a => translateAllergen(a, lang)).join(', ')}`
+                              : tr('Nessun allergene principale', 'No major allergens')}
                           </span>
                         </div>
                       </div>
@@ -197,7 +199,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                       </span>
                       {dish.tags.slice(0, 2).map(tag => (
                         <span key={tag} className="px-2 py-0.5 bg-gray-50 border border-gray-100 rounded-xl text-[9px] font-black uppercase tracking-widest text-gray-500">
-                          {tag}
+                          {translateDishTag(tag, lang)}
                         </span>
                       ))}
                     </div>
@@ -222,7 +224,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                             className="w-7 h-7 rounded-xl object-cover border border-white shadow-sm shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">Chef Locale</p>
+                            <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">{tr('Chef Locale', 'Local Chef')}</p>
                             <span className="text-xs font-bold text-gray-800 group-hover/chef:text-orange-600 transition-colors truncate block">{dish.chefName}</span>
                           </div>
                         </div>
@@ -259,13 +261,13 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                         className="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 border-b-4 border-orange-850 hover:border-orange-950"
                       >
                         <ShoppingBag className="w-4 h-4" />
-                        <span>Scegli e Prenota</span>
+                        <span>{tr('Scegli e Prenota', 'Select & Order')}</span>
                       </button>
                     ) : (
                       <div className="space-y-1.5">
                         <div className="w-full py-1 px-2.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>{unavailableLabel}</span>
+                          <span>{translateUnavailableLabel(unavailableLabel, lang)}</span>
                         </div>
                         <button
                           type="button"
@@ -276,7 +278,7 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                           className="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 hover:border-orange-200 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
                         >
                           <Info className="w-4 h-4 shrink-0" />
-                          <span>Scopri la ricetta</span>
+                          <span>{tr('Scopri la ricetta', 'View recipe')}</span>
                         </button>
                       </div>
                     )}

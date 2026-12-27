@@ -13,6 +13,7 @@ import {
 import { ImagePickerBox } from './ImagePickerBox';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation, resolvePordenoneZip } from './italianTerritoryData';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
+import { useLanguage } from '../utils/i18n';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onRegisterUser,
   onOpenOnboarding
 }) => {
+  const { tr } = useLanguage();
   const [role, setRole] = useState<'client' | 'chef' | 'admin'>(initialRole || 'client');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   
@@ -470,10 +472,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-black uppercase tracking-wider text-orange-950 leading-snug">
-                      {mode === 'login' ? 'ACCESSO AREA CLIENTE' : 'REGISTRAZIONE AREA CLIENTE'}
+                      {mode === 'login' ? tr('ACCESSO AREA CLIENTE', 'CUSTOMER SIGN IN') : tr('REGISTRAZIONE AREA CLIENTE', 'CUSTOMER SIGN UP')}
                     </p>
                     <p className="text-[11px] font-semibold text-orange-800 leading-tight">
-                      {mode === 'login' ? 'Accedi con il tuo account cliente MESA' : 'Crea un nuovo profilo per ordinare'}
+                      {mode === 'login' ? tr('Accedi con il tuo account cliente MESA', 'Sign in with your MESA customer account') : tr('Crea un nuovo profilo per ordinare', 'Create a new account to order homemade dishes')}
                     </p>
                   </div>
                 </div>
@@ -486,7 +488,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                   className="text-[11px] font-bold text-orange-700 hover:text-emerald-700 underline text-left w-fit pl-10 transition-colors"
                 >
-                  Hai cliccato per errore? Passa all&apos;Area Cuoco
+                  {tr("Hai cliccato per errore? Passa all'Area Cuoco", 'Wrong area? Switch to Chef Area')}
                 </button>
               </div>
             )}
@@ -499,10 +501,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-black uppercase tracking-wider text-emerald-950 leading-snug">
-                      {mode === 'login' ? 'ACCESSO AREA CUOCO' : 'REGISTRAZIONE AREA CUOCO'}
+                      {mode === 'login' ? tr('ACCESSO AREA CUOCO', 'CHEF SIGN IN') : tr('REGISTRAZIONE AREA CUOCO', 'CHEF SIGN UP')}
                     </p>
                     <p className="text-[11px] font-semibold text-emerald-800 leading-tight">
-                      {mode === 'login' ? 'Accedi alla tua cucina con email e password' : 'Apri la tua cucina su MESA come chef'}
+                      {mode === 'login' ? tr('Accedi alla tua cucina con email e password', 'Sign in to your kitchen with email and password') : tr('Apri la tua cucina su MESA come chef', 'Open your independent kitchen on MESA')}
                     </p>
                   </div>
                 </div>
@@ -515,7 +517,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                   className="text-[11px] font-bold text-emerald-800 hover:text-orange-600 underline text-left w-fit pl-10 transition-colors"
                 >
-                  Hai cliccato per errore? Passa all&apos;Area Cliente
+                  {tr("Hai cliccato per errore? Passa all'Area Cliente", 'Wrong area? Switch to Customer Area')}
                 </button>
               </div>
             )}
@@ -572,7 +574,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
-                  Accedi
+                  {tr('Accedi', 'Sign In')}
                 </button>
                 <button
                   type="button"
@@ -587,24 +589,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         : 'text-orange-700 hover:bg-orange-50'
                   }`}
                 >
-                  Nuovo su MESA? Registrati
+                  {tr('Nuovo su MESA? Registrati', 'New to MESA? Sign Up')}
                 </button>
               </div>
             )}
 
             <h2 className="text-2xl sm:text-3xl font-black text-gray-900 italic tracking-tight mb-1.5">
-              {role === 'admin' ? 'Pannello di Controllo' : mode === 'login' ? 'Bentornato!' : role === 'client' ? 'Unisciti a MESA' : 'Registrati come Cuoco'}
+              {role === 'admin'
+                ? tr('Pannello di Controllo', 'Control Panel')
+                : mode === 'login'
+                  ? tr('Bentornato!', 'Welcome back!')
+                  : role === 'client'
+                    ? tr('Unisciti a MESA', 'Join MESA')
+                    : tr('Registrati come Cuoco', 'Register as a Chef')}
             </h2>
             <p className="text-gray-500 text-sm font-medium mb-4 leading-relaxed">
               {role === 'admin' 
-                ? 'Accedi alla visione a 360° per approvare e convalidare utenti, candidature cuochi e indirizzi.'
+                ? tr('Accedi alla visione a 360° per approvare e convalidare utenti, candidature cuochi e indirizzi.', 'Sign in to manage users, chef applications, orders and settings.')
                 : mode === 'login' 
                   ? (role === 'chef'
-                      ? 'Accedi per gestire i tuoi piatti e gli ordini della tua cucina.'
-                      : 'Accedi per ordinare dalla vetrina, gestire i tuoi indirizzi e i tuoi ordini.')
+                      ? tr('Accedi per gestire i tuoi piatti e gli ordini della tua cucina.', 'Sign in to manage your dishes and incoming kitchen orders.')
+                      : tr('Accedi per ordinare dalla vetrina, gestire i tuoi indirizzi e i tuoi ordini.', 'Sign in to order from local kitchens, manage your addresses and track your orders.'))
                   : role === 'client' 
-                    ? 'Registrati per ordinare piatti fatti in casa dalle cucine verificate. Il tuo profilo sarà subito visibile nell\'Area Admin.' 
-                    : 'Crea il tuo account Cuoco: verrai sincronizzato con l\'Area Admin per la verifica e l\'attivazione nel catalogo MESA.'}
+                    ? tr("Registrati per ordinare piatti fatti in casa dalle cucine verificate. Il tuo profilo sarà subito visibile nell'Area Admin.", 'Create a free account to order homemade dishes from independent local chefs.') 
+                    : tr("Crea il tuo account Cuoco: verrai sincronizzato con l'Area Admin per la verifica e l'attivazione nel catalogo MESA.", 'Create your independent Chef account to be reviewed and listed on MESA.')}
             </p>
 
             <form id="mesa-auth-form" onSubmit={handleSubmit} className="space-y-3.5">
@@ -811,7 +819,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="mt-5">
                 <div className="flex items-center gap-3 mb-3.5">
                   <div className="h-px flex-1 bg-gray-200" />
-                  <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">oppure</span>
+                  <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{tr('oppure', 'or')}</span>
                   <div className="h-px flex-1 bg-gray-200" />
                 </div>
                 <button
@@ -826,7 +834,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
                     <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
                   </svg>
-                  Accedi con Google
+                  {tr('Accedi con Google', 'Continue with Google')}
                 </button>
               </div>
             )}
@@ -838,7 +846,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onClick={onClose}
               className="min-h-[48px] px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black uppercase tracking-wider text-xs rounded-2xl transition-colors shrink-0"
             >
-              Chiudi
+              {tr('Chiudi', 'Close')}
             </button>
             <button 
               type="submit"
@@ -852,7 +860,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     : 'bg-orange-600 hover:bg-orange-700 text-white'
               } disabled:opacity-60 disabled:cursor-not-allowed`}
             >
-              {isSubmitting ? 'Salvataggio in corso...' : role === 'admin' ? 'Entra nella Dashboard' : mode === 'login' ? 'Accedi' : role === 'chef' ? 'Registrati & Invia' : 'Registrati'}
+              {isSubmitting
+                ? tr('Salvataggio in corso...', 'Saving...')
+                : role === 'admin'
+                  ? tr('Entra nella Dashboard', 'Open Dashboard')
+                  : mode === 'login'
+                    ? tr('Accedi', 'Sign In')
+                    : role === 'chef'
+                      ? tr('Registrati & Invia', 'Sign Up & Submit')
+                      : tr('Registrati', 'Sign Up')}
             </button>
           </div>
       </div>

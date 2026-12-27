@@ -6,6 +6,7 @@ import {
   MapPin, ShoppingBag, Share2, Lock, ArrowRight, Smartphone
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useLanguage } from '../utils/i18n';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -22,8 +23,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onAdminAccess,
   onPwaInstallClick
 }) => {
+  const { lang, toggleLang, tr } = useLanguage();
   return (
     <div className="min-h-screen font-sans selection:bg-orange-100 bg-black text-white flex flex-col items-center justify-center px-4 py-3 sm:px-6 sm:py-5 relative overflow-hidden">
+      {/* Selettore Lingua rapido IT / EN */}
+      <div className="absolute top-4 right-4 z-20">
+        <button
+          type="button"
+          onClick={toggleLang}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-white/15 border border-white/20 text-white text-xs font-black uppercase tracking-wider backdrop-blur-md transition-all active:scale-95 shadow-lg"
+          title={lang === 'it' ? 'Switch to English' : 'Passa all’Italiano'}
+        >
+          <span aria-hidden="true">{lang === 'it' ? '🇮🇹' : '🇬🇧'}</span>
+          <span>{lang === 'it' ? 'IT / EN' : 'EN / IT'}</span>
+        </button>
+      </div>
       {/* Sfondo */}
       <motion.div 
         initial={{ opacity: 0, scale: 1.05 }}
@@ -68,8 +82,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
           className="text-2xl sm:text-4xl md:text-5xl font-black italic tracking-tighter leading-tight mb-1.5 text-white drop-shadow-xl"
         >
-          Sapori del mondo,<br />
-          <span className="text-orange-500">a casa tua.</span>
+          {tr('Sapori del mondo,', 'Flavors of the world,')}<br />
+          <span className="text-orange-500">{tr('a casa tua.', 'at your doorstep.')}</span>
         </motion.h1>
         
         <motion.p 
@@ -78,7 +92,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           transition={{ duration: 0.6, ease: "easeOut", delay: 0.3 }}
           className="text-[11px] sm:text-sm md:text-base text-gray-300 font-medium max-w-xl mx-auto mb-3.5 sm:mb-5 leading-snug drop-shadow-md"
         >
-          Sfoglia i menu dei cuochi attorno a te, ordina piatti fatti in casa veri e riscopri i sapori autentici.
+          {tr(
+            'Sfoglia i menu dei cuochi attorno a te, ordina piatti fatti in casa veri e riscopri i sapori autentici.',
+            'Browse menus from local independent home chefs near you, order authentic homemade dishes, and discover world flavors.'
+          )}
         </motion.p>
 
         {/* Due Card Compatte e Ben Distinte: Area Cliente (Arancione MESA) vs Area Cuoco (Verde Smeraldo) */}
@@ -102,14 +119,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-0.5">
                   <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-white leading-tight truncate">
-                    AREA CLIENTE
+                    {tr('AREA CLIENTE', 'CUSTOMER AREA')}
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-black text-orange-400 text-[8.5px] font-black uppercase tracking-widest shrink-0">
-                    Cliente
+                    {tr('Cliente', 'Customer')}
                   </span>
                 </div>
                 <p className="text-[10.5px] sm:text-xs font-semibold text-orange-50/95 leading-snug">
-                  Accedi o registrati per ordinare piatti fatti in casa
+                  {tr('Accedi o registrati per ordinare piatti fatti in casa', 'Explore menus or sign in to order homemade dishes')}
                 </p>
               </div>
             </div>
@@ -129,14 +146,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-0.5">
                   <h2 className="text-sm sm:text-base font-black uppercase tracking-tight text-white leading-tight truncate">
-                    AREA CUOCO
+                    {tr('AREA CUOCO', 'CHEF AREA')}
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-300 text-emerald-950 text-[8.5px] font-black uppercase tracking-widest shrink-0">
-                    Cuoco
+                    {tr('Cuoco', 'Chef')}
                   </span>
                 </div>
                 <p className="text-[10.5px] sm:text-xs font-semibold text-emerald-100/95 leading-snug">
-                  Accedi alla tua cucina o registrati come chef
+                  {tr('Accedi alla tua cucina o registrati come chef', 'Access your kitchen or apply as an independent chef')}
                 </p>
               </div>
             </div>
@@ -153,23 +170,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         >
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-            <span className="hidden sm:inline">Cuochi</span> Indipendenti
+            <span className="hidden sm:inline">{tr('Cuochi', 'Independent')}</span> {tr('Indipendenti', 'Chefs')}
           </div>
           <div className="flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-            <span className="hidden sm:inline">Solo Cuochi</span> Locali
+            <span className="hidden sm:inline">{tr('Solo Cuochi', 'Local')}</span> {tr('Locali', 'Kitchens')}
           </div>
           <button type="button" onClick={onShareClick} className="flex items-center gap-1.5 hover:text-orange-500 transition-colors">
-            <Share2 className="w-3.5 h-3.5 shrink-0" /> Scopri di più
+            <Share2 className="w-3.5 h-3.5 shrink-0" /> {tr('Scopri di più', 'Learn more')}
           </button>
           {onPwaInstallClick && (
             <button
               type="button"
               onClick={onPwaInstallClick}
               className="flex items-center gap-1.5 text-orange-400 hover:text-white transition-colors"
-              aria-label="Salva MESA sulla schermata Home"
+              aria-label={tr('Salva MESA sulla schermata Home', 'Install MESA on Home Screen')}
             >
-              <Smartphone className="w-3.5 h-3.5 shrink-0" /> Salva su Home
+              <Smartphone className="w-3.5 h-3.5 shrink-0" /> {tr('Salva su Home', 'Install App')}
             </button>
           )}
         </motion.div>

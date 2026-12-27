@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { LanguageProvider } from './utils/i18n';
 
 declare const __MESA_BUILD_ID__: string | undefined;
 const CURRENT_BUILD_ID = typeof __MESA_BUILD_ID__ === 'string' ? __MESA_BUILD_ID__ : 'dev';
@@ -268,7 +269,9 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      <App />
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
     </ErrorBoundary>
   </React.StrictMode>
 );

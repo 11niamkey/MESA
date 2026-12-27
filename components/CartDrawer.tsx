@@ -4,6 +4,7 @@ import { CartItem, Dish, Chef, PaymentSettings } from '../types';
 import { isChefBookable, isItemAvailableSoon, validateBetaOrderSubmission, BetaOrderValidationResult } from '../utils/chefUtils';
 import { DEFAULT_PAYMENT_SETTINGS } from '../utils/orderUtils';
 import { DISH_IMAGE_PLACEHOLDER, resolveAuthenticDishImage } from '../utils/dishImage';
+import { useLanguage } from '../utils/i18n';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   availableChefs,
   paymentSettings = DEFAULT_PAYMENT_SETTINGS,
 }) => {
+  const { tr } = useLanguage();
   const deliveryFeeBase = 2.50;
   const [checkoutError, setCheckoutError] = useState<BetaOrderValidationResult | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
@@ -115,7 +117,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </button>
               <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center min-w-0">
                 <ShoppingBag className="w-5 h-5 mr-2 text-orange-600 shrink-0" />
-                <span className="truncate">Prenotazioni</span>
+                <span className="truncate">{tr('Prenotazioni', 'Your Cart')}</span>
               </h2>
             </div>
             <button 
@@ -134,22 +136,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <ShoppingBag className="w-10 h-10" />
                 </div>
                 <div className="text-center space-y-1">
-                  <h3 className="text-lg font-black text-gray-800">Carrello MESA Vuoto</h3>
-                  <p className="text-xs text-gray-500 font-medium max-w-xs">Non hai ancora aggiunto piatti. Esplora le specialità dei nostri cuochi autentici!</p>
+                  <h3 className="text-lg font-black text-gray-800">{tr('Carrello MESA Vuoto', 'Your MESA Cart is Empty')}</h3>
+                  <p className="text-xs text-gray-500 font-medium max-w-xs">{tr('Non hai ancora aggiunto piatti. Esplora le specialità dei nostri cuochi autentici!', "You haven't added any dishes yet. Explore authentic homemade specialties from local chefs!")}</p>
                 </div>
                 <button
                   onClick={onClose}
                   className="mt-2 px-6 py-3.5 bg-orange-600 hover:bg-black text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-orange-200 transition-all transform active:scale-95 flex items-center gap-2"
                 >
                   <UtensilsCrossed className="w-4 h-4" />
-                  Sfoglia il Menu Ora
+                  {tr('Sfoglia il Menu Ora', 'Browse Menu Now')}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-xs font-black text-gray-400 uppercase tracking-widest px-1">
-                  <span>Piatti Selezionati ({cart.reduce((a, c) => a + c.quantity, 0)})</span>
-                  <button onClick={onClose} className="text-orange-600 hover:underline">Aggiungi altri piatti +</button>
+                  <span>{tr('Piatti Selezionati', 'Selected Dishes')} ({cart.reduce((a, c) => a + c.quantity, 0)})</span>
+                  <button onClick={onClose} className="text-orange-600 hover:underline">{tr('Aggiungi altri piatti +', 'Add more dishes +')}</button>
                 </div>
                 
                 {cart.map((item, idx) => {
@@ -176,7 +178,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {itemAvailableSoon && (
                           <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black uppercase tracking-wider mb-1.5">
                             <Clock className="w-3 h-3 shrink-0" />
-                            <span>Disponibile a breve</span>
+                            <span>{tr('Disponibile a breve', 'Coming Soon')}</span>
                           </div>
                         )}
                         
@@ -230,7 +232,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="mt-8 pt-6 border-t border-gray-200">
                 <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center">
                   <Sparkles className="w-4 h-4 mr-2 text-yellow-500" />
-                  Completa il tuo ordine
+                  {tr('Completa il tuo ordine', 'Complete your order')}
                 </h3>
                 <div className="space-y-3">
                   {suggestedDishes.map((dish) => (
@@ -262,18 +264,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="shrink-0 sticky bottom-0 z-20 border-t border-gray-200 px-5 sm:px-6 pt-4 pb-sticky-safe bg-white shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
               <div className="space-y-3 mb-5">
                 <div className="flex justify-between text-sm text-gray-600 font-medium">
-                  <span>Subtotale</span>
+                  <span>{tr('Subtotale', 'Subtotal')}</span>
                   <span>€ {subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-gray-600 font-medium">
                   <span className="flex items-center">
-                    Costi di Consegna
+                    {tr('Costi di Consegna', 'Delivery Fee')}
                     <Info className="w-3 h-3 ml-1 text-gray-400" />
                   </span>
                   <span>€ {deliveryTotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-xl font-extrabold text-gray-900 pt-3 border-t border-dashed border-gray-200">
-                  <span>Totale</span>
+                  <span>{tr('Totale', 'Total')}</span>
                   <span className="text-orange-600">€ {total.toFixed(2)}</span>
                 </div>
               </div>
@@ -308,10 +310,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 )}
                 <p className="text-xs font-bold text-orange-950 leading-snug">
                   {paymentSettings.stripeEnabled && paymentSettings.directPaymentEnabled
-                    ? 'Paga online (Carta / Apple Pay / Google Pay) o direttamente al ritiro/consegna'
+                    ? tr(
+                        'Paga online (Carta / Apple Pay / Google Pay) o direttamente al ritiro/consegna',
+                        'Pay online (Card / Apple Pay / Google Pay) or directly on pickup/delivery'
+                      )
                     : paymentSettings.stripeEnabled
-                      ? 'Pagamento elettronico sicuro con Stripe (Carta, Apple Pay, Google Pay)'
-                      : 'Pagamento diretto al ritiro o alla consegna'}
+                      ? tr(
+                          'Pagamento elettronico sicuro con Stripe (Carta, Apple Pay, Google Pay)',
+                          'Secure online payment via Stripe (Card, Apple Pay, Google Pay)'
+                        )
+                      : tr(
+                          'Pagamento diretto al ritiro o alla consegna',
+                          'Direct payment upon pickup or delivery'
+                        )}
                 </p>
               </div>
               <button 
@@ -321,7 +332,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 className="w-full min-h-[48px] py-3.5 bg-orange-600 hover:bg-orange-700 text-white font-black text-base uppercase tracking-wider rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center space-x-2 border-b-4 border-orange-800 disabled:opacity-60"
               >
                 <CheckCircle className="w-5 h-5 shrink-0" />
-                <span>{isSubmittingOrder ? 'Apertura...' : 'Procedi al Pagamento'}</span>
+                <span>{isSubmittingOrder ? tr('Apertura...', 'Opening...') : tr('Procedi al Pagamento', 'Proceed to Checkout')}</span>
               </button>
               
               <button

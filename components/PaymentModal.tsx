@@ -15,6 +15,7 @@ import { CartItem, Chef, PaymentMethod, PaymentSettings } from '../types';
 import { BetaOrderValidationResult, validateBetaOrderSubmission } from '../utils/chefUtils';
 import { DEFAULT_PAYMENT_SETTINGS } from '../utils/orderUtils';
 import { useBackOverlay } from '../utils/backOverlay';
+import { useLanguage } from '../utils/i18n';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onConfirmStripe,
   onBackToCart,
 }) => {
+  const { tr } = useLanguage();
   const stripeEnabled = paymentSettings.stripeEnabled;
   const directEnabled = paymentSettings.directPaymentEnabled;
 
@@ -127,10 +129,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className="shrink-0 px-6 py-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight truncate">
-              Conferma & Modalità di Pagamento
+              {tr('Conferma & Modalità di Pagamento', 'Confirm & Payment Method')}
             </h2>
             <p className="text-xs text-gray-500 font-medium truncate">
-              Cucina di {chefName}
+              {tr(`Cucina di ${chefName}`, `${chefName}'s Kitchen`)}
             </p>
           </div>
           <button
@@ -150,7 +152,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="bg-orange-50/80 border border-orange-200 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
             <div>
               <p className="text-[10px] font-black text-orange-700 uppercase tracking-widest">
-                Totale Ordine
+                {tr('Totale Ordine', 'Order Total')}
               </p>
               <div className="text-3xl font-black text-orange-700 mt-0.5">
                 € {total.toFixed(2)}
@@ -158,8 +160,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               <p className="text-xs font-semibold text-orange-900/80 mt-1 flex items-center gap-1.5">
                 {isDelivery ? <Truck className="w-3.5 h-3.5 shrink-0" /> : <Store className="w-3.5 h-3.5 shrink-0" />}
                 <span>
-                  {itemsCount} {itemsCount === 1 ? 'piatto' : 'piatti'} •{' '}
-                  {isDelivery ? 'Consegna a domicilio (incl. €2,50)' : 'Ritiro presso il cuoco'}
+                  {itemsCount} {itemsCount === 1 ? tr('piatto', 'dish') : tr('piatti', 'dishes')} •{' '}
+                  {isDelivery
+                    ? tr('Consegna a domicilio (incl. €2,50)', 'Home delivery (incl. €2.50)')
+                    : tr('Ritiro presso il cuoco', 'Pickup from chef')}
                 </span>
               </p>
             </div>
@@ -171,7 +175,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           {/* Scelta metodo di pagamento */}
           <div className="space-y-3">
             <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">
-              Scegli come pagare
+              {tr('Scegli come pagare', 'Choose how to pay')}
             </p>
 
             {stripeEnabled && (
@@ -200,12 +204,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-black text-sm text-gray-900">
-                      Paga online con Carta, Apple Pay o Google Pay
+                      {tr('Paga online con Carta, Apple Pay o Google Pay', 'Pay online with Card, Apple Pay or Google Pay')}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {paymentSettings.stripeMode === 'test' && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
-                          Modalità Test
+                          {tr('Modalità Test', 'Test Mode')}
                         </span>
                       )}
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -214,7 +218,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     </div>
                   </div>
                   <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                    Pagamento elettronico crittografato su pagina sicura Stripe Checkout. Nessun dato della carta transita dai server MESA.
+                    {tr(
+                      'Pagamento elettronico crittografato su pagina sicura Stripe Checkout. Nessun dato della carta transita dai server MESA.',
+                      'Encrypted online payment via secure Stripe Checkout. No card details ever touch MESA servers.'
+                    )}
                   </p>
                 </div>
               </button>
@@ -245,10 +252,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-black text-sm text-gray-900 block">
-                    Pagamento diretto {isDelivery ? 'alla consegna' : 'al ritiro'}
+                    {tr(
+                      `Pagamento diretto ${isDelivery ? 'alla consegna' : 'al ritiro'}`,
+                      `Direct payment ${isDelivery ? 'on delivery' : 'on pickup'}`
+                    )}
                   </span>
                   <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                    Saldi l&apos;importo direttamente allo chef al momento {isDelivery ? 'della consegna a domicilio' : 'del ritiro in sede'}.
+                    {tr(
+                      `Saldi l'importo direttamente allo chef al momento ${isDelivery ? 'della consegna a domicilio' : 'del ritiro in sede'}.`,
+                      `Pay the chef directly upon ${isDelivery ? 'home delivery' : 'pickup'}.`
+                    )}
                   </p>
                 </div>
               </button>
@@ -317,7 +330,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Sticky Action Bar fissa in basso */}
         <div className="shrink-0 sticky bottom-0 z-20 px-5 sm:px-6 pt-3 pb-sticky-safe bg-gray-50 border-t border-gray-200 space-y-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
           <p className="text-[10px] text-gray-500 font-medium leading-snug text-center">
-            MESA agisce solo come piattaforma intermediaria: preparazione, qualità, allergeni e ritiro/consegna sono sotto esclusiva responsabilità del cuoco indipendente.
+            {tr(
+              'MESA agisce solo come piattaforma intermediaria: preparazione, qualità, allergeni e ritiro/consegna sono sotto esclusiva responsabilità del cuoco indipendente.',
+              'MESA acts strictly as a technology intermediary platform: food preparation, quality, allergens, and pickup/delivery are the sole responsibility of the independent chef.'
+            )}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
@@ -326,7 +342,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               onClick={onClose}
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-black uppercase tracking-wider text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50"
             >
-              Annulla
+              {tr('Annulla', 'Cancel')}
             </button>
             <button
               type="button"
@@ -337,17 +353,17 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               {isProcessing ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
-                  <span>{selectedMethod === 'stripe' ? 'Apertura Stripe...' : 'Invio ordine...'}</span>
+                  <span>{selectedMethod === 'stripe' ? tr('Apertura Stripe...', 'Opening Stripe...') : tr('Invio ordine...', 'Sending order...')}</span>
                 </>
               ) : selectedMethod === 'stripe' ? (
                 <>
                   <Lock className="w-4 h-4 shrink-0" />
-                  <span>Paga € {total.toFixed(2)} con Stripe</span>
+                  <span>{tr(`Paga € ${total.toFixed(2)} con Stripe`, `Pay € ${total.toFixed(2)} with Stripe`)}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4 shrink-0" />
-                  <span>Conferma Ordine (€ {total.toFixed(2)})</span>
+                  <span>{tr(`Conferma Ordine (€ ${total.toFixed(2)})`, `Confirm Order (€ ${total.toFixed(2)})`)}</span>
                 </>
               )}
             </button>
