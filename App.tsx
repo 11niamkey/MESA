@@ -1094,6 +1094,16 @@ function App() {
                 setAudioAutoplayBlocked(!played);
               });
             }
+            if (typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try {
+                new Notification('MESA Cuoco — Nuovo Ordine Ricevuto!', {
+                  body:
+                    incomingChefOrders.length === 1
+                      ? `#${newest.id.split('-')[0]} • ${dishTitle} (€${newest.total.toFixed(2)})`
+                      : `Hai ricevuto ${incomingChefOrders.length} nuovi ordini in attesa di conferma!`,
+                });
+              } catch {}
+            }
             showNotification(
               incomingChefOrders.length === 1
                 ? `#${newest.id.split('-')[0]} • ${dishTitle} (€${newest.total.toFixed(2)})`
@@ -1131,6 +1141,47 @@ function App() {
                 onAction: () => {
                   setSelectedOrder(cancelledOrder);
                   setCurrentView(ViewState.ORDERS);
+                },
+              }
+            );
+          }
+        }
+
+        // 1b. Admin Real-Time Alert: qualsiasi nuovo ordine generato da un cliente
+        if (activeUser.role === 'admin') {
+          const incomingAdminOrders = ordersData.filter(
+            (order) => !knownIds.has(order.id) && order.status !== 'CANCELLED'
+          );
+          if (incomingAdminOrders.length > 0) {
+            const newest = incomingAdminOrders[0];
+            const code = formatOrderCode(newest.id);
+            const dishTitle = newest.items[0]?.name || 'Piatto MESA';
+            const customerLabel = newest.customerName || 'Cliente';
+            setUnreadOrderAlertIds((prev) =>
+              Array.from(new Set([...prev, ...incomingAdminOrders.map((o) => o.id)]))
+            );
+            void playNewOrderChime().catch(() => {});
+            if (typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try {
+                new Notification('MESA Admin — Nuovo Ordine Ricevuto!', {
+                  body:
+                    incomingAdminOrders.length === 1
+                      ? `${code} • ${customerLabel} → ${newest.chefName} (${dishTitle} • €${newest.total.toFixed(2)})`
+                      : `${incomingAdminOrders.length} nuovi ordini appena ricevuti su MESA!`,
+                });
+              } catch {}
+            }
+            showNotification(
+              incomingAdminOrders.length === 1
+                ? `${code} • ${customerLabel} → ${newest.chefName} (€${newest.total.toFixed(2)})`
+                : `${incomingAdminOrders.length} nuovi ordini appena ricevuti su MESA!`,
+              {
+                title: 'Nuovo Ordine su MESA!',
+                variant: 'chef',
+                actionLabel: 'Apri Ordini',
+                onAction: () => {
+                  setAdminTab('orders');
+                  setCurrentView(ViewState.ADMIN_DASHBOARD);
                 },
               }
             );
@@ -1348,6 +1399,32 @@ function App() {
               emitMergedOrders();
             },
             (error) => handleFirestoreError(error, OperationType.GET, 'orders(chefAuthUid)')
+          )
+        );
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'orders'), where('chefId', '==', fbUid)),
+            (snapshot) => {
+              const bucket = new Map<string, Order>();
+              snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+              orderBuckets.set('chefIdDirect', bucket);
+              emitMergedOrders();
+            },
+            () => {}
+          )
+        );
+
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, 'orders'), where('chefId', '==', `chef-${fbUid}`)),
+            (snapshot) => {
+              const bucket = new Map<string, Order>();
+              snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+              orderBuckets.set('chefIdPrefixed', bucket);
+              emitMergedOrders();
+            },
+            () => {}
           )
         );
       }
