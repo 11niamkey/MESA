@@ -38,7 +38,7 @@ export interface FirestoreErrorInfo {
   };
 }
 
-let app;
+export let app: ReturnType<typeof initializeApp> | null = null;
 export let db: any = null;
 export let auth: any = null;
 

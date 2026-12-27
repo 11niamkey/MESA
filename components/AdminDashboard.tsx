@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent, PaymentSettings, ClubSettings } from '../types';
 import { ShareModal } from './ShareModal';
+import { PushSetupModal } from './PushSetupModal';
+import { getPushSupportInfo } from '../utils/pushNotifications';
 import { MesaQrSection } from './MesaQrSection';
 import { COUNTRY_FLAG_PRESETS, getCountryNameByFlag } from './FilterBar';
 import { CountryFlag } from './CountryFlag';
@@ -107,25 +109,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const { tr } = useLanguage();
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
-      return 'unsupported';
-    }
-    return Notification.permission;
+    return getPushSupportInfo().permission;
   });
+  const [hasBackgroundPushToken, setHasBackgroundPushToken] = useState<boolean>(() => {
+    return getPushSupportInfo().hasSavedToken;
+  });
+  const [isPushModalOpen, setIsPushModalOpen] = useState(false);
 
-  const handleRequestBrowserPush = async () => {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
-    try {
-      const result = await Notification.requestPermission();
-      setPushPermission(result);
-      if (result === 'granted') {
-        new Notification('MESA Admin — Notifiche Push Attive', {
-          body: 'Riceverai avvisi in tempo reale su ordini, candidature e nuovi abbonamenti Cuochi.',
-        });
-      }
-    } catch {
-      // Ignora errori browser
-    }
+  const handleRequestBrowserPush = () => {
+    setIsPushModalOpen(true);
   };
 
   const adminNavRef = useRef<HTMLDivElement | null>(null);
@@ -675,29 +667,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {pushPermission !== 'unsupported' && (
-            <button
-              type="button"
-              onClick={handleRequestBrowserPush}
-              className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
-                pushPermission === 'granted'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : pushPermission === 'denied'
-                    ? 'bg-gray-100 text-gray-500 border-gray-200'
-                    : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
-              }`}
-              title="Attiva notifiche push del browser per ordini, candidature e abbonamenti"
-            >
-              <BellRing className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {pushPermission === 'granted'
-                  ? tr('Notifiche Push Attive', 'Push Notifications On')
-                  : pushPermission === 'denied'
-                    ? tr('Push Bloccate nel Browser', 'Push Blocked in Browser')
-                    : tr('Attiva Notifiche Push', 'Enable Push Notifications')}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleRequestBrowserPush}
+            className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
+              pushPermission === 'granted' && hasBackgroundPushToken
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : pushPermission === 'denied'
+                  ? 'bg-gray-100 text-gray-500 border-gray-200'
+                  : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
+            }`}
+            title="Configura e attiva le notifiche push a schermo spento per ordini, candidature e abbonamenti"
+          >
+            <BellRing className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {pushPermission === 'granted' && hasBackgroundPushToken
+                ? tr('Push Attive (Schermo Spento)', 'Push On (Background)')
+                : pushPermission === 'denied'
+                  ? tr('Push Bloccate nel Browser', 'Push Blocked in Browser')
+                  : tr('Attiva Notifiche Push', 'Enable Push Notifications')}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -3330,6 +3320,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       />
 
       <ShareModal isOpen={isShareModalOpen} onClose={() => setIsShareModalOpen(false)} />
+
+      <PushSetupModal
+        isOpen={isPushModalOpen}
+        onClose={() => {
+          setIsPushModalOpen(false);
+          const info = getPushSupportInfo();
+          setPushPermission(info.permission);
+          setHasBackgroundPushToken(info.hasSavedToken);
+        }}
+        user={
+          registeredUsers.find((u) => u.role === 'admin') || {
+            id: 'usr-admin',
+            name: 'Admin',
+            lastName: 'MESA',
+            email: 'mesadmin@gmail.com',
+            role: 'admin',
+            addresses: [],
+            createdAt: '',
+          }
+        }
+        onStatusChanged={(enabled) => {
+          const info = getPushSupportInfo();
+          setPushPermission(info.permission);
+          setHasBackgroundPushToken(enabled && info.hasSavedToken);
+        }}
+      />
     </div>
   );
 };

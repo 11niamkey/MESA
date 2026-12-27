@@ -289,9 +289,39 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Impostazioni Notifiche Push (chiave pubblica VAPID Firebase): lettura pubblica per la registrazione browser, scrittura solo Admin
+    match /settings/notifications {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Token dispositivi Notifiche Push (FCM): ogni utente autenticato gestisce i propri token, l'Admin può leggerli/gestirli
+    match /pushTokens/{tokenId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.authUid == request.auth.uid ||
+          resource.data.userId == request.auth.uid
+        )
+      );
+      allow create, update: if isAdmin() || (
+        isSignedIn() && (
+          request.resource.data.authUid == request.auth.uid ||
+          request.resource.data.userId == request.auth.uid
+        ) &&
+        request.resource.data.token is string &&
+        request.resource.data.token.size() >= 20
+      );
+      allow delete: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.authUid == request.auth.uid ||
+          resource.data.userId == request.auth.uid
+        )
+      );
+    }
+
     // Catalog tombstone settings: readable only for signed-in users, writable only by Admin
     match /settings/{docId} {
-      allow read: if docId in ['payments', 'club'] || isSignedIn();
+      allow read: if docId in ['payments', 'club', 'notifications'] || isSignedIn();
       allow write: if isAdmin();
     }
 

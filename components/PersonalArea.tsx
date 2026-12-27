@@ -10,6 +10,8 @@ import { ImagePickerBox } from './ImagePickerBox';
 import { AdminDishesPanel } from './AdminDishesPanel';
 import { useLanguage } from '../utils/i18n';
 import { MesaQrSection } from './MesaQrSection';
+import { PushSetupModal } from './PushSetupModal';
+import { getPushSupportInfo } from '../utils/pushNotifications';
 import { MesaClubSection, ClubManageAction } from './MesaClubSection';
 import {
   DEFAULT_CLUB_SETTINGS,
@@ -244,31 +246,15 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   const [haccpStatus, setHaccpStatus] = useState(() => !(matchingChef?.isPaused));
   const [togglingKitchenPause, setTogglingKitchenPause] = useState(false);
   const [chefPushPermission, setChefPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
-      return 'unsupported';
-    }
-    return Notification.permission;
+    return getPushSupportInfo().permission;
   });
+  const [hasBackgroundPushToken, setHasBackgroundPushToken] = useState<boolean>(() => {
+    return getPushSupportInfo().hasSavedToken;
+  });
+  const [isPushModalOpen, setIsPushModalOpen] = useState(false);
 
-  const handleRequestChefBrowserPush = async () => {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
-    try {
-      const res = await Notification.requestPermission();
-      setChefPushPermission(res);
-      if (res === 'granted') {
-        new Notification(
-          currentUser.role === 'chef'
-            ? 'MESA Cuoco — Notifiche Push Attive!'
-            : 'MESA Cliente — Notifiche Push Attive!',
-          {
-            body:
-              currentUser.role === 'chef'
-                ? 'Riceverai subito un avviso sul dispositivo appena un cliente invia un nuovo ordine.'
-                : 'Riceverai aggiornamenti sul dispositivo sullo stato dei tuoi ordini.',
-          }
-        );
-      }
-    } catch {}
+  const handleRequestChefBrowserPush = () => {
+    setIsPushModalOpen(true);
   };
 
   useEffect(() => {
@@ -814,29 +800,27 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {chefPushPermission !== 'unsupported' && (
-            <button
-              type="button"
-              onClick={handleRequestChefBrowserPush}
-              className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
-                chefPushPermission === 'granted'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : chefPushPermission === 'denied'
-                    ? 'bg-gray-100 text-gray-500 border-gray-200'
-                    : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
-              }`}
-              title="Attiva notifiche push del browser per aggiornamenti in tempo reale"
-            >
-              <BellRing className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {chefPushPermission === 'granted'
-                  ? tr('Push Attive', 'Push Enabled')
-                  : chefPushPermission === 'denied'
-                    ? tr('Push Bloccate', 'Push Blocked')
-                    : tr('Attiva Push', 'Enable Push')}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleRequestChefBrowserPush}
+            className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
+              chefPushPermission === 'granted' && hasBackgroundPushToken
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : chefPushPermission === 'denied'
+                  ? 'bg-gray-100 text-gray-500 border-gray-200'
+                  : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
+            }`}
+            title="Attiva notifiche push a schermo spento per aggiornamenti in tempo reale"
+          >
+            <BellRing className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {chefPushPermission === 'granted' && hasBackgroundPushToken
+                ? tr('Push Attive', 'Push Enabled')
+                : chefPushPermission === 'denied'
+                  ? tr('Push Bloccate', 'Push Blocked')
+                  : tr('Attiva Push', 'Enable Push')}
+            </span>
+          </button>
 
           {currentUser.role === 'chef' && (
             <button
@@ -2857,6 +2841,23 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           } else {
             setActiveTab('orders');
           }
+        }}
+      />
+
+      <PushSetupModal
+        isOpen={isPushModalOpen}
+        onClose={() => {
+          setIsPushModalOpen(false);
+          const info = getPushSupportInfo();
+          setChefPushPermission(info.permission);
+          setHasBackgroundPushToken(info.hasSavedToken);
+        }}
+        user={currentUser}
+        chefId={matchingChef?.id}
+        onStatusChanged={(enabled) => {
+          const info = getPushSupportInfo();
+          setChefPushPermission(info.permission);
+          setHasBackgroundPushToken(enabled && info.hasSavedToken);
         }}
       />
     </div>
