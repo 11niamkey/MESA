@@ -2438,6 +2438,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           Modifica Profilo
                         </button>
 
+                        {(/^c\d+$/i.test(chef.id) || chef.isLiveBookableOverride !== undefined) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextLive = !Boolean(chef.isLiveBookableOverride);
+                              onUpdateChef({
+                                ...chef,
+                                isLiveBookableOverride: nextLive,
+                                verificationStatus: nextLive ? 'approved' : chef.verificationStatus,
+                                isPaused: nextLive ? false : chef.isPaused,
+                              });
+                            }}
+                            className={`min-h-[44px] px-3.5 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all border ${
+                              chef.isLiveBookableOverride
+                                ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                            }`}
+                            title={
+                              chef.isLiveBookableOverride
+                                ? 'Riporta questo cuoco allo stato Disponibile a breve'
+                                : 'Rendi subito ordinabili questo cuoco e tutti i suoi piatti'
+                            }
+                          >
+                            {chef.isLiveBookableOverride ? 'Metti Disponibile a Breve' : 'Rendi Disponibile Ora'}
+                          </button>
+                        )}
+
                         {onDeleteChef && (
                           <button
                             type="button"

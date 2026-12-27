@@ -12,14 +12,14 @@ const DEMO_SEED_CHEF_ID_PREFIX = 'demo-seed-';
  */
 export const isRealApprovedChef = (chef?: Chef | null): boolean => {
   if (!chef) return false;
+  const hasDishes = Array.isArray(chef.dishes) && chef.dishes.length > 0;
+  if (chef.isLiveBookableOverride === true && hasDishes) {
+    return true;
+  }
   const chefId = chef.id.trim();
   if (MOCK_CHEF_ID_PATTERN.test(chefId)) return false;
   if (chefId.startsWith(DEMO_SEED_CHEF_ID_PREFIX) || (chef as { isDemoSeed?: boolean }).isDemoSeed === true) return false;
-  return (
-    chef.verificationStatus === 'approved' &&
-    Array.isArray(chef.dishes) &&
-    chef.dishes.length > 0
-  );
+  return chef.verificationStatus === 'approved' && hasDishes;
 };
 
 /**

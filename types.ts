@@ -122,6 +122,8 @@ export interface Chef {
   password?: string;
   verificationStatus?: 'pending' | 'approved' | 'rejected';
   isPaused?: boolean;
+  /** Se true, l'Admin ha attivato manualmente questo cuoco del catalogo rendendolo subito ordinabile */
+  isLiveBookableOverride?: boolean;
   documents?: ChefDocument[];
   authUid?: string;
   userId?: string;
