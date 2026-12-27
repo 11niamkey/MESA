@@ -386,7 +386,64 @@ export const findPordenoneComune = (value?: string): PordenoneComune | undefined
   return PORDENONE_COMUNI.find(c => norm.includes(normalizeLocText(c.name)));
 };
 
+export interface UkCity {
+  name: string;
+  postcodePrefix: string;
+  region: string;
+}
+
+export const UK_CITIES: UkCity[] = [
+  { name: 'London', postcodePrefix: 'SW1A 1AA', region: 'England, UK' },
+  { name: 'Manchester', postcodePrefix: 'M1 1AE', region: 'England, UK' },
+  { name: 'Birmingham', postcodePrefix: 'B1 1BB', region: 'England, UK' },
+  { name: 'Liverpool', postcodePrefix: 'L1 8JQ', region: 'England, UK' },
+  { name: 'Leeds', postcodePrefix: 'LS1 1UR', region: 'England, UK' },
+  { name: 'Bristol', postcodePrefix: 'BS1 4DJ', region: 'England, UK' },
+  { name: 'Sheffield', postcodePrefix: 'S1 2HH', region: 'England, UK' },
+  { name: 'Newcastle', postcodePrefix: 'NE1 7RU', region: 'England, UK' },
+  { name: 'Nottingham', postcodePrefix: 'NG1 5DT', region: 'England, UK' },
+  { name: 'Leicester', postcodePrefix: 'LE1 5YA', region: 'England, UK' },
+  { name: 'Oxford', postcodePrefix: 'OX1 1DP', region: 'England, UK' },
+  { name: 'Cambridge', postcodePrefix: 'CB2 1TN', region: 'England, UK' },
+  { name: 'Brighton', postcodePrefix: 'BN1 1AE', region: 'England, UK' },
+  { name: 'Reading', postcodePrefix: 'RG1 1LZ', region: 'England, UK' },
+  { name: 'Southampton', postcodePrefix: 'SO14 7DU', region: 'England, UK' },
+  { name: 'Coventry', postcodePrefix: 'CV1 1FL', region: 'England, UK' },
+  { name: 'York', postcodePrefix: 'YO1 7HH', region: 'England, UK' },
+  { name: 'Bath', postcodePrefix: 'BA1 1LZ', region: 'England, UK' },
+  { name: 'Edinburgh', postcodePrefix: 'EH1 1YZ', region: 'Scotland, UK' },
+  { name: 'Glasgow', postcodePrefix: 'G1 1XQ', region: 'Scotland, UK' },
+  { name: 'Cardiff', postcodePrefix: 'CF10 1EP', region: 'Wales, UK' },
+  { name: 'Belfast', postcodePrefix: 'BT1 5GS', region: 'Northern Ireland, UK' },
+];
+
+const UK_POSTCODE_REGEX = /\b[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\b/i;
+
+export const findUkCity = (value?: string): UkCity | undefined => {
+  const norm = normalizeLocText(value);
+  if (!norm) return undefined;
+  return UK_CITIES.find((c) => norm.includes(normalizeLocText(c.name)));
+};
+
+export const isUkLocation = (value?: string, zip?: string): boolean => {
+  const cleanZip = (zip || '').trim();
+  if (cleanZip && UK_POSTCODE_REGEX.test(cleanZip)) return true;
+
+  const norm = normalizeLocText(value);
+  if (!norm) return false;
+
+  if (UK_POSTCODE_REGEX.test(norm)) return true;
+  if (/\b(uk|united kingdom|england|britain|great britain|scotland|wales|inghilterra|regno unito|londra)\b/.test(norm)) {
+    return true;
+  }
+  if (UK_CITIES.some((c) => norm.includes(normalizeLocText(c.name)))) return true;
+  return false;
+};
+
 export const isPordenoneLocation = (value?: string, zip?: string): boolean => {
+  // Supporta sia la Provincia di Pordenone (IT) sia il Regno Unito (UK)
+  if (isUkLocation(value, zip)) return true;
+
   const cleanZip = (zip || '').trim();
   if (cleanZip && PORDENONE_ZIP_SET.has(cleanZip)) return true;
 
@@ -404,6 +461,8 @@ export const isPordenoneLocation = (value?: string, zip?: string): boolean => {
 };
 
 export const resolvePordenoneZip = (value?: string): string => {
+  const ukCity = findUkCity(value);
+  if (ukCity) return ukCity.postcodePrefix;
   const matched = findPordenoneComune(value);
   return matched?.zip || '33170';
 };

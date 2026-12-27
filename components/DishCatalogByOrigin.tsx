@@ -8,6 +8,7 @@ import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 import { useLanguage, translateUnavailableLabel, translateAllergen, translateDishTag } from '../utils/i18n';
+import { getLocalizedDish, translateCountryName } from '../utils/catalogTranslationsEn';
 
 interface DishCatalogByOriginProps {
   chefs: Chef[];
@@ -45,7 +46,9 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
   const allDishesWithChef: DishWithChefDetails[] = chefs
     .flatMap(chef => {
       const summary = getChefRatingSummary(chef, reviews);
-      return chef.dishes.map(dish => ({
+      return chef.dishes.map(rawDish => {
+        const dish = getLocalizedDish(rawDish, lang);
+        return {
         ...dish,
         chefName: chef.name,
         chefAvatar: chef.avatar,
@@ -54,7 +57,8 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
         chefRatingCount: summary.count,
         chefDistance: chef.distance,
         chefContinent: chef.continent
-      }));
+      };
+      });
     })
     .sort((a, b) => {
       const aBook = isDishBookable(a, chefs) ? 1 : 0;
@@ -115,8 +119,8 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
 
                   {/* Floating Middle Bottom: Origin Flag Badge */}
                   <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-sm text-black text-[10px] font-black px-2.5 py-1 rounded-xl uppercase tracking-wider shadow-md flex items-center gap-1.5 border border-white/20">
-                    <CountryFlag flag={dish.chefNationality} title={associatedChef?.countryName || dish.chefContinent} size="sm" />
-                    <span className="text-black tracking-tight">{associatedChef?.countryName || dish.chefContinent}</span>
+                    <CountryFlag flag={dish.chefNationality} title={translateCountryName(associatedChef?.countryName, lang) || dish.chefContinent} size="sm" />
+                    <span className="text-black tracking-tight">{translateCountryName(associatedChef?.countryName, lang) || dish.chefContinent}</span>
                   </div>
 
                   {/* Favorite Toggle button */}

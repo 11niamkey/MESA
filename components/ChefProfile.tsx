@@ -18,6 +18,8 @@ import { formatChefDisplayReviews, getChefRatingSummary } from '../utils/reviewU
 import { buildMesaShareUrl, shareUrlWithFallback } from '../utils/qrUtils';
 import { useBackOverlay } from '../utils/backOverlay';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
+import { useLanguage, translateUnavailableLabel } from '../utils/i18n';
+import { getLocalizedChef } from '../utils/catalogTranslationsEn';
 
 interface ChefProfileProps {
   chef: Chef;
@@ -31,7 +33,9 @@ interface ChefProfileProps {
 
 const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
-export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], onBack, onAddDish, favorites, onToggleFavorite, onNavigateToCulture }) => {
+export const ChefProfile: React.FC<ChefProfileProps> = ({ chef: rawChef, reviews = [], onBack, onAddDish, favorites, onToggleFavorite, onNavigateToCulture }) => {
+  const { lang, tr } = useLanguage();
+  const chef = getLocalizedChef(rawChef, lang);
   const [activeTab, setActiveTab] = useState<'menu' | 'heritage' | 'reviews'>('menu');
   const [expandedDishId, setExpandedDishId] = useState<string | null>(null);
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);
@@ -211,12 +215,12 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                         )}
                         {dish.preparation && (
                           <div>
-                            <span className="block text-[10px] font-black uppercase tracking-widest text-orange-800 mb-1">Preparazione</span>
+                            <span className="block text-[10px] font-black uppercase tracking-widest text-orange-800 mb-1">{tr('Preparazione', 'Preparation')}</span>
                             <p className="text-black italic font-medium text-xs">{dish.preparation}</p>
                           </div>
                         )}
                         {(!dish.ingredients || dish.ingredients.length === 0) && !dish.preparation && (
-                          <p className="text-black italic text-xs">Ulteriori dettagli in arrivo...</p>
+                          <p className="text-black italic text-xs">{tr('Ulteriori dettagli in arrivo...', 'More details coming soon...')}</p>
                         )}
                       </div>
                     )}
@@ -227,13 +231,13 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                         onClick={() => onAddDish(dish)}
                         className="w-full py-2.5 sm:py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black uppercase tracking-widest text-[10px] transition-all font-bold border-b-2 border-orange-800"
                       >
-                        Prenota
+                        {tr('Prenota', 'Order Now')}
                       </button>
                     ) : (
                       <div className="space-y-1.5">
                         <div className="w-full py-1 px-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg font-black uppercase tracking-widest text-[9px] flex items-center justify-center gap-1.5">
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>{getDishUnavailableLabel(dish, [chef])}</span>
+                          <span>{translateUnavailableLabel(getDishUnavailableLabel(dish, [chef]), lang)}</span>
                         </div>
                         <button
                           type="button"
@@ -241,7 +245,7 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                           className="w-full py-2.5 sm:py-3 bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-orange-700 border border-gray-200 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-1.5 transition-all active:scale-95"
                         >
                           <Info className="w-3.5 h-3.5 shrink-0" />
-                          <span>Scopri la ricetta</span>
+                          <span>{tr('Scopri la ricetta', 'View recipe')}</span>
                         </button>
                       </div>
                     )}
@@ -249,7 +253,7 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef, reviews = [], on
                       onClick={() => setHeritageDish(dish)}
                       className="w-full py-2 flex items-center justify-center gap-2 text-orange-600 text-[10px] font-black uppercase tracking-widest hover:underline"
                     >
-                      <History className="w-3 h-3" /> Vedi Storia
+                      <History className="w-3 h-3" /> {tr('Vedi Storia', 'View Story')}
                     </button>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { Dish, Chef } from '../types';
 import { isItemAvailableSoon, getDishUnavailableLabel } from '../utils/chefUtils';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
 import { useLanguage, translateUnavailableLabel } from '../utils/i18n';
+import { getLocalizedDish } from '../utils/catalogTranslationsEn';
 
 interface DailySpecialsProps {
   chefs: Chef[];
@@ -58,7 +59,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
           return true;
         })
         .map((dish) => ({
-          ...dish,
+          ...getLocalizedDish(dish, lang),
           chefName: chef.name,
           canBook: !isItemAvailableSoon(dish, chefs),
           isSpecialTagged: isMarkedDailySpecial(dish),
@@ -88,7 +89,7 @@ export const DailySpecials: React.FC<DailySpecialsProps> = ({
     });
 
     return interleaved.slice(0, MAX_DAILY_SPECIALS);
-  }, [chefs]);
+  }, [chefs, lang]);
 
   if (specials.length === 0) return null;
 

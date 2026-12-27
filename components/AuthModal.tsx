@@ -300,7 +300,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           return;
         }
         if (role === 'chef' && (!isPordenoneLocation(city) || (zip.trim() !== '' && !isPordenoneLocation('', zip)))) {
-          setErrorMsg('I cuochi MESA operano esclusivamente nella Provincia di Pordenone (PN). Seleziona un comune della Provincia di Pordenone.');
+          setErrorMsg(
+            tr(
+              'Seleziona una località attiva nella Provincia di Pordenone (PN) oppure nel Regno Unito (UK, es. London SW1A 1AA).',
+              'Please enter an active location in the United Kingdom (e.g. London, SW1A 1AA) or Pordenone (Italy).'
+            )
+          );
           return;
         }
 

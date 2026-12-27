@@ -6,6 +6,8 @@ import { AllergensRow } from './Allergens';
 import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
+import { useLanguage, translateUnavailableLabel } from '../utils/i18n';
+import { getLocalizedDish } from '../utils/catalogTranslationsEn';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -44,7 +46,9 @@ const getTodayStart = (): Date => {
   return now;
 };
 
-export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dish, chef, onConfirm, onAddToCart }) => {
+export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dish: rawDish, chef, onConfirm, onAddToCart }) => {
+  const { lang, tr } = useLanguage();
+  const dish = useMemo(() => getLocalizedDish(rawDish, lang), [rawDish, lang]);
   const chefList = useMemo(() => (chef ? [chef] : []), [chef]);
   const canBook = isDishBookable(dish, chefList);
   const unavailableLabel = getDishUnavailableLabel(dish, chefList);
@@ -598,14 +602,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="text-xs font-black uppercase tracking-wider text-amber-900">
-                      {unavailableLabel}
+                      {translateUnavailableLabel(unavailableLabel, lang)}
                     </p>
                     <p className="text-xs sm:text-sm font-medium text-amber-950 leading-relaxed">
                       {unavailableLabel === 'Esaurito oggi'
-                        ? 'Questo piatto è terminato per la giornata di oggi. Torna a controllare nei prossimi turni del cuoco.'
+                        ? tr(
+                            'Questo piatto è terminato per la giornata di oggi. Torna a controllare nei prossimi turni del cuoco.',
+                            'This dish is sold out for today. Please check back on the chef’s next cooking slot.'
+                          )
                         : unavailableLabel === 'Cucina in pausa'
-                          ? `La cucina di ${chef?.name || 'questo cuoco'} è momentaneamente in pausa e non riceve ordini in questo momento.`
-                          : `Gli ordini per la cucina di ${chef?.name || 'questo cuoco'} non sono ancora attivi. Nel frattempo puoi consultare ingredienti, allergeni e preparazione tradizionale.`}
+                          ? tr(
+                              `La cucina di ${chef?.name || 'questo cuoco'} è momentaneamente in pausa e non riceve ordini in questo momento.`,
+                              `${chef?.name || 'This chef'}'s kitchen is temporarily paused and not accepting orders right now.`
+                            )
+                          : tr(
+                              `Gli ordini per la cucina di ${chef?.name || 'questo cuoco'} non sono ancora attivi. Nel frattempo puoi consultare ingredienti, allergeni e preparazione tradizionale.`,
+                              `Orders for ${chef?.name || 'this chef'}'s kitchen are coming soon. Meanwhile you can explore ingredients, allergens, and preparation.`
+                            )}
                     </p>
                   </div>
                 </div>
@@ -619,12 +632,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                 <div className="bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2 flex items-start gap-2 text-left">
                   <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                   <p className="text-xs font-semibold text-black leading-snug">
-                    Al passo successivo potrai scegliere tra pagamento online sicuro (Carta, Apple Pay, Google Pay) o pagamento diretto, secondo le modalità attive.
+                    {tr(
+                      'Al passo successivo potrai scegliere tra pagamento online sicuro (Carta, Apple Pay, Google Pay) o pagamento diretto, secondo le modalità attive.',
+                      'Next you can choose secure online payment (Card, Apple Pay, Google Pay) or direct payment, depending on active options.'
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
                   <div className="text-xs sm:text-sm text-black font-medium hidden lg:block whitespace-nowrap">
-                    {deliveryMode === 'delivery' ? 'Consegna (+€2.50)' : 'Ritiro presso Chef'}
+                    {deliveryMode === 'delivery' ? tr('Consegna (+€2.50)', 'Delivery (+€2.50)') : tr('Ritiro presso Chef', 'Pickup from Chef')}
                   </div>
                   <div className="grid grid-cols-2 sm:flex sm:flex-nowrap gap-2 w-full sm:w-auto sm:ml-auto">
                     <button
@@ -632,7 +648,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                       onClick={onClose}
                       className="min-h-[44px] px-4 py-2.5 text-sm text-gray-700 bg-white border border-gray-200 font-bold hover:bg-gray-100 rounded-xl transition-colors"
                     >
-                      Annulla
+                      {tr('Annulla', 'Cancel')}
                     </button>
                     {onAddToCart && (
                       <button
@@ -642,7 +658,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                         className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center gap-1.5"
                       >
                         <ShoppingBag className="w-4 h-4 shrink-0" />
-                        <span>Aggiungi al carrello</span>
+                        <span>{tr('Aggiungi al carrello', 'Add to Cart')}</span>
                       </button>
                     )}
                     <button
@@ -651,7 +667,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                       disabled={!isSelectedDateValid || !time}
                       className="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 flex items-center justify-center"
                     >
-                      Invia Prenotazione
+                      {tr('Invia Prenotazione', 'Order Now')}
                     </button>
                   </div>
                 </div>
@@ -663,7 +679,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   onClick={onClose}
                   className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-black hover:bg-orange-600 text-white text-sm font-bold rounded-xl transition-colors shadow-md"
                 >
-                  Chiudi anteprima
+                  {tr('Chiudi anteprima', 'Close Preview')}
                 </button>
               </div>
             )}

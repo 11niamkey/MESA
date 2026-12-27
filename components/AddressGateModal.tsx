@@ -16,9 +16,14 @@ import { Chef } from '../types';
 import {
   PORDENONE_COMUNI,
   PordenoneComune,
+  UK_CITIES,
+  UkCity,
   findPordenoneComune,
-  isPordenoneLocation
+  findUkCity,
+  isPordenoneLocation,
+  isUkLocation
 } from './italianTerritoryData';
+import { useLanguage } from '../utils/i18n';
 
 interface AddressGateModalProps {
   isOpen: boolean;
@@ -38,14 +43,26 @@ const FEATURED_PN_COMUNI = [
   'Azzano Decimo'
 ];
 
+const FEATURED_UK_CITIES = [
+  'London',
+  'Manchester',
+  'Birmingham',
+  'Bristol',
+  'Liverpool',
+  'Leeds',
+  'Edinburgh',
+  'Oxford'
+];
+
 export const AddressGateModal: React.FC<AddressGateModalProps> = ({
   isOpen,
   onClose,
   onAddressVerified,
   availableChefs
 }) => {
+  const { isEn, tr } = useLanguage();
   const [addressInput, setAddressInput] = useState('');
-  const [suggestions, setSuggestions] = useState<PordenoneComune[]>([]);
+  const [suggestions, setSuggestions] = useState<Array<{ label: string; zip: string; zoneExample?: string; isUk?: boolean }>>([]);
   const [selectedMatch, setSelectedMatch] = useState<{
     name: string;
     zip: string;
@@ -68,26 +85,54 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
       return;
     }
 
-    const matches = PORDENONE_COMUNI.filter(
+    const pnMatches = PORDENONE_COMUNI.filter(
       comune =>
         comune.name.toLowerCase().includes(query) ||
         comune.zip.includes(query) ||
         (comune.zoneExample || '').toLowerCase().includes(query)
-    );
-    setSuggestions(matches.slice(0, 6));
-  }, [addressInput]);
+    ).map((c) => ({
+      label: `${c.name} (PN)`,
+      zip: c.zip,
+      zoneExample: c.zoneExample,
+      isUk: false,
+    }));
 
-  const activateComune = (comune: PordenoneComune, displayLabel?: string) => {
-    const label = displayLabel || `${comune.name} (PN)`;
+    const ukMatches = UK_CITIES.filter(
+      (city) =>
+        city.name.toLowerCase().includes(query) ||
+        city.postcodePrefix.toLowerCase().includes(query) ||
+        city.region.toLowerCase().includes(query)
+    ).map((c) => ({
+      label: `${c.name}, UK`,
+      zip: c.postcodePrefix,
+      zoneExample: c.region,
+      isUk: true,
+    }));
+
+    const combined = isEn ? [...ukMatches, ...pnMatches] : [...pnMatches, ...ukMatches];
+    setSuggestions(combined.slice(0, 6));
+  }, [addressInput, isEn]);
+
+  const activateLocation = (label: string, zip: string, zoneExample?: string, matchName?: string) => {
     setAddressInput(label);
     setSuggestions([]);
     setSelectedMatch({
       name: label,
-      zip: comune.zip,
-      zoneExample: comune.zoneExample,
-      localChefCount: getChefCountForComune(comune.name)
+      zip,
+      zoneExample,
+      localChefCount: getChefCountForComune(matchName || label)
     });
     setVerificationStatus('active');
+  };
+
+  const activateComune = (comune: PordenoneComune, displayLabel?: string) => {
+    const label = displayLabel || `${comune.name} (PN)`;
+    activateLocation(label, comune.zip, comune.zoneExample, comune.name);
+  };
+
+  const activateUkCity = (city: UkCity, displayLabel?: string) => {
+    const label = displayLabel || `${city.name}, UK`;
+    activateLocation(label, city.postcodePrefix, city.region, city.name);
   };
 
   const handleVerify = (input: string) => {
@@ -97,6 +142,17 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
     setSuggestions([]);
 
     setTimeout(() => {
+      const matchedUk = findUkCity(input);
+      if (matchedUk) {
+        activateUkCity(matchedUk, input.trim().length > matchedUk.name.length ? input.trim() : `${matchedUk.name}, UK`);
+        return;
+      }
+
+      if (isUkLocation(input)) {
+        activateLocation(input.trim(), 'UK', 'United Kingdom', input.trim());
+        return;
+      }
+
       const matchedComune = findPordenoneComune(input);
       if (matchedComune) {
         activateComune(matchedComune, input.includes('(PN)') ? input.trim() : `${matchedComune.name} (PN)`);
@@ -110,19 +166,22 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
       }
 
       if (isPordenoneLocation(input)) {
-        setSelectedMatch({
-          name: input.trim(),
-          zip: '33170',
-          zoneExample: 'Provincia di Pordenone',
-          localChefCount: availableChefs.length
-        });
-        setVerificationStatus('active');
+        activateLocation(input.trim(), '33170', 'Provincia di Pordenone', 'Pordenone');
         return;
       }
 
       setSelectedMatch(null);
       setVerificationStatus('inactive');
-    }, 450);
+    }, 350);
+  };
+
+  const handleQuickSelectUk = (cityName: string) => {
+    const city = UK_CITIES.find((c) => c.name === cityName);
+    if (!city) return;
+    setVerificationStatus('checking');
+    setTimeout(() => {
+      activateUkCity(city);
+    }, 200);
   };
 
   const handleQuickSelect = (comuneName: string) => {
@@ -170,13 +229,16 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
             <MapPin className="w-8 h-8 text-black" />
           </div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-orange-600/15 text-orange-400 border border-orange-500/30 px-3 py-1 rounded-full mb-3">
-            <ShieldCheck className="w-3.5 h-3.5" /> Zona Operativa: Provincia di Pordenone (PN)
+            <ShieldCheck className="w-3.5 h-3.5" /> {tr('Zone Attive: Italia (PN) & Regno Unito (UK)', 'Active Areas: United Kingdom (UK) & Italy (PN)')}
           </span>
           <h2 className="text-2xl sm:text-3xl font-black italic tracking-tight uppercase">
-            Cucine Attive in Provincia di Pordenone
+            {tr('Seleziona la Tua Località', 'Choose Your Location')}
           </h2>
           <p className="text-gray-400 text-xs sm:text-sm mt-1 max-w-md mx-auto">
-            Tutti i {availableChefs.length} cuochi MESA operano esclusivamente nella Provincia di Pordenone (PN). Scegli il tuo comune per esplorare i piatti disponibili.
+            {tr(
+              'MESA è attivo nella Provincia di Pordenone (IT) e nel Regno Unito (UK). Inserisci la tua città o codice postale.',
+              'MESA is available across the United Kingdom (UK) and Pordenone (Italy). Enter your city or UK postcode.'
+            )}
           </p>
         </div>
 
@@ -194,7 +256,10 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
                   if (verificationStatus !== 'idle') setVerificationStatus('idle');
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handleVerify(addressInput)}
-                placeholder="Cerca un comune o CAP in Provincia di Pordenone (es. Pordenone, Sacile, 33170)..."
+                placeholder={tr(
+                  'Cerca città o CAP / Postcode (es. London, SW1A 1AA, Pordenone, 33170)...',
+                  'Search UK city or postcode (e.g. London, SW1A 1AA, Manchester, M1 1AE)...'
+                )}
                 className="w-full bg-transparent px-3 py-4 text-xs sm:text-sm font-bold outline-none text-white placeholder-gray-500"
               />
               <button
@@ -203,26 +268,26 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
                 disabled={!addressInput.trim() || verificationStatus === 'checking'}
                 className="bg-orange-600 hover:bg-orange-700 text-black px-5 min-h-[44px] text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-40 shrink-0"
               >
-                {verificationStatus === 'checking' ? 'Analisi...' : 'Verifica'}
+                {verificationStatus === 'checking' ? tr('Analisi...', 'Checking...') : tr('Verifica', 'Verify')}
               </button>
             </div>
 
             {suggestions.length > 0 && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-neutral-900 border border-white/10 rounded-2xl overflow-hidden z-20 shadow-2xl">
-                {suggestions.map((comune) => (
+                {suggestions.map((item) => (
                   <button
-                    key={comune.name}
-                    onClick={() => activateComune(comune)}
+                    key={item.label}
+                    onClick={() => activateLocation(item.label, item.zip, item.zoneExample, item.label)}
                     className="w-full text-left px-4 py-3 hover:bg-orange-600/10 border-b border-white/5 last:border-0 flex items-center justify-between text-xs transition-all"
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="w-3.5 h-3.5 text-orange-500" />
-                      <span className="font-bold text-gray-200">{comune.name} (PN)</span>
+                      <span className="font-bold text-gray-200">{item.label}</span>
                       <span className="text-[9px] px-2 py-0.5 rounded bg-neutral-800 text-gray-400 font-bold uppercase tracking-widest">
-                        CAP {comune.zip}
+                        {item.isUk ? item.zip : `CAP ${item.zip}`}
                       </span>
                     </div>
-                    <span className="text-[10px] text-orange-500 font-black">Seleziona ▸</span>
+                    <span className="text-[10px] text-orange-500 font-black">{tr('Seleziona ▸', 'Select ▸')}</span>
                   </button>
                 ))}
               </div>
@@ -242,7 +307,25 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
 
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-2">
-                    Comuni principali in Provincia di Pordenone:
+                    🇬🇧 {tr('Città principali nel Regno Unito (UK):', 'Main Cities in the United Kingdom (UK):')}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {FEATURED_UK_CITIES.map((cityName) => (
+                      <button
+                        key={cityName}
+                        type="button"
+                        onClick={() => handleQuickSelectUk(cityName)}
+                        className="py-1.5 px-3 bg-neutral-900 hover:bg-orange-600/20 border border-white/10 hover:border-orange-500/40 rounded-xl text-[10px] font-bold text-gray-200 hover:text-orange-400 transition-all"
+                      >
+                        {cityName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-2">
+                    🇮🇹 {tr('Comuni principali in Provincia di Pordenone:', 'Main Towns in Pordenone (Italy):')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {FEATURED_PN_COMUNI.map((comuneName) => (
@@ -388,7 +471,7 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
                 onClick={handleProceed}
                 className="flex-1 min-h-[44px] py-2.5 px-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-black font-black uppercase tracking-widest text-[11px] rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
               >
-                <span>Conferma {selectedMatch.name} (PN)</span>
+                <span>{tr('Conferma', 'Confirm')} {selectedMatch.name}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
@@ -396,14 +479,14 @@ export const AddressGateModal: React.FC<AddressGateModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-[10px] text-gray-400 font-medium min-w-0">
                 <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                <span className="truncate">Attivo su tutti i {PORDENONE_COMUNI.length} comuni (PN)</span>
+                <span className="truncate">{tr('Attivo in Italia (PN) & Regno Unito (UK)', 'Available in UK & Italy (PN)')}</span>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 className="min-h-[44px] px-5 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black uppercase tracking-wider text-[11px] transition-colors shrink-0 ml-auto"
               >
-                Chiudi
+                {tr('Chiudi', 'Close')}
               </button>
             </div>
           )}

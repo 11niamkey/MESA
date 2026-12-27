@@ -5,6 +5,7 @@ import { CountryFlag } from './CountryFlag';
 import { getChefRatingSummary } from '../utils/reviewUtils';
 import { isChefBookable, isRealApprovedChef } from '../utils/chefUtils';
 import { useLanguage } from '../utils/i18n';
+import { getLocalizedChef } from '../utils/catalogTranslationsEn';
 
 interface MesaChefsProps {
   chefs: Chef[];
@@ -15,8 +16,10 @@ interface MesaChefsProps {
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80';
 
 export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onViewProfile }) => {
-  const { tr } = useLanguage();
-  const sortedChefs = [...chefs].sort((a, b) => {
+  const { lang, tr } = useLanguage();
+  const sortedChefs = [...chefs]
+    .map((c) => getLocalizedChef(c, lang))
+    .sort((a, b) => {
     const aBook = isChefBookable(a) ? 2 : isRealApprovedChef(a) ? 1 : 0;
     const bBook = isChefBookable(b) ? 2 : isRealApprovedChef(b) ? 1 : 0;
     return bBook - aBook;
