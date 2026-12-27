@@ -21,6 +21,7 @@ import {
   getUserSubscriptionStatus,
   normalizeClubSettings,
 } from '../utils/mesaClubUtils';
+import { useLanguage } from '../utils/i18n';
 
 export type ClubManageAction =
   | 'portal'
@@ -50,6 +51,7 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
   onActivateClub,
   onManageOrCancelClub,
 }) => {
+  const { tr } = useLanguage();
   const cfg = normalizeClubSettings(clubSettings);
   const trialStatus = evaluateChefTrialStatus(
     currentUser,
@@ -156,16 +158,16 @@ export const MesaClubSection: React.FC<MesaClubSectionProps> = ({
               {clubActive ? (
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-widest shadow">
                   <Crown className="w-3.5 h-3.5" />
-                  MESA Club Cuoco • Commissione {cfg.clubCommissionPct}%
+                  {tr(`MESA Club Cuoco • Commissione ${cfg.clubCommissionPct}%`, `MESA Club Chef • ${cfg.clubCommissionPct}% Commission`)}
                 </span>
               ) : trialStatus.isTrialExhausted ? (
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-500 text-white text-[10px] font-black uppercase tracking-widest">
-                  Prova 1° Mese Conclusa
+                  {tr('Prova 1° Mese Conclusa', '1st Month Trial Ended')}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-400 text-black text-[10px] font-black uppercase tracking-widest">
                   <ChefHat className="w-3.5 h-3.5" />
-                  1° Mese Gratuito • {cfg.trialCommissionPct}% Commissione
+                  {tr(`1° Mese Gratuito • ${cfg.trialCommissionPct}% Commissione`, `Free 1st Month • ${cfg.trialCommissionPct}% Commission`)}
                 </span>
               )}
 

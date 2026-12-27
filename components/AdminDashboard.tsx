@@ -21,6 +21,7 @@ import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation } from './it
 import { ConfirmDeleteOrdersModal } from './ConfirmDeleteOrdersModal';
 import { getOrderPaymentInfo, isConcludedOrder, OrderDeleteResult } from '../utils/orderUtils';
 import { isRealApprovedChef } from '../utils/chefUtils';
+import { useLanguage } from '../utils/i18n';
 import { AdminTabKey } from '../utils/historyNav';
 import { useBackOverlay } from '../utils/backOverlay';
 import {
@@ -103,6 +104,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   unreadClubAlerts = [],
   onClearUnreadClubAlerts,
 }) => {
+  const { tr } = useLanguage();
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
     if (typeof window === 'undefined' || typeof Notification === 'undefined') {
@@ -657,12 +659,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-900 text-[10px] font-black uppercase tracking-widest">
-              Area Admin
+              {tr('Area Admin', 'Admin Area')}
             </span>
             {sectionAlerts.length > 0 && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider">
                 <BellRing className="w-3 h-3 animate-pulse" />
-                {sectionAlerts.length} {sectionAlerts.length === 1 ? 'avviso attivo' : 'avvisi attivi'}
+                {sectionAlerts.length} {sectionAlerts.length === 1 ? tr('avviso attivo', 'active alert') : tr('avvisi attivi', 'active alerts')}
               </span>
             )}
           </div>
@@ -689,10 +691,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <BellRing className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {pushPermission === 'granted'
-                  ? 'Notifiche Push Attive'
+                  ? tr('Notifiche Push Attive', 'Push Notifications On')
                   : pushPermission === 'denied'
-                    ? 'Push Bloccate nel Browser'
-                    : 'Attiva Notifiche Push'}
+                    ? tr('Push Bloccate nel Browser', 'Push Blocked in Browser')
+                    : tr('Attiva Notifiche Push', 'Enable Push Notifications')}
               </span>
             </button>
           )}
@@ -732,7 +734,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Gruppo 1: Operativo Live */}
         <div className="space-y-2">
           <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
-            Operativo Live
+            {tr('Operativo Live', 'Live Operations')}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -745,7 +747,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }`}
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Ordini ({orders.length})</span>
+              <span>{tr('Ordini', 'Orders')} ({orders.length})</span>
               {pendingOrdersCount > 0 && (
                 <span className="px-2 py-0.5 text-[10px] bg-orange-500 text-black rounded-full font-black animate-pulse">
                   {pendingOrdersCount}
@@ -763,7 +765,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }`}
             >
               <Crown className="w-4 h-4 shrink-0" />
-              <span>Abbonamenti Cuochi ({totalActiveClubChefs})</span>
+              <span>{tr('Abbonamenti Cuochi', 'Chef Subscriptions')} ({totalActiveClubChefs})</span>
               {totalClubNoticesCount > 0 && (
                 <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
                   {unreadClubAlerts.length > 0 ? `+${unreadClubAlerts.length}` : totalClubNoticesCount}
@@ -781,7 +783,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }`}
             >
               <FileText className="w-4 h-4 shrink-0" />
-              <span>Candidature ({chefApplications.length})</span>
+              <span>{tr('Candidature', 'Applications')} ({chefApplications.length})</span>
               {pendingAppsCount > 0 && (
                 <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
                   {pendingAppsCount}
@@ -799,7 +801,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }`}
             >
               <Landmark className="w-4 h-4 shrink-0" />
-              <span>Contabilità &amp; Pagamenti</span>
+              <span>{tr('Contabilità & Pagamenti', 'Accounting & Payments')}</span>
               {pendingOnlinePaymentsCount > 0 && (
                 <span className="px-2 py-0.5 text-[10px] bg-blue-600 text-white rounded-full font-black">
                   {pendingOnlinePaymentsCount}
@@ -909,14 +911,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Ancoraggio diretto dell'area di riferimento scelta + pulsante rapido torna alle sezioni */}
       <div ref={adminSectionRef} className="scroll-mt-24 flex items-center justify-between gap-2 px-1">
         <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 truncate">
-          Sezione attiva: <strong className="text-gray-900">{activePageMeta.title}</strong>
+          {tr('Sezione attiva:', 'Active section:')} <strong className="text-gray-900">{activePageMeta.title}</strong>
         </span>
         <button
           type="button"
           onClick={scrollToAdminMenu}
           className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
         >
-          ↑ Tutte le sezioni
+          {tr('↑ Tutte le sezioni', '↑ All sections')}
         </button>
       </div>
 
@@ -2498,7 +2500,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   : 'Rendi subito ordinabili questo cuoco e tutti i suoi piatti'
                               }
                             >
-                              {isCurrentlyLive ? 'Metti Disponibile a Breve' : 'Rendi Disponibile Ora'}
+                              {isCurrentlyLive ? tr('Metti Disponibile a Breve', 'Set Coming Soon') : tr('Rendi Disponibile Ora', 'Make Available Now')}
                             </button>
                           );
                         })()}

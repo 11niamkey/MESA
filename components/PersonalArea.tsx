@@ -8,6 +8,7 @@ import { AppUser, UserAddress, Order, OrderStatus, OrderReview, ViewState, Chef,
 import { CountryFlag } from './CountryFlag';
 import { ImagePickerBox } from './ImagePickerBox';
 import { AdminDishesPanel } from './AdminDishesPanel';
+import { useLanguage } from '../utils/i18n';
 import { MesaQrSection } from './MesaQrSection';
 import { MesaClubSection, ClubManageAction } from './MesaClubSection';
 import {
@@ -132,6 +133,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   onActivateClub,
   onManageOrCancelClub,
 }) => {
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<PersistedPersonalTab>(
     () => resolvePersonalTab(currentUser.role, initialTab)
   );
@@ -612,48 +614,48 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
 
   const personalPageMetaMap: Record<PersistedPersonalTab, { title: string; subtitle: string }> = {
     profile: {
-      title: 'Info Personali',
-      subtitle: 'Gestisci i tuoi dati anagrafici, foto profilo, email e sicurezza account.',
+      title: tr('Info Personali', 'Personal Info'),
+      subtitle: tr('Gestisci i tuoi dati anagrafici, foto profilo, email e sicurezza account.', 'Manage your profile details, photo, email, and account security.'),
     },
     addresses: {
-      title: 'Indirizzi Verificati',
-      subtitle: 'Gestisci gli indirizzi di consegna o ritiro nella Provincia di Pordenone.',
+      title: tr('Indirizzi Verificati', 'Verified Addresses'),
+      subtitle: tr('Gestisci gli indirizzi di consegna o ritiro nella Provincia di Pordenone.', 'Manage your pickup or delivery addresses in the Province of Pordenone.'),
     },
     orders: {
-      title: 'Storia Ordini',
-      subtitle: 'Controlla i tuoi ordini attivi, riordina in un clic e lascia le tue recensioni.',
+      title: tr('Storia Ordini', 'Order History'),
+      subtitle: tr('Controlla i tuoi ordini attivi, riordina in un clic e lascia le tue recensioni.', 'Track active orders, reorder in one click, and leave reviews.'),
     },
     'client-payments': {
-      title: 'Metodi di Pagamento',
-      subtitle: 'Visualizza le modalità di pagamento abilitate per i tuoi ordini su MESA.',
+      title: tr('Metodi di Pagamento', 'Payment Methods'),
+      subtitle: tr('Visualizza le modalità di pagamento abilitate per i tuoi ordini su MESA.', 'View available payment methods for your orders on MESA.'),
     },
     kitchen: {
-      title: 'La Mia Cucina',
-      subtitle: 'Stato apertura cucina, biografia, origine culinaria e orari di disponibilità.',
+      title: tr('La Mia Cucina', 'My Kitchen'),
+      subtitle: tr('Stato apertura cucina, biografia, origine culinaria e orari di disponibilità.', 'Kitchen open/paused status, bio, culinary origin, and opening hours.'),
     },
     'chef-orders': {
-      title: 'Gestione Ordini',
-      subtitle: 'Accetta, prepara e aggiorna in tempo reale gli ordini ricevuti dai clienti.',
+      title: tr('Gestione Ordini', 'Order Management'),
+      subtitle: tr('Accetta, prepara e aggiorna in tempo reale gli ordini ricevuti dai clienti.', 'Accept, prepare, and update incoming customer orders in real time.'),
     },
     'chef-menu': {
-      title: 'Il Mio Menu',
-      subtitle: 'Aggiungi, modifica o metti in pausa i piatti visibili nella tua vetrina.',
+      title: tr('Il Mio Menu', 'My Menu'),
+      subtitle: tr('Aggiungi, modifica o metti in pausa i piatti visibili nella tua vetrina.', 'Add, edit, or pause dishes visible on your chef storefront.'),
     },
     'chef-reviews': {
-      title: 'Recensioni Ricevute',
-      subtitle: 'Consulta il punteggio medio e i commenti lasciati dai clienti sugli ordini conclusi.',
+      title: tr('Recensioni Ricevute', 'Customer Reviews'),
+      subtitle: tr('Consulta il punteggio medio e i commenti lasciati dai clienti sugli ordini conclusi.', 'View your average rating and feedback from completed orders.'),
     },
     'chef-wallet': {
-      title: 'Guadagni & Wallet',
-      subtitle: 'Riepilogo incassi, commissioni applicate e storico pagamenti della tua cucina.',
+      title: tr('Guadagni & Wallet', 'Earnings & Wallet'),
+      subtitle: tr('Riepilogo incassi, commissioni applicate e storico pagamenti della tua cucina.', 'Summary of earnings, commissions applied, and payout history.'),
     },
     'chef-qr': {
-      title: 'Condividi / QR Code',
-      subtitle: 'Scarica o condividi il link e il QR Code diretto della tua vetrina cuoco.',
+      title: tr('Condividi / QR Code', 'Share / QR Code'),
+      subtitle: tr('Scarica o condividi il link e il QR Code diretto della tua vetrina cuoco.', 'Download or share your direct chef storefront link and QR Code.'),
     },
     'mesa-club': {
-      title: 'MESA Club Cuoco',
-      subtitle: 'Gestisci il tuo 1° mese gratuito o l’abbonamento MESA Club con commissione ridotta.',
+      title: tr('MESA Club Cuoco', 'MESA Club Chef'),
+      subtitle: tr('Gestisci il tuo 1° mese gratuito o l’abbonamento MESA Club con commissione ridotta.', 'Manage your free 1st-month trial or MESA Club plan with reduced commission.'),
     },
   };
   const activePersonalPageMeta = personalPageMetaMap[activeTab] || personalPageMetaMap.profile;
@@ -782,18 +784,18 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               >
                 {currentUser.role === 'chef'
                   ? matchingChef
-                    ? 'Area Cuoco'
-                    : 'Cuoco in Verifica'
+                    ? tr('Area Cuoco', 'Chef Area')
+                    : tr('Cuoco in Verifica', 'Chef Under Review')
                   : currentUser.role === 'admin'
-                    ? 'Amministratore'
-                    : 'Area Cliente'}
+                    ? tr('Amministratore', 'Admin')
+                    : tr('Area Cliente', 'Customer Area')}
               </span>
 
               {personalSectionAlerts.length > 0 && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider">
                   <BellRing className="w-3 h-3 animate-pulse" />
                   {personalSectionAlerts.length}{' '}
-                  {personalSectionAlerts.length === 1 ? 'avviso attivo' : 'avvisi attivi'}
+                  {personalSectionAlerts.length === 1 ? tr('avviso attivo', 'active alert') : tr('avvisi attivi', 'active alerts')}
                 </span>
               )}
 
@@ -828,10 +830,10 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               <BellRing className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {chefPushPermission === 'granted'
-                  ? 'Push Attive'
+                  ? tr('Push Attive', 'Push Enabled')
                   : chefPushPermission === 'denied'
-                    ? 'Push Bloccate'
-                    : 'Attiva Push'}
+                    ? tr('Push Bloccate', 'Push Blocked')
+                    : tr('Attiva Push', 'Enable Push')}
               </span>
             </button>
           )}
@@ -853,7 +855,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             className="min-h-[40px] px-3.5 py-2 bg-gray-50 hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-gray-200 text-gray-700 rounded-2xl font-black uppercase tracking-wider text-[10px] flex items-center gap-1.5 transition-all active:scale-95"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
-            <span>Esci</span>
+            <span>{tr('Esci', 'Sign Out')}</span>
           </button>
         </div>
       </div>
@@ -1092,7 +1094,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             {/* Gruppo 1 Cuoco: Operativo Cucina */}
             <div className="space-y-2">
               <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
-                Operativo Cucina
+                {tr('Operativo Cucina', 'Kitchen Operations')}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1105,7 +1107,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   }`}
                 >
                   <ClipboardList className="w-4 h-4 shrink-0" />
-                  <span>Gestione Ordini ({chefOrders.length})</span>
+                  <span>{tr('Gestione Ordini', 'Orders')} ({chefOrders.length})</span>
                   {pendingChefOrdersCount > 0 && (
                     <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
                       {pendingChefOrdersCount}
@@ -1123,7 +1125,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   }`}
                 >
                   <ChefHat className="w-4 h-4 shrink-0" />
-                  <span>Il Mio Menu ({chefDishesCount})</span>
+                  <span>{tr('Il Mio Menu', 'My Menu')} ({chefDishesCount})</span>
                 </button>
 
                 <button
@@ -1136,10 +1138,10 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   }`}
                 >
                   <ChefHat className="w-4 h-4 shrink-0" />
-                  <span>La Mia Cucina</span>
+                  <span>{tr('La Mia Cucina', 'My Kitchen')}</span>
                   {matchingChef?.isPaused && (
                     <span className="px-2 py-0.5 text-[10px] bg-amber-400 text-black rounded-full font-black">
-                      Pausa
+                      {tr('Pausa', 'Paused')}
                     </span>
                   )}
                 </button>
@@ -1255,7 +1257,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
           /* Navigazione Cliente pulita a pulsanti dedicati */
           <div className="space-y-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
-              Le Tue Sezioni
+              {tr('Le Tue Sezioni', 'Your Sections')}
             </p>
             <div className="flex flex-wrap gap-2">
               {currentUser.role === 'client' && (
@@ -1269,7 +1271,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   }`}
                 >
                   <ClipboardList className="w-4 h-4 shrink-0" />
-                  <span>Storia Ordini ({clientOrders.length})</span>
+                  <span>{tr('Storia Ordini', 'Order History')} ({clientOrders.length})</span>
                   {activeClientOrdersCount > 0 && (
                     <span className="px-2 py-0.5 text-[10px] bg-amber-400 text-black rounded-full font-black animate-pulse">
                       {activeClientOrdersCount}
@@ -1288,7 +1290,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                 }`}
               >
                 <MapPin className="w-4 h-4 shrink-0" />
-                <span>Indirizzi Verificati</span>
+                <span>{tr('Indirizzi Verificati', 'Verified Addresses')}</span>
                 {currentUser.addresses.length > 0 && (
                   <span className="px-2 py-0.5 text-[10px] bg-orange-100 text-orange-800 rounded-full font-black">
                     {currentUser.addresses.length}
@@ -1307,7 +1309,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   }`}
                 >
                   <Globe className="w-4 h-4 shrink-0" />
-                  <span>Metodi di Pagamento</span>
+                  <span>{tr('Metodi di Pagamento', 'Payment Methods')}</span>
                 </button>
               )}
 
@@ -1321,7 +1323,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                 }`}
               >
                 <User className="w-4 h-4 shrink-0" />
-                <span>Info Personali</span>
+                <span>{tr('Info Personali', 'Personal Info')}</span>
               </button>
             </div>
           </div>
@@ -1335,14 +1337,14 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       >
         <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-gray-100">
           <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 truncate">
-            Sezione attiva: <strong className="text-gray-900">{activePersonalPageMeta.title}</strong>
+            {tr('Sezione attiva:', 'Active section:')} <strong className="text-gray-900">{activePersonalPageMeta.title}</strong>
           </span>
           <button
             type="button"
             onClick={scrollToPersonalMenu}
             className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
           >
-            ↑ Tutte le sezioni
+            {tr('↑ Tutte le sezioni', '↑ All sections')}
           </button>
         </div>
         
