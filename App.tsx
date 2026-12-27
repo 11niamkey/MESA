@@ -606,16 +606,20 @@ function App() {
     }
   }, []);
 
-  const initialNavState = useMemo(
-    () =>
-      resolveInitialNavState(
-        typeof window !== 'undefined' ? localStorage.getItem(MESA_NAV_STATE_KEY) : null,
-        initialStoredUser,
-        typeof window !== 'undefined' ? isAdminAccessPath() : false,
-        typeof window !== 'undefined' ? resolveQueryChefId(window.location.search) : null
-      ),
-    [initialStoredUser]
-  );
+  const initialNavState = useMemo(() => {
+    let rawNav: string | null = null;
+    try {
+      rawNav = typeof window !== 'undefined' ? localStorage.getItem(MESA_NAV_STATE_KEY) : null;
+    } catch {
+      rawNav = null;
+    }
+    return resolveInitialNavState(
+      rawNav,
+      initialStoredUser,
+      typeof window !== 'undefined' ? isAdminAccessPath() : false,
+      typeof window !== 'undefined' ? resolveQueryChefId(window.location.search) : null
+    );
+  }, [initialStoredUser]);
 
   // Restore active view, role context, chef/order selection cleanly across reload/PWA resume
   const [currentView, setCurrentView] = useState<ViewState>(() => initialNavState.view);
@@ -645,10 +649,14 @@ function App() {
     () => initialNavState.selectedChefId || null
   );
   const [verifiedAddress, setVerifiedAddress] = useState<string>(() => {
-    const saved = localStorage.getItem('mesa_verified_address');
-    if (saved && isPordenoneLocation(saved)) return saved;
     const fallback = 'Pordenone (PN), Centro';
-    localStorage.setItem('mesa_verified_address', fallback);
+    try {
+      const saved = localStorage.getItem('mesa_verified_address');
+      if (saved && isPordenoneLocation(saved)) return saved;
+      localStorage.setItem('mesa_verified_address', fallback);
+    } catch {
+      // Ignora errori storage (es. browser in-app Google / navigazione privata)
+    }
     return fallback;
   });
   const [isAddressGateOpen, setIsAddressGateOpen] = useState(false);
@@ -738,8 +746,12 @@ function App() {
   } | null>(null);
   const [pendingStripeSuccessOrderId, setPendingStripeSuccessOrderId] = useState<string | null>(null);
   const [chefSoundEnabled, setChefSoundEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('mesa_chef_sound_alerts');
-    return saved === null ? true : saved === 'true';
+    try {
+      const saved = localStorage.getItem('mesa_chef_sound_alerts');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
   });
   const [audioAutoplayBlocked, setAudioAutoplayBlocked] = useState(false);
   const [wakeLockEnabled, setWakeLockEnabled] = useState<boolean>(() => {
@@ -819,7 +831,11 @@ function App() {
 
   useEffect(() => {
     chefSoundEnabledRef.current = chefSoundEnabled;
-    localStorage.setItem('mesa_chef_sound_alerts', String(chefSoundEnabled));
+    try {
+      localStorage.setItem('mesa_chef_sound_alerts', String(chefSoundEnabled));
+    } catch {
+      // Ignora limiti storage
+    }
     if (!chefSoundEnabled) {
       setAudioAutoplayBlocked(false);
     }
@@ -1604,21 +1620,34 @@ function App() {
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem('mesa_current_user', JSON.stringify(currentUser));
+      try {
+        const lightweightUser =
+          currentUser.avatarUrl && currentUser.avatarUrl.startsWith('data:')
+            ? { ...currentUser, avatarUrl: '' }
+            : currentUser;
+        localStorage.setItem('mesa_current_user', JSON.stringify(lightweightUser));
+      } catch {
+        // Ignora errori di quota o storage bloccato
+      }
       // Sync current user to Firebase only when Firebase Auth session is active
       if (!isFirebaseConfigured || firebaseAuthUser?.uid) {
         firestoreWrite('users', currentUser.id, currentUser, true);
       }
     } else {
-      localStorage.removeItem('mesa_current_user');
+      try {
+        localStorage.removeItem('mesa_current_user');
+      } catch {
+        // Ignora errori storage
+      }
     }
   }, [currentUser, firebaseAuthUser?.uid]);
 
   // Keep active verifiedAddress synced with the user's verified addresses (reset/fallback on deletion)
   useEffect(() => {
     if (!currentUser) return;
-    const formattedList = currentUser.addresses
-      .filter(a => a.isVerified)
+    const safeAddresses = Array.isArray(currentUser.addresses) ? currentUser.addresses : [];
+    const formattedList = safeAddresses
+      .filter(a => a && a.isVerified)
       .map(a => `${a.street}, ${a.city}, ${a.zip}`);
 
     setVerifiedAddress(prev => {
@@ -1626,10 +1655,14 @@ function App() {
         return prev;
       }
       const nextAddr = formattedList[0] || '';
-      if (nextAddr) {
-        localStorage.setItem('mesa_verified_address', nextAddr);
-      } else {
-        localStorage.removeItem('mesa_verified_address');
+      try {
+        if (nextAddr) {
+          localStorage.setItem('mesa_verified_address', nextAddr);
+        } else {
+          localStorage.removeItem('mesa_verified_address');
+        }
+      } catch {
+        // Ignora errori storage
       }
       return nextAddr;
     });
@@ -1646,7 +1679,11 @@ function App() {
 
   const handleAddressVerified = (addressString: string) => {
     setVerifiedAddress(addressString);
-    localStorage.setItem('mesa_verified_address', addressString);
+    try {
+      localStorage.setItem('mesa_verified_address', addressString);
+    } catch {
+      // Ignora errori storage
+    }
     
     if (currentUser) {
       const parts = addressString.split(',');

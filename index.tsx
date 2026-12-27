@@ -120,10 +120,14 @@ if (typeof window !== 'undefined') {
 // Intercetta errori di caricamento moduli Vite (tipici su mobile quando arriva un nuovo deploy mentre l'app è aperta)
 const recoverFromModuleLoadError = async () => {
   if (typeof window === 'undefined') return;
-  const now = Date.now();
-  const lastReload = Number(sessionStorage.getItem('mesa_chunk_reload_at') || '0');
-  if (lastReload && now - lastReload < 15000) return;
-  sessionStorage.setItem('mesa_chunk_reload_at', String(now));
+  try {
+    const now = Date.now();
+    const lastReload = Number(sessionStorage.getItem('mesa_chunk_reload_at') || '0');
+    if (lastReload && now - lastReload < 15000) return;
+    sessionStorage.setItem('mesa_chunk_reload_at', String(now));
+  } catch {
+    // Ignora errori sessionStorage in browser restrittivi
+  }
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
