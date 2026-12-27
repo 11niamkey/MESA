@@ -79,11 +79,28 @@ export const DISH_IDS_WITHOUT_AUTHENTIC_PHOTO = new Set<string>([
 /**
  * Restituisce la foto del piatto solo se autentica; altrimenti stringa vuota
  * (l'interfaccia mostrerà il segnaposto neutro DISH_IMAGE_PLACEHOLDER).
+ * IMPORTANTE: le foto caricate manualmente dall'Admin o dal Cuoco (data:image/...,
+ * Firebase Storage, o percorsi locali /images/...) sono SEMPRE consentite e
+ * sincronizzate in tempo reale anche se il piatto apparteneva al vecchio catalogo.
  */
 export const resolveAuthenticDishImage = (dish: { id?: string; image?: string | null }): string => {
   const image = typeof dish.image === 'string' ? dish.image.trim() : '';
   if (!image) return '';
-  if (dish.id && DISH_IDS_WITHOUT_AUTHENTIC_PHOTO.has(dish.id)) return '';
+  if (
+    image.startsWith('data:image/') ||
+    image.startsWith('/images/') ||
+    image.includes('firebasestorage.googleapis.com')
+  ) {
+    return image;
+  }
   if (NON_DISH_PHOTO_IDS.some((photoId) => image.includes(photoId))) return '';
+  // Blocca solo le vecchie foto stock Unsplash non corrispondenti al piatto
+  if (
+    dish.id &&
+    DISH_IDS_WITHOUT_AUTHENTIC_PHOTO.has(dish.id) &&
+    image.includes('images.unsplash.com')
+  ) {
+    return '';
+  }
   return image;
 };

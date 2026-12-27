@@ -927,6 +927,7 @@ function App() {
           .filter(d => !isRetiredDemoChef(d.id, d.data() as Chef))
           .map(d => stripSensitiveChefFields(normalizeChef(d.data() as Chef)));
         setChefs(chefsData);
+        setSelectedChef(prev => (prev ? chefsData.find(c => c.id === prev.id) || prev : null));
         try {
           // Salva una copia leggera (senza foto base64 pesanti) per apertura istantanea coerente al prossimo avvio
           const lightSnapshot = chefsData.map(c => ({
