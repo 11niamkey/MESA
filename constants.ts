@@ -52,7 +52,7 @@ export const MOCK_CULTURE_STORIES: CultureStory[] = [
     title: 'Tagine: La Magia della Terracotta',
     country: 'Marocco',
     flag: '🇲🇦',
-    image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?auto=format&fit=crop&w=1200&q=80',
+    image: '/images/mesa_share_banner.jpg',
     content: 'Prende il nome dal piatto di terracotta con coperchio conico in cui viene cucinato. Il vapore ricircola mantenendo la carne tenerissima con l\'uso di spezie, prugne e mandorle.',
     funFact: 'Il coperchio conico serve a condensare il vapore e farlo ricadere sul cibo, ideale per climi con poca acqua.'
   },
@@ -304,7 +304,7 @@ export const MOCK_CHEFS: Chef[] = [
     availability: ['19:00 - 23:00'],
     availableDays: [1, 2, 4, 5, 6],
     reviews: [],
-    dishes: [{ id: 'd34_1', name: 'Paella de Marisco', description: 'Riso bomba con calamari, gamberi, cozze e zafferano, cucinato nella classica padella larga.', price: 22.00, image: 'https://images.unsplash.com/photo-1534080564607-c980d49451d7?auto=format&fit=crop&w=800&q=80', chefId: 'c34', tags: ['Pesce', 'Riso'], allergens: ['Crostacei', 'Molluschi'] }]
+    dishes: [{ id: 'd34_1', name: 'Paella de Marisco', description: 'Riso bomba con calamari, gamberi, cozze e zafferano, cucinato nella classica padella larga.', price: 22.00, image: '', chefId: 'c34', tags: ['Pesce', 'Riso'], allergens: ['Crostacei', 'Molluschi'] }]
   },
 
   // --- AFRICA (10) ---
@@ -369,7 +369,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [5, 6, 0],
     reviews: [],
     dishes: [
-      { id: 'd8_1', name: 'Tagine d\'Agnello', description: 'Agnello tenerissimo cotto lentamente con prugne dolci, mandorle tostate e sesamo.', price: 18.00, image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?auto=format&fit=crop&w=800&q=80', chefId: 'c8', tags: ['Carne'], allergens: ['Frutta a guscio', 'Sesamo'] },
+      { id: 'd8_1', name: 'Tagine d\'Agnello', description: 'Agnello tenerissimo cotto lentamente con prugne dolci, mandorle tostate e sesamo.', price: 18.00, image: '', chefId: 'c8', tags: ['Carne'], allergens: ['Frutta a guscio', 'Sesamo'] },
       { id: 'd8_2', name: 'Pastilla di Pollo', description: 'Un capolavoro agrodolce: strati di croccante sfoglia brick ripieni di pollo sfilacciato, uovo cremoso e mandorle tritate, decorati con cannella.', price: 13.50, image: 'https://images.unsplash.com/photo-1519676867240-f03562e64548?auto=format&fit=crop&w=800&q=80', chefId: 'c8', tags: ['Pollo', 'Agrodolce'], allergens: ['Glutine', 'Uova', 'Frutta a guscio'] },
       { id: 'd8_3', name: 'Couscous alle Sette Verdure', description: 'Tradizionale couscous lavorato a mano e condito con una ricca varietà di verdure dell\'orto stufate nel loro brodo aromatico alle spezie.', price: 14.00, image: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80', chefId: 'c8', tags: ['Vegetariano'], allergens: ['Glutine', 'Sedano'] }
     ]
@@ -458,7 +458,7 @@ export const MOCK_CHEFS: Chef[] = [
     reviews: [],
     dishes: [
       { id: 'd7_1', name: 'Waakye Mix', description: 'Riso e fagioli cotti con foglie di sorgo per un colore scuro naturale, con carne di capra stufata.', price: 14.00, image: 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Carne'], allergens: [] },
-      { id: 'd7_2', name: 'Red Red Stew', description: 'Delizioso spezzatino di fagioli dell\'occhio cotti a fuoco lento in olio di palma rosso purissimo con pomodori freschi, servito con platani fritti dolcissimi.', price: 12.00, image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Vegetariano', 'Tradizionale'], allergens: [] },
+      { id: 'd7_2', name: 'Red Red Stew', description: 'Delizioso spezzatino di fagioli dell\'occhio cotti a fuoco lento in olio di palma rosso purissimo con pomodori freschi, servito con platani fritti dolcissimi.', price: 12.00, image: '', chefId: 'c7', tags: ['Vegetariano', 'Tradizionale'], allergens: [] },
       { id: 'd7_3', name: 'Kelewele Speziato ghanese', description: 'Cubetti dorati di platano maturo fritti, marinati precedentemente con zenzero fresco tritato, noce moscata, peperoncino di Cayenna selvatico e limone.', price: 7.00, image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80', chefId: 'c7', tags: ['Vegetariano', 'Antipasti'], allergens: [] }
     ]
   },
@@ -600,7 +600,7 @@ export const MOCK_CHEFS: Chef[] = [
     availability: ['19:00 - 22:00'],
     availableDays: [2, 3, 4, 5, 6, 0],
     reviews: [],
-    dishes: [{ id: 'd17_1', name: 'Butter Chicken', description: 'Pollo cotto nel tandoori e poi tuffato in una salsa ricca di pomodoro, burro e crema di spezie.', price: 13.50, image: 'https://images.unsplash.com/photo-1603894584373-5ac82b0ae398?auto=format&fit=crop&w=800&q=80', chefId: 'c17', tags: ['Carne'], allergens: ['Lattosio'] }]
+    dishes: [{ id: 'd17_1', name: 'Butter Chicken', description: 'Pollo cotto nel tandoori e poi tuffato in una salsa ricca di pomodoro, burro e crema di spezie.', price: 13.50, image: '', chefId: 'c17', tags: ['Carne'], allergens: ['Lattosio'] }]
   },
   {
     id: 'c18',
@@ -827,7 +827,7 @@ export const MOCK_CHEFS: Chef[] = [
     availableDays: [1, 2, 4],
     reviews: [],
     dishes: [
-      { id: 'd25_1', name: 'Maafe di Agnello', description: 'Spezzatino di agnello in una densa e saporita salsa di arachidi e pomodoro, servito con riso bianco.', price: 14.50, image: 'https://images.unsplash.com/photo-1511690656952-34342d5c2895?auto=format&fit=crop&w=800&q=80', chefId: 'c25', tags: ['Carne', 'Piccante'], allergens: ['Arachidi'] },
+      { id: 'd25_1', name: 'Maafe di Agnello', description: 'Spezzatino di agnello in una densa e saporita salsa di arachidi e pomodoro, servito con riso bianco.', price: 14.50, image: '', chefId: 'c25', tags: ['Carne', 'Piccante'], allergens: ['Arachidi'] },
       { id: 'd25_2', name: 'Yassa di Pesce alla maliana', description: 'Filetto di pesce persico freschissimo marinato al limone, frullato riccamente e cotto con cipolle dorate caramellate, servito con purè di platano bollito.', price: 15.00, image: 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80', chefId: 'c25', tags: ['Pesce', 'Agrumato'], allergens: ['Pesce'] },
       { id: 'd25_3', name: 'Widjila al Vapore', description: 'Insolito e tipico pane brioche cotto squisitamente a vapore sopra una pentola che bolle con salsa speziata di pomodoro ed erbe selvatiche.', price: 7.50, image: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80', chefId: 'c25', tags: ['Vegetariano', 'Antipasti'], allergens: ['Glutine', 'Uova', 'Lattosio'] }
     ]

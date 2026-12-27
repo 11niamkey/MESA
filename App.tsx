@@ -12,18 +12,53 @@ import { ChefProfile } from './components/ChefProfile';
 import { BookingModal } from './components/BookingModal';
 import { DailySpecials } from './components/DailySpecials';
 import { AuthModal } from './components/AuthModal';
-const MesaChefs = lazy(() => import('./components/MesaChefs').then((m) => ({ default: m.MesaChefs })));
-const CultureSection = lazy(() => import('./components/CultureSection').then((m) => ({ default: m.CultureSection })));
-const ExperiencesSection = lazy(() => import('./components/ExperiencesSection').then((m) => ({ default: m.ExperiencesSection })));
-const FavoritesSection = lazy(() => import('./components/FavoritesSection').then((m) => ({ default: m.FavoritesSection })));
+// Caricamento resiliente dei moduli lazy: su mobile/PWA evita errori "Failed to fetch dynamically imported module"
+// quando esce un nuovo aggiornamento o la rete cellulare ha un'interruzione momentanea.
+const lazyWithRetry = <T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+) =>
+  lazy(async () => {
+    try {
+      return await importer();
+    } catch (firstErr) {
+      try {
+        await new Promise((r) => window.setTimeout(r, 350));
+        return await importer();
+      } catch (secondErr) {
+        if (typeof window !== 'undefined') {
+          const now = Date.now();
+          const lastReload = Number(sessionStorage.getItem('mesa_chunk_reload_at') || '0');
+          if (!lastReload || now - lastReload > 15000) {
+            sessionStorage.setItem('mesa_chunk_reload_at', String(now));
+            if ('caches' in window) {
+              try {
+                const keys = await caches.keys();
+                await Promise.all(keys.map((k) => caches.delete(k)));
+              } catch {
+                // Ignora errori pulizia cache
+              }
+            }
+            window.location.reload();
+            return new Promise<{ default: T }>(() => {});
+          }
+        }
+        throw secondErr;
+      }
+    }
+  });
+
+const MesaChefs = lazyWithRetry(() => import('./components/MesaChefs').then((m) => ({ default: m.MesaChefs })));
+const CultureSection = lazyWithRetry(() => import('./components/CultureSection').then((m) => ({ default: m.CultureSection })));
+const ExperiencesSection = lazyWithRetry(() => import('./components/ExperiencesSection').then((m) => ({ default: m.ExperiencesSection })));
+const FavoritesSection = lazyWithRetry(() => import('./components/FavoritesSection').then((m) => ({ default: m.FavoritesSection })));
 import { Footer } from './components/Footer';
 import { NotificationToast, ToastVariant } from './components/NotificationToast';
 import { BottomNav } from './components/BottomNav';
-const InfoPage = lazy(() => import('./components/InfoPage').then((m) => ({ default: m.InfoPage })));
+const InfoPage = lazyWithRetry(() => import('./components/InfoPage').then((m) => ({ default: m.InfoPage })));
 import { OrderTracking } from './components/OrderTracking';
 import { OrderReviewModal, ReviewSubmissionPayload } from './components/OrderReviewModal';
 import { ShareModal } from './components/ShareModal';
-const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminDashboard = lazyWithRetry(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 import { ADMIN_EMAIL } from './adminConfig';
 
 // Hidden staff entry point. The admin login is NOT linked anywhere in the UI:
@@ -33,12 +68,12 @@ const ADMIN_ACCESS_PATH = '/mesa-staff';
 const isAdminAccessPath = () =>
   typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === ADMIN_ACCESS_PATH;
 import { LaunchTour } from './components/LaunchTour';
-const ChefOnboarding = lazy(() => import('./components/ChefOnboarding').then((m) => ({ default: m.ChefOnboarding })));
+const ChefOnboarding = lazyWithRetry(() => import('./components/ChefOnboarding').then((m) => ({ default: m.ChefOnboarding })));
 import { ChefGroupSection } from './components/ChefGroupSection';
 import { PublicStorefront } from './components/PublicStorefront';
-const HeritageMenu = lazy(() => import('./components/HeritageMenu').then((m) => ({ default: m.HeritageMenu })));
+const HeritageMenu = lazyWithRetry(() => import('./components/HeritageMenu').then((m) => ({ default: m.HeritageMenu })));
 import { LandingPage } from './components/LandingPage';
-const PersonalArea = lazy(() => import('./components/PersonalArea').then((m) => ({ default: m.PersonalArea })));
+const PersonalArea = lazyWithRetry(() => import('./components/PersonalArea').then((m) => ({ default: m.PersonalArea })));
 import { DishCatalogByOrigin } from './components/DishCatalogByOrigin';
 import { PwaInstallModal, BeforeInstallPromptEvent } from './components/PwaInstallModal';
 import { CountryFlag } from './components/CountryFlag';

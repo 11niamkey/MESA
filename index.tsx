@@ -117,6 +117,47 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Intercetta errori di caricamento moduli Vite (tipici su mobile quando arriva un nuovo deploy mentre l'app è aperta)
+const recoverFromModuleLoadError = async () => {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  const lastReload = Number(sessionStorage.getItem('mesa_chunk_reload_at') || '0');
+  if (lastReload && now - lastReload < 15000) return;
+  sessionStorage.setItem('mesa_chunk_reload_at', String(now));
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    }
+  } catch {
+    // Ignora errori pulizia cache
+  }
+  window.location.reload();
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    void recoverFromModuleLoadError();
+  });
+}
+
+const isChunkOrModuleError = (error?: Error | null) => {
+  const msg = `${error?.name || ''} ${error?.message || ''}`.toLowerCase();
+  return (
+    msg.includes('chunkloaderror') ||
+    msg.includes('loading chunk') ||
+    msg.includes('failed to fetch dynamically imported module') ||
+    msg.includes('importing a module script failed') ||
+    msg.includes('error loading dynamically imported module') ||
+    msg.includes('mime type')
+  );
+};
+
 interface ErrorBoundaryState {
   hasError: boolean;
 }
@@ -133,24 +174,52 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('MESA UI ErrorBoundary:', error, info);
+    if (isChunkOrModuleError(error)) {
+      void recoverFromModuleLoadError();
+    }
   }
+
+  handleHardReset = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+      }
+    } catch {
+      // Ignora errori pulizia
+    }
+    window.location.reload();
+  };
 
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-white flex items-center justify-center p-6 text-center font-sans">
           <div className="max-w-md w-full bg-gray-50 border border-gray-200 rounded-3xl p-8 space-y-4 shadow-lg">
-            <h1 className="text-2xl font-black text-orange-600">Qualcosa è andato storto</h1>
+            <h1 className="text-2xl font-black text-orange-600">Aggiornamento in corso</h1>
             <p className="text-sm text-gray-600 font-medium">
-              Si è verificato un imprevisto durante il caricamento dell&apos;applicazione. Ricarica la pagina per continuare.
+              Si è verificato un imprevisto durante il caricamento dell&apos;applicazione (spesso dopo un nuovo aggiornamento). Premi il pulsante qui sotto per ricaricare MESA.
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-orange-600 hover:bg-black text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
-            >
-              Ricarica MESA
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-6 py-3 bg-orange-600 hover:bg-black text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
+              >
+                Ricarica MESA
+              </button>
+              <button
+                type="button"
+                onClick={() => void this.handleHardReset()}
+                className="px-5 py-3 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
+              >
+                Svuota cache e riprova
+              </button>
+            </div>
           </div>
         </div>
       );
