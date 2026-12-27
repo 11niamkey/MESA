@@ -226,6 +226,7 @@ export interface Order {
   timestamp: Date;
   chefId: string;
   chefAuthUid?: string;
+  chefEmail?: string;
   chefName: string;
   deliveryMode: 'delivery' | 'pickup';
   estimatedTime: string;

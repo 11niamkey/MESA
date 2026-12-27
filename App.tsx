@@ -1041,6 +1041,32 @@ function App() {
     }
   }, []);
 
+  const matchedLoggedInChefId = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'chef') return null;
+    const found = chefs.find((c) => matchesChefUser(c, currentUser));
+    return found?.id || null;
+  }, [currentUser, chefs]);
+
+  // Allinea automaticamente authUid e userId sul documento chefs/{id} quando il Cuoco accede,
+  // così tutti i futuri ordini ricevono sempre il chefAuthUid corretto per le notifiche live.
+  useEffect(() => {
+    if (!isFirebaseConfigured || !firebaseAuthUser?.uid || !currentUser || currentUser.role !== 'chef') return;
+    if (!matchedLoggedInChefId) return;
+    const matchedChef = chefs.find((c) => c.id === matchedLoggedInChefId);
+    if (!matchedChef) return;
+    if (matchedChef.authUid !== firebaseAuthUser.uid || matchedChef.userId !== currentUser.id) {
+      void firestoreWrite(
+        'chefs',
+        matchedChef.id,
+        {
+          authUid: firebaseAuthUser.uid,
+          userId: currentUser.id,
+        },
+        true
+      );
+    }
+  }, [firebaseAuthUser?.uid, currentUser?.id, currentUser?.role, matchedLoggedInChefId, chefs]);
+
   // Scoped realtime listeners aligned with Firestore security rules
   useEffect(() => {
     if (!isFirebaseConfigured) return;
@@ -1389,6 +1415,18 @@ function App() {
       );
 
       if (isChefSession) {
+        const chefIdCandidates = Array.from(
+          new Set(
+            [
+              fbUid,
+              `chef-${fbUid}`,
+              activeUserSnapshot?.id || '',
+              activeUserSnapshot?.id ? `chef-${activeUserSnapshot.id}` : '',
+              matchedLoggedInChefId || '',
+            ].filter(Boolean)
+          )
+        );
+
         unsubs.push(
           onSnapshot(
             query(collection(db, 'orders'), where('chefAuthUid', '==', fbUid)),
@@ -1402,31 +1440,50 @@ function App() {
           )
         );
 
-        unsubs.push(
-          onSnapshot(
-            query(collection(db, 'orders'), where('chefId', '==', fbUid)),
-            (snapshot) => {
-              const bucket = new Map<string, Order>();
-              snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
-              orderBuckets.set('chefIdDirect', bucket);
-              emitMergedOrders();
-            },
-            () => {}
-          )
-        );
+        if (activeUserSnapshot?.id && activeUserSnapshot.id !== fbUid) {
+          unsubs.push(
+            onSnapshot(
+              query(collection(db, 'orders'), where('chefAuthUid', '==', activeUserSnapshot.id)),
+              (snapshot) => {
+                const bucket = new Map<string, Order>();
+                snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+                orderBuckets.set('chefAuthUserId', bucket);
+                emitMergedOrders();
+              },
+              () => {}
+            )
+          );
+        }
 
-        unsubs.push(
-          onSnapshot(
-            query(collection(db, 'orders'), where('chefId', '==', `chef-${fbUid}`)),
-            (snapshot) => {
-              const bucket = new Map<string, Order>();
-              snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
-              orderBuckets.set('chefIdPrefixed', bucket);
-              emitMergedOrders();
-            },
-            () => {}
-          )
-        );
+        if (fbEmail) {
+          unsubs.push(
+            onSnapshot(
+              query(collection(db, 'orders'), where('chefEmail', '==', fbEmail)),
+              (snapshot) => {
+                const bucket = new Map<string, Order>();
+                snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+                orderBuckets.set('chefEmail', bucket);
+                emitMergedOrders();
+              },
+              () => {}
+            )
+          );
+        }
+
+        chefIdCandidates.forEach((cid, idx) => {
+          unsubs.push(
+            onSnapshot(
+              query(collection(db, 'orders'), where('chefId', '==', cid)),
+              (snapshot) => {
+                const bucket = new Map<string, Order>();
+                snapshot.docs.forEach(d => bucket.set(d.id, parseOrderDocument(d.id, d.data())));
+                orderBuckets.set(`chefId_${idx}`, bucket);
+                emitMergedOrders();
+              },
+              () => {}
+            )
+          );
+        });
       }
 
       // Scoped chefApplications listener (own applications only)
@@ -1473,7 +1530,7 @@ function App() {
     return () => {
       unsubs.forEach(fn => fn());
     };
-  }, [firebaseAuthUser?.uid, firebaseAuthUser?.email, currentUser?.id, currentUser?.role]);
+  }, [firebaseAuthUser?.uid, firebaseAuthUser?.email, currentUser?.id, currentUser?.role, matchedLoggedInChefId]);
 
   useEffect(() => {
     if (currentUser) {
@@ -3541,6 +3598,7 @@ function App() {
       timestamp: now,
       chefId: dishToBook.chefId,
       ...(targetChef?.authUid || targetChef?.userId ? { chefAuthUid: targetChef.authUid || targetChef.userId } : {}),
+      ...(targetChef?.email ? { chefEmail: targetChef.email.trim().toLowerCase() } : {}),
       chefName,
       deliveryMode,
       estimatedTime: `${date} ore ${time}`,
@@ -3815,6 +3873,7 @@ function App() {
       timestamp: now,
       chefId: firstChefId,
       ...(targetChef?.authUid || targetChef?.userId ? { chefAuthUid: targetChef.authUid || targetChef.userId } : {}),
+      ...(targetChef?.email ? { chefEmail: targetChef.email.trim().toLowerCase() } : {}),
       chefName: chefName,
       deliveryMode,
       estimatedTime: 'In arrivo...',

@@ -44,11 +44,13 @@ service cloud.firestore {
         orderData.chefId == request.auth.uid ||
         orderData.chefAuthUid == request.auth.uid ||
         orderData.chefId == ('chef-' + request.auth.uid) ||
+        (request.auth.token.email != null && orderData.chefEmail == request.auth.token.email) ||
         (
           exists(/databases/$(database)/documents/chefs/$(orderData.chefId)) &&
           (
             get(/databases/$(database)/documents/chefs/$(orderData.chefId)).data.authUid == request.auth.uid ||
-            get(/databases/$(database)/documents/chefs/$(orderData.chefId)).data.userId == request.auth.uid
+            get(/databases/$(database)/documents/chefs/$(orderData.chefId)).data.userId == request.auth.uid ||
+            (request.auth.token.email != null && get(/databases/$(database)/documents/chefs/$(orderData.chefId)).data.email == request.auth.token.email)
           )
         )
       );
@@ -209,7 +211,8 @@ service cloud.firestore {
           chefId == request.auth.uid ||
           chefId == ('chef-' + request.auth.uid) ||
           resource.data.authUid == request.auth.uid ||
-          resource.data.userId == request.auth.uid
+          resource.data.userId == request.auth.uid ||
+          (request.auth.token.email != null && resource.data.email == request.auth.token.email)
         ) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'verificationStatus',
