@@ -13,8 +13,12 @@ const DEMO_SEED_CHEF_ID_PREFIX = 'demo-seed-';
 export const isRealApprovedChef = (chef?: Chef | null): boolean => {
   if (!chef) return false;
   const hasDishes = Array.isArray(chef.dishes) && chef.dishes.length > 0;
+  // Controllo esplicito impostato dall'Admin (valido per tutti i cuochi, sia catalogo sia reali)
   if (chef.isLiveBookableOverride === true && hasDishes) {
     return true;
+  }
+  if (chef.isLiveBookableOverride === false) {
+    return false;
   }
   const chefId = chef.id.trim();
   if (MOCK_CHEF_ID_PATTERN.test(chefId)) return false;
