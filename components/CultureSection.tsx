@@ -10,7 +10,16 @@ const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a
 export const CultureSection: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('Tutte');
   const [selectedStory, setSelectedStory] = useState<CultureStory | null>(null);
+  const [savedStoryIds, setSavedStoryIds] = useState<string[]>([]);
+  const [inlineNotice, setInlineNotice] = useState<string | null>(null);
   const articlesRef = useRef<HTMLDivElement>(null);
+
+  const showInlineNotice = (msg: string) => {
+    setInlineNotice(msg);
+    window.setTimeout(() => {
+      setInlineNotice((prev) => (prev === msg ? null : prev));
+    }, 2600);
+  };
 
   const categories = ['Tutte', 'Europa', 'Asia', 'Americhe', 'Africa'];
 
@@ -18,12 +27,27 @@ export const CultureSection: React.FC = () => {
     articlesRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleShare = (title: string) => {
+  const handleShare = async (title: string) => {
     if (navigator.share) {
-      navigator.share({ title, text: `Scopri questa storia su MESA: ${title}`, url: window.location.href });
-    } else {
-      alert("Link della storia copiato negli appunti!");
+      try {
+        await navigator.share({ title, text: `Scopri questa storia su MESA: ${title}`, url: window.location.href });
+        return;
+      } catch {
+        // Fallback copia link
+      }
     }
+    try {
+      await navigator.clipboard?.writeText(window.location.href);
+    } catch {}
+    showInlineNotice('Link della storia copiato negli appunti!');
+  };
+
+  const handleToggleSaveStory = (storyId: string) => {
+    setSavedStoryIds((prev) => {
+      const exists = prev.includes(storyId);
+      showInlineNotice(exists ? 'Storia rimossa dai salvati.' : 'Storia salvata tra i tuoi preferiti di lettura!');
+      return exists ? prev.filter((id) => id !== storyId) : [...prev, storyId];
+    });
   };
 
   const continentMapping: Record<string, string[]> = {
@@ -42,6 +66,11 @@ export const CultureSection: React.FC = () => {
 
   return (
     <div className="animate-fade-in pb-20">
+      {inlineNotice && (
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-black text-white text-xs font-black tracking-wide shadow-2xl border border-orange-500/40 animate-fade-in">
+          {inlineNotice}
+        </div>
+      )}
       {/* Editorial Hero */}
       <div className="relative h-[60vh] md:h-[70vh] rounded-[3rem] overflow-hidden mb-12 shadow-2xl group">
         <div className="absolute inset-0 bg-black">
@@ -121,10 +150,16 @@ export const CultureSection: React.FC = () => {
                   <span>{story.country}</span>
                 </div>
                 <button 
-                  onClick={(e) => { e.stopPropagation(); alert("Storia salvata!"); }}
-                  className="absolute top-6 right-6 p-3 bg-white/90 backdrop-blur rounded-2xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity"
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); handleToggleSaveStory(story.id); }}
+                  aria-label="Salva storia"
+                  className={`absolute top-6 right-6 p-3 backdrop-blur rounded-2xl shadow-xl transition-opacity ${
+                    savedStoryIds.includes(story.id)
+                      ? 'bg-orange-600 text-white opacity-100'
+                      : 'bg-white/90 text-black opacity-0 group-hover:opacity-100'
+                  }`}
                 >
-                  <Bookmark className="w-5 h-5 text-black" />
+                  <Bookmark className={`w-5 h-5 ${savedStoryIds.includes(story.id) ? 'fill-current' : ''}`} />
                 </button>
               </div>
               <div className="px-2">

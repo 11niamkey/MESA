@@ -121,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </button>
 
-            {activeAddress && (() => {
+            {activeAddress && currentUser?.role !== 'chef' && currentUser?.role !== 'admin' && (() => {
               const fullCity = activeAddress.replace('(Posizione GPS)', '').split(',')[0].trim() || activeAddress;
               const shortCity = fullCity.replace(/\s*\(PN\)\s*/i, '').trim() || fullCity;
               return (

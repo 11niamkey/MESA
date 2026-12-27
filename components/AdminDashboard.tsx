@@ -1104,6 +1104,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <AdminAccountingPanel
           chefs={chefs}
           fallbackOrders={orders}
+          registeredUsers={registeredUsers}
+          clubSettings={effectiveClubSettings}
           paymentSettings={paymentSettings}
           onSavePaymentSettings={onSavePaymentSettings}
         />

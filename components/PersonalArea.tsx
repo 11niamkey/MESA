@@ -2478,7 +2478,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               )}
               <p className="text-sm font-bold text-gray-900">
                 {isChefApproved
-                  ? 'Profilo Cuoco attivo per incassi in contanti'
+                  ? 'Profilo Cuoco attivo per pagamenti diretti e online (Stripe)'
                   : 'Profilo in attesa di attivazione Admin'}
               </p>
               <p className="text-xs text-gray-600 mt-1">

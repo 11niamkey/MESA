@@ -16,11 +16,18 @@ interface PublicStorefrontProps {
   reviews?: OrderReview[];
   onAddDish: (dish: Dish) => void;
   onExit: () => void;
+  exitLabel?: string;
 }
 
 const DEFAULT_FOOD_IMAGE = DISH_IMAGE_PLACEHOLDER;
 
-export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, reviews = [], onAddDish, onExit }) => {
+export const PublicStorefront: React.FC<PublicStorefrontProps> = ({
+  chef,
+  reviews = [],
+  onAddDish,
+  onExit,
+  exitLabel = 'Esplora altri chef',
+}) => {
   const [heritageDish, setHeritageDish] = useState<Dish | null>(null);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
   const canBook = isChefBookable(chef);
@@ -65,10 +72,11 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({ chef, review
             )}
           </button>
           <button 
+            type="button"
             onClick={onExit}
-            className="hidden sm:block text-[10px] font-black uppercase tracking-widest text-orange-500 hover:text-white px-4 py-2 bg-white/5 rounded-xl transition-colors"
+            className="text-[10px] font-black uppercase tracking-widest text-orange-500 hover:text-white px-3 sm:px-4 py-2 bg-white/10 hover:bg-orange-600 rounded-xl transition-colors whitespace-nowrap"
           >
-            Esplora altri chef
+            {exitLabel}
           </button>
         </div>
       </nav>

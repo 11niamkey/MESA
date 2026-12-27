@@ -18,13 +18,21 @@ import {
 } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, handleFirestoreError, isFirebaseConfigured, OperationType } from '../firebase';
-import { Chef, Order, PaymentSettings } from '../types';
+import { AppUser, Chef, ClubSettings, Order, PaymentSettings } from '../types';
 import { DEFAULT_PAYMENT_SETTINGS } from '../utils/orderUtils';
+import {
+  DEFAULT_CLUB_SETTINGS,
+  countChefDishesSold,
+  evaluateChefTrialStatus,
+  findChefUserAccount,
+} from '../utils/mesaClubUtils';
 import { CountryFlag } from './CountryFlag';
 
 interface AdminAccountingPanelProps {
   chefs: Chef[];
   fallbackOrders: Order[];
+  registeredUsers?: AppUser[];
+  clubSettings?: ClubSettings;
   paymentSettings?: PaymentSettings;
   onSavePaymentSettings?: (next: PaymentSettings) => Promise<boolean> | void;
 }
@@ -86,6 +94,8 @@ const escapeCsvField = (value: string | number): string => {
 export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
   chefs,
   fallbackOrders,
+  registeredUsers = [],
+  clubSettings = DEFAULT_CLUB_SETTINGS,
   paymentSettings = DEFAULT_PAYMENT_SETTINGS,
   onSavePaymentSettings,
 }) => {
@@ -215,7 +225,6 @@ export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
 
   const { chefRows, totalGross, totalMesaEarnings, totalChefNet } = useMemo(() => {
     const map = new Map<string, ChefAccountingRow>();
-    const rate = commissionPct / 100;
 
     eligibleOrders.forEach((order) => {
       const baseTotal = Math.max(0, Number(order.total) || 0);
@@ -228,6 +237,24 @@ export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
       const canonicalName = matchedChef?.name || order.chefName || 'Chef MESA';
       const chefKey = matchedChef?.id || order.chefId || canonicalName.toLowerCase();
 
+      // Commissione reale per ciascun ordine/cuoco: 0% prova 1° mese, 6% MESA Club, oppure fallback standard
+      let effectivePct = commissionPct;
+      if (typeof order.platformFeePct === 'number' && Number.isFinite(order.platformFeePct)) {
+        effectivePct = Math.min(100, Math.max(0, order.platformFeePct));
+      } else if (registeredUsers.length > 0) {
+        const chefUser = findChefUserAccount(matchedChef, registeredUsers);
+        if (chefUser) {
+          const sold = countChefDishesSold(sourceOrders, matchedChef, chefUser);
+          effectivePct = evaluateChefTrialStatus(
+            chefUser,
+            sold,
+            clubSettings,
+            commissionPct
+          ).effectiveCommissionPct;
+        }
+      }
+
+      const rate = effectivePct / 100;
       const orderMesaFee = baseTotal * rate + fixedClientFee;
       const orderChefNet = baseTotal * (1 - rate);
       const orderGross = baseTotal + fixedClientFee;
@@ -267,7 +294,7 @@ export const AdminAccountingPanel: React.FC<AdminAccountingPanelProps> = ({
       totalMesaEarnings: totals.mesa,
       totalChefNet: totals.net,
     };
-  }, [eligibleOrders, chefs, commissionPct, fixedClientFee]);
+  }, [eligibleOrders, chefs, registeredUsers, clubSettings, sourceOrders, commissionPct, fixedClientFee]);
 
   const handleExportCsv = () => {
     const headers = [

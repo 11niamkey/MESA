@@ -4839,7 +4839,22 @@ function App() {
           chef={selectedChef} 
           reviews={reviews}
           onAddDish={handleInitiateBooking} 
-          onExit={() => navigateTo(ViewState.HOME)} 
+          exitLabel={
+            currentUser?.role === 'chef'
+              ? '← Area Cuoco'
+              : currentUser?.role === 'admin'
+                ? '← Area Admin'
+                : 'Esplora altri chef'
+          }
+          onExit={() =>
+            navigateTo(
+              currentUser?.role === 'admin'
+                ? ViewState.ADMIN_DASHBOARD
+                : currentUser?.role === 'chef'
+                  ? ViewState.PROFILE
+                  : ViewState.HOME
+            )
+          } 
         />
         {bookingDish && (
           <BookingModal 
