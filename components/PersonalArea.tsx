@@ -254,9 +254,17 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       const res = await Notification.requestPermission();
       setChefPushPermission(res);
       if (res === 'granted') {
-        new Notification('MESA Cuoco — Notifiche Push Attive!', {
-          body: 'Riceverai subito un avviso sul dispositivo appena un cliente invia un nuovo ordine.',
-        });
+        new Notification(
+          currentUser.role === 'chef'
+            ? 'MESA Cuoco — Notifiche Push Attive!'
+            : 'MESA Cliente — Notifiche Push Attive!',
+          {
+            body:
+              currentUser.role === 'chef'
+                ? 'Riceverai subito un avviso sul dispositivo appena un cliente invia un nuovo ordine.'
+                : 'Riceverai aggiornamenti sul dispositivo sullo stato dei tuoi ordini.',
+          }
+        );
       }
     } catch {}
   };
@@ -566,284 +574,401 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
     : null;
   const roleAccentBorderText = isChefRole ? 'border-emerald-600 text-emerald-600' : 'border-orange-600 text-orange-600';
 
-  return (
-    <div className="animate-fade-in max-w-5xl mx-auto space-y-6 sm:space-y-8 pt-2 sm:pt-3 pb-16">
-      
-      {/* Profilo Header Card */}
-      <div className={`bg-black text-white rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-8 md:p-10 shadow-2xl relative overflow-hidden border-b-8 ${
-        isChefRole ? 'border-emerald-600' : 'border-orange-600'
-      }`}>
-        <div className={`absolute top-0 right-0 w-96 h-96 rounded-full blur-3xl ${
-          isChefRole ? 'bg-emerald-600/10' : 'bg-orange-600/10'
-        }`}></div>
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-6">
-            {(matchingChef?.avatar || matchingApplication?.avatarUrl || currentUser.avatarUrl) ? (
-              <img
-                src={matchingChef?.avatar || matchingApplication?.avatarUrl || currentUser.avatarUrl}
-                alt={`${currentUser.name} ${currentUser.lastName}`}
-                referrerPolicy="no-referrer"
-                className={`w-20 h-20 rounded-3xl object-cover shadow-xl border-2 shrink-0 ${
-                  isChefRole ? 'border-emerald-500' : 'border-orange-500'
-                }`}
-              />
-            ) : (
-              <div className={`w-20 h-20 text-black rounded-3xl flex items-center justify-center shadow-xl shrink-0 ${
-                isChefRole ? 'bg-emerald-500' : 'bg-orange-600'
-              }`}>
-                {currentUser.role === 'chef' ? (
-                  <ChefHat className="w-10 h-10 stroke-2" />
-                ) : currentUser.role === 'admin' ? (
-                  <ShieldCheck className="w-10 h-10 stroke-2" />
-                ) : (
-                  <User className="w-10 h-10 stroke-2" />
-                )}
-              </div>
-            )}
-            <div>
-              <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-                <span className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full border ${
-                  currentUser.role === 'chef' 
-                    ? matchingChef
-                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-400/30'
-                    : currentUser.role === 'admin'
-                      ? 'bg-red-500/10 text-red-500 border-red-500/20'
-                      : 'bg-green-500/10 text-green-500 border-green-500/20'
-                }`}>
-                  {currentUser.role === 'chef'
-                    ? matchingChef ? 'Cuoco Partner Attivo' : 'Cuoco in Verifica Admin'
-                    : currentUser.role === 'admin'
-                      ? 'Amministratore'
-                      : 'Cliente MESA'}
-                </span>
-                {currentUser.role === 'chef' && chefTrialStatus && (
-                  chefTrialStatus.isClubActive ? (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('mesa-club')}
-                      className="inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full bg-amber-400 text-black shadow-md hover:bg-amber-300 transition-colors"
-                    >
-                      <Crown className="w-3 h-3 shrink-0" />
-                      <span>MESA Club • {normalizedClubSettings.clubCommissionPct}% comm.</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('mesa-club')}
-                      className={`inline-flex items-center gap-1 px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full border transition-colors ${
-                        chefTrialStatus.isTrialExhausted
-                          ? 'bg-red-500/20 text-red-300 border-red-400/40 hover:bg-red-500/30'
-                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/30'
-                      }`}
-                    >
-                      <Crown className="w-3 h-3 shrink-0" />
-                      <span>
-                        {chefTrialStatus.isTrialExhausted
-                          ? 'Prova conclusa • Attiva MESA Club'
-                          : `Prova 1° Mese • ${chefTrialStatus.dishesSold}/${chefTrialStatus.maxDishesAllowed} piatti (${normalizedClubSettings.trialCommissionPct}%)`}
-                      </span>
-                    </button>
-                  )
-                )}
-                <span className="text-[10px] text-gray-400 font-bold">Registrato il {currentUser.createdAt}</span>
-              </div>
-              <h1 className="text-3xl md:text-4xl font-black italic tracking-tight">{currentUser.name} {currentUser.lastName}</h1>
-              <p className="text-gray-400 text-sm font-medium mt-1">{currentUser.email}</p>
-            </div>
-          </div>
+  const activeClientOrdersCount = clientOrders.filter((o) => !isConcludedOrder(o)).length;
+  const chefDishesCount = matchingChef?.dishes?.length || 0;
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-            {currentUser.role === 'chef' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('chef-qr')}
-                className="px-5 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-emerald-600/20"
-              >
-                <QrCode className="w-4 h-4 shrink-0" />
-                <span>QR Code</span>
-              </button>
-            )}
-            <button 
-              onClick={onLogout}
-              className="px-6 py-3.5 bg-white/5 hover:bg-red-600/20 hover:text-red-400 hover:border-red-600/30 border border-white/10 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2.5 transition-all active:scale-95"
+  const selectPersonalPage = (tab: PersistedPersonalTab) => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const personalPageMetaMap: Record<PersistedPersonalTab, { title: string; subtitle: string }> = {
+    profile: {
+      title: 'Info Personali',
+      subtitle: 'Gestisci i tuoi dati anagrafici, foto profilo, email e sicurezza account.',
+    },
+    addresses: {
+      title: 'Indirizzi Verificati',
+      subtitle: 'Gestisci gli indirizzi di consegna o ritiro nella Provincia di Pordenone.',
+    },
+    orders: {
+      title: 'Storia Ordini',
+      subtitle: 'Controlla i tuoi ordini attivi, riordina in un clic e lascia le tue recensioni.',
+    },
+    'client-payments': {
+      title: 'Metodi di Pagamento',
+      subtitle: 'Visualizza le modalità di pagamento abilitate per i tuoi ordini su MESA.',
+    },
+    kitchen: {
+      title: 'La Mia Cucina',
+      subtitle: 'Stato apertura cucina, biografia, origine culinaria e orari di disponibilità.',
+    },
+    'chef-orders': {
+      title: 'Gestione Ordini',
+      subtitle: 'Accetta, prepara e aggiorna in tempo reale gli ordini ricevuti dai clienti.',
+    },
+    'chef-menu': {
+      title: 'Il Mio Menu',
+      subtitle: 'Aggiungi, modifica o metti in pausa i piatti visibili nella tua vetrina.',
+    },
+    'chef-reviews': {
+      title: 'Recensioni Ricevute',
+      subtitle: 'Consulta il punteggio medio e i commenti lasciati dai clienti sugli ordini conclusi.',
+    },
+    'chef-wallet': {
+      title: 'Guadagni & Wallet',
+      subtitle: 'Riepilogo incassi, commissioni applicate e storico pagamenti della tua cucina.',
+    },
+    'chef-qr': {
+      title: 'Condividi / QR Code',
+      subtitle: 'Scarica o condividi il link e il QR Code diretto della tua vetrina cuoco.',
+    },
+    'mesa-club': {
+      title: 'MESA Club Cuoco',
+      subtitle: 'Gestisci il tuo 1° mese gratuito o l’abbonamento MESA Club con commissione ridotta.',
+    },
+  };
+  const activePersonalPageMeta = personalPageMetaMap[activeTab] || personalPageMetaMap.profile;
+
+  const personalSectionAlerts: Array<{
+    tab?: PersistedPersonalTab;
+    action?: () => void;
+    label: string;
+    tone: 'red' | 'amber' | 'orange' | 'emerald';
+  }> = [];
+
+  if (currentUser.role === 'chef') {
+    if (pendingChefOrdersCount > 0) {
+      personalSectionAlerts.push({
+        tab: 'chef-orders',
+        label: `${pendingChefOrdersCount} ${pendingChefOrdersCount === 1 ? 'nuovo ordine' : 'nuovi ordini'} da confermare`,
+        tone: 'red',
+      });
+    }
+    if (chefTrialStatus && chefTrialStatus.isTrialExhausted) {
+      personalSectionAlerts.push({
+        tab: 'mesa-club',
+        label: 'Prova 1° mese conclusa • Attiva MESA Club',
+        tone: 'amber',
+      });
+    } else if (
+      chefTrialStatus &&
+      !chefTrialStatus.isClubActive &&
+      (chefTrialStatus.dishesRemaining <= 2 || chefTrialStatus.daysRemaining <= 5)
+    ) {
+      personalSectionAlerts.push({
+        tab: 'mesa-club',
+        label: `Fine prova vicina (${chefTrialStatus.dishesRemaining} piatti / ${chefTrialStatus.daysRemaining} gg)`,
+        tone: 'amber',
+      });
+    }
+    if (!matchingChef && onOpenOnboarding) {
+      personalSectionAlerts.push({
+        action: onOpenOnboarding,
+        label:
+          matchingApplication?.status === 'rejected'
+            ? 'Candidatura da aggiornare'
+            : 'Profilo in attesa di approvazione Admin',
+        tone: matchingApplication?.status === 'rejected' ? 'red' : 'amber',
+      });
+    }
+    if (matchingChef?.isPaused) {
+      personalSectionAlerts.push({
+        tab: 'kitchen',
+        label: 'Cucina attualmente in pausa',
+        tone: 'amber',
+      });
+    }
+  } else if (currentUser.role === 'client') {
+    if (activeClientOrdersCount > 0) {
+      personalSectionAlerts.push({
+        tab: 'orders',
+        label: `${activeClientOrdersCount} ${activeClientOrdersCount === 1 ? 'ordine attivo' : 'ordini attivi'} in corso`,
+        tone: 'orange',
+      });
+    }
+    if (currentUser.addresses.length === 0) {
+      personalSectionAlerts.push({
+        tab: 'addresses',
+        label: 'Aggiungi il tuo indirizzo di consegna',
+        tone: 'amber',
+      });
+    }
+    if (matchingApplication && onOpenOnboarding) {
+      personalSectionAlerts.push({
+        action: onOpenOnboarding,
+        label: `Candidatura Chef: ${
+          matchingApplication.status === 'approved'
+            ? 'Approvata'
+            : matchingApplication.status === 'rejected'
+              ? 'Da aggiornare'
+              : 'In verifica'
+        }`,
+        tone: 'emerald',
+      });
+    }
+  }
+
+  return (
+    <div className="animate-fade-in max-w-5xl mx-auto space-y-5 pt-2 sm:pt-3 pb-20 text-left">
+      {/* Barra Compatta della Pagina Dedicata + Notifiche Push (stile allineato all'Area Admin) */}
+      <div className="bg-white rounded-3xl px-5 py-4 border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          {(matchingChef?.avatar || matchingApplication?.avatarUrl || currentUser.avatarUrl) ? (
+            <img
+              src={matchingChef?.avatar || matchingApplication?.avatarUrl || currentUser.avatarUrl}
+              alt={`${currentUser.name} ${currentUser.lastName}`}
+              referrerPolicy="no-referrer"
+              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shadow-sm border-2 shrink-0 ${
+                isChefRole ? 'border-emerald-500' : 'border-orange-500'
+              }`}
+            />
+          ) : (
+            <div
+              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-sm shrink-0 ${
+                isChefRole ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-700'
+              }`}
             >
-              <LogOut className="w-4 h-4 shrink-0" /> Scollegati
-            </button>
+              {currentUser.role === 'chef' ? (
+                <ChefHat className="w-6 h-6 stroke-2" />
+              ) : currentUser.role === 'admin' ? (
+                <ShieldCheck className="w-6 h-6 stroke-2" />
+              ) : (
+                <User className="w-6 h-6 stroke-2" />
+              )}
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                  currentUser.role === 'chef'
+                    ? matchingChef
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : 'bg-amber-100 text-amber-900'
+                    : currentUser.role === 'admin'
+                      ? 'bg-violet-100 text-violet-900'
+                      : 'bg-orange-100 text-orange-900'
+                }`}
+              >
+                {currentUser.role === 'chef'
+                  ? matchingChef
+                    ? 'Area Cuoco'
+                    : 'Cuoco in Verifica'
+                  : currentUser.role === 'admin'
+                    ? 'Amministratore'
+                    : 'Area Cliente'}
+              </span>
+
+              {personalSectionAlerts.length > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider">
+                  <BellRing className="w-3 h-3 animate-pulse" />
+                  {personalSectionAlerts.length}{' '}
+                  {personalSectionAlerts.length === 1 ? 'avviso attivo' : 'avvisi attivi'}
+                </span>
+              )}
+
+              <span className="text-[11px] font-bold text-gray-500 truncate">
+                {currentUser.name} {currentUser.lastName}
+              </span>
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-black italic tracking-tight text-gray-900 mt-1 truncate">
+              {activePersonalPageMeta.title}
+            </h1>
+            <p className="text-xs text-gray-500 font-medium truncate">
+              {activePersonalPageMeta.subtitle}
+            </p>
           </div>
         </div>
 
-        {/* Barra Stato Piano Cuoco SEMPRE VISIBILE su tutte le schede dell'Area Cuoco */}
-        {currentUser.role === 'chef' && chefTrialStatus && (
-          <div
-            className={`relative z-10 mt-6 pt-5 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-              chefTrialStatus.isClubActive
-                ? 'border-amber-400/30'
-                : chefTrialStatus.isTrialExhausted
-                  ? 'border-red-400/30'
-                  : 'border-emerald-500/30'
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 min-w-0">
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                    chefTrialStatus.isClubActive
-                      ? 'bg-amber-400 text-black'
-                      : chefTrialStatus.isTrialExhausted
-                        ? 'bg-red-500 text-white'
-                        : 'bg-emerald-500 text-black'
-                  }`}
-                >
-                  <Crown className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                    Il Tuo Piano Attuale
-                  </p>
-                  <p className="text-sm sm:text-base font-black text-white leading-tight">
-                    {chefTrialStatus.isClubActive
-                      ? `MESA Club ${
-                          currentUser.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
-                        } • Commissione ${normalizedClubSettings.clubCommissionPct}%`
-                      : chefTrialStatus.isTrialExhausted
-                        ? '1° Mese di Prova Concluso'
-                        : `1° Mese di Prova Gratuita • ${normalizedClubSettings.trialCommissionPct}% Commissione`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                {chefTrialStatus.isClubActive ? (
-                  <>
-                    <span className="px-3 py-1 rounded-xl bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                      Piatti illimitati ({chefTrialStatus.dishesSold} venduti)
-                    </span>
-                    {currentUser.subscriptionEndDate && (
-                      <span className="px-3 py-1 rounded-xl bg-white/10 text-gray-200 border border-white/15">
-                        Rinnovo / Scadenza: {formatSubscriptionEndDateIt(currentUser.subscriptionEndDate)}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <span
-                      className={`px-3 py-1 rounded-xl border ${
-                        chefTrialStatus.dishesRemaining === 0
-                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
-                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                      }`}
-                    >
-                      {chefTrialStatus.dishesRemaining} piatti rimanenti ({chefTrialStatus.dishesSold}/
-                      {chefTrialStatus.maxDishesAllowed} venduti)
-                    </span>
-                    <span
-                      className={`px-3 py-1 rounded-xl border ${
-                        chefTrialStatus.daysRemaining === 0
-                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
-                          : 'bg-white/10 text-gray-200 border-white/15'
-                      }`}
-                    >
-                      {chefTrialStatus.daysRemaining > 0
-                        ? `${chefTrialStatus.daysRemaining} giorni rimanenti`
-                        : '30 giorni scaduti'}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {chefPushPermission !== 'unsupported' && (
             <button
               type="button"
-              onClick={() => setActiveTab('mesa-club')}
-              className={`min-h-[42px] px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shrink-0 transition-all self-start lg:self-auto ${
-                chefTrialStatus.isClubActive
-                  ? 'bg-white/10 hover:bg-amber-400 hover:text-black text-amber-300 border border-amber-400/30'
-                  : 'bg-amber-400 hover:bg-amber-300 text-black shadow-lg'
+              onClick={handleRequestChefBrowserPush}
+              className={`min-h-[40px] px-3.5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition-colors ${
+                chefPushPermission === 'granted'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : chefPushPermission === 'denied'
+                    ? 'bg-gray-100 text-gray-500 border-gray-200'
+                    : 'bg-amber-400 hover:bg-amber-300 text-black border-amber-500 shadow-sm'
               }`}
+              title="Attiva notifiche push del browser per aggiornamenti in tempo reale"
             >
-              {chefTrialStatus.isClubActive ? 'Gestisci Piano →' : 'Passa a MESA Club →'}
+              <BellRing className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {chefPushPermission === 'granted'
+                  ? 'Push Attive'
+                  : chefPushPermission === 'denied'
+                    ? 'Push Bloccate'
+                    : 'Attiva Push'}
+              </span>
             </button>
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* Promemoria automatico fine prova per il Cuoco (<= 2 piatti rimasti o <= 5 giorni rimasti) */}
-      {currentUser.role === 'chef' &&
-        chefTrialStatus &&
-        !chefTrialStatus.isClubActive &&
-        !chefTrialStatus.isTrialExhausted &&
-        (chefTrialStatus.dishesRemaining <= 2 || chefTrialStatus.daysRemaining <= 5) && (
-          <div className="p-4 sm:p-5 rounded-3xl border-2 bg-amber-50/90 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
-            <div className="flex items-start gap-3">
-              <BellRing className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 animate-pulse" />
-              <div>
-                <p className="font-black text-xs uppercase tracking-wider">
-                  Promemoria Fine Prova 1° Mese
-                </p>
-                <p className="text-xs font-medium mt-0.5 text-amber-900">
-                  Ti restano solo{' '}
-                  <strong>
-                    {chefTrialStatus.dishesRemaining}{' '}
-                    {chefTrialStatus.dishesRemaining === 1 ? 'piatto' : 'piatti'}
-                  </strong>{' '}
-                  e{' '}
-                  <strong>
-                    {chefTrialStatus.daysRemaining}{' '}
-                    {chefTrialStatus.daysRemaining === 1 ? 'giorno' : 'giorni'}
-                  </strong>{' '}
-                  del 1° mese gratuito. Attiva <strong>MESA Club</strong> (€ {normalizedClubSettings.monthlyPriceEur.toFixed(2)}/mese • {normalizedClubSettings.clubCommissionPct}% comm.) per vendere senza interruzioni!
-                </p>
-              </div>
-            </div>
+          {currentUser.role === 'chef' && (
             <button
               type="button"
-              onClick={() => setActiveTab('mesa-club')}
-              className="min-h-[44px] px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-black rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors shadow"
+              onClick={() => selectPersonalPage('chef-qr')}
+              className="min-h-[40px] px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black uppercase tracking-wider text-[10px] flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
             >
-              Passa a MESA Club
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span>QR Code</span>
             </button>
-          </div>
-        )}
+          )}
 
-      {/* Banner avviso Cuoco se la prova gratuita del 1° mese (10 piatti / 30 gg) è conclusa */}
-      {currentUser.role === 'chef' && chefTrialStatus && chefTrialStatus.isTrialExhausted && (
-        <div className="p-5 rounded-3xl border-2 bg-amber-50 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
-          <div className="flex items-start gap-3">
-            <Crown className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-black text-xs uppercase tracking-wider">
-                {chefTrialStatus.isBlockedForNewOrders
-                  ? 'Prova 1° Mese Conclusa — Attiva MESA Club per ricevere nuovi ordini'
-                  : 'Prova 1° Mese Conclusa (Modalità Beta Aperta attiva)'}
-              </p>
-              <p className="text-xs font-medium mt-0.5 text-amber-900">
-                Hai completato il periodo di prova gratuito ({chefTrialStatus.dishesSold}/
-                {chefTrialStatus.maxDishesAllowed} piatti venduti). Passa a{' '}
-                <strong>MESA Club Cuoco (€ {normalizedClubSettings.monthlyPriceEur.toFixed(2)}/mese)</strong>{' '}
-                per piatti vendibili illimitati e solo il{' '}
-                <strong>{normalizedClubSettings.clubCommissionPct}% di commissione MESA</strong>.
-              </p>
-            </div>
-          </div>
           <button
             type="button"
-            onClick={() => setActiveTab('mesa-club')}
-            className="min-h-[44px] px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-black rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors shadow"
+            onClick={onLogout}
+            className="min-h-[40px] px-3.5 py-2 bg-gray-50 hover:bg-red-50 hover:text-red-700 hover:border-red-200 border border-gray-200 text-gray-700 rounded-2xl font-black uppercase tracking-wider text-[10px] flex items-center gap-1.5 transition-all active:scale-95"
           >
-            Attiva MESA Club
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>Esci</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Barra Stato Piano Cuoco SEMPRE VISIBILE su sfondo chiaro (solo Cuoco) */}
+      {currentUser.role === 'chef' && chefTrialStatus && (
+        <div
+          className={`rounded-3xl px-5 py-3.5 border shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+            chefTrialStatus.isClubActive
+              ? 'bg-amber-50/70 border-amber-200'
+              : chefTrialStatus.isTrialExhausted
+                ? 'bg-red-50/70 border-red-200'
+                : 'bg-emerald-50/60 border-emerald-200'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div
+                className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${
+                  chefTrialStatus.isClubActive
+                    ? 'bg-amber-400 text-black'
+                    : chefTrialStatus.isTrialExhausted
+                      ? 'bg-red-600 text-white'
+                      : 'bg-emerald-600 text-white'
+                }`}
+              >
+                <Crown className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">
+                  Il Tuo Piano Attuale
+                </p>
+                <p className="text-xs sm:text-sm font-black text-gray-900 leading-tight">
+                  {chefTrialStatus.isClubActive
+                    ? `MESA Club ${
+                        currentUser.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
+                      } • Commissione ${normalizedClubSettings.clubCommissionPct}%`
+                    : chefTrialStatus.isTrialExhausted
+                      ? '1° Mese di Prova Concluso'
+                      : `1° Mese di Prova Gratuita • ${normalizedClubSettings.trialCommissionPct}% Commissione`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+              {chefTrialStatus.isClubActive ? (
+                <>
+                  <span className="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-200">
+                    Piatti illimitati ({chefTrialStatus.dishesSold} venduti)
+                  </span>
+                  {currentUser.subscriptionEndDate && (
+                    <span className="px-2.5 py-1 rounded-xl bg-white text-gray-700 border border-gray-200">
+                      Rinnovo / Scadenza: {formatSubscriptionEndDateIt(currentUser.subscriptionEndDate)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`px-2.5 py-1 rounded-xl border ${
+                      chefTrialStatus.dishesRemaining === 0
+                        ? 'bg-red-100 text-red-800 border-red-200'
+                        : 'bg-white text-emerald-900 border-emerald-200'
+                    }`}
+                  >
+                    {chefTrialStatus.dishesRemaining} piatti rimanenti ({chefTrialStatus.dishesSold}/
+                    {chefTrialStatus.maxDishesAllowed} venduti)
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-xl border ${
+                      chefTrialStatus.daysRemaining === 0
+                        ? 'bg-red-100 text-red-800 border-red-200'
+                        : 'bg-white text-gray-700 border-gray-200'
+                    }`}
+                  >
+                    {chefTrialStatus.daysRemaining > 0
+                      ? `${chefTrialStatus.daysRemaining} giorni rimanenti`
+                      : '30 giorni scaduti'}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => selectPersonalPage('mesa-club')}
+            className={`min-h-[40px] px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shrink-0 transition-all self-start lg:self-auto ${
+              chefTrialStatus.isClubActive
+                ? 'bg-white hover:bg-amber-400 text-amber-900 hover:text-black border border-amber-300'
+                : 'bg-amber-400 hover:bg-amber-300 text-black shadow-sm'
+            }`}
+          >
+            {chefTrialStatus.isClubActive ? 'Gestisci Piano →' : 'Passa a MESA Club →'}
           </button>
         </div>
       )}
 
+      {/* Fascia Compatta Avvisi Push per Sezione (identica all'Area Admin, visibile solo se ci sono avvisi) */}
+      {personalSectionAlerts.length > 0 && (
+        <div className="bg-amber-50/80 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-black uppercase tracking-widest text-amber-900 flex items-center gap-1 mr-1">
+            <BellRing className="w-3.5 h-3.5 text-amber-600" />
+            Avvisi:
+          </span>
+          {personalSectionAlerts.map((alert, idx) => (
+            <button
+              key={`${alert.label}-${idx}`}
+              type="button"
+              onClick={() => {
+                if (alert.action) {
+                  alert.action();
+                } else if (alert.tab) {
+                  selectPersonalPage(alert.tab);
+                }
+              }}
+              className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all hover:scale-[1.02] ${
+                alert.tone === 'red'
+                  ? 'bg-red-600 text-white border-red-700'
+                  : alert.tone === 'orange'
+                    ? 'bg-orange-500 text-black border-orange-600'
+                    : alert.tone === 'emerald'
+                      ? 'bg-emerald-600 text-white border-emerald-700'
+                      : 'bg-amber-400 text-black border-amber-500'
+              }`}
+            >
+              {alert.label} →
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Live Sync Banner for Chef Approval / Onboarding */}
-      {(currentUser.role === 'chef' && !matchingChef) && (
-        <div className={`p-5 rounded-3xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left ${
-          matchingApplication?.status === 'rejected'
-            ? 'bg-red-50 border-red-200 text-red-900'
-            : 'bg-amber-50 border-amber-200 text-amber-900'
-        }`}>
+      {currentUser.role === 'chef' && !matchingChef && (
+        <div
+          className={`p-4 sm:p-5 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left ${
+            matchingApplication?.status === 'rejected'
+              ? 'bg-red-50 border-red-200 text-red-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
           <div className="flex items-start gap-3">
             {matchingApplication?.status === 'rejected' ? (
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -859,7 +984,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               <p className="text-xs font-medium mt-0.5">
                 {matchingApplication?.adminNotes
                   ? `Note Admin: ${matchingApplication.adminNotes}`
-                  : 'Il tuo account è già sincronizzato nell\'Area Admin. Non appena l\'Amministratore attiverà il tuo profilo, comparirai nel catalogo pubblico MESA.'}
+                  : "Il tuo account è già sincronizzato nell'Area Admin. Non appena l'Amministratore attiverà il tuo profilo, comparirai nel catalogo pubblico MESA."}
               </p>
             </div>
           </div>
@@ -867,7 +992,7 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             <button
               type="button"
               onClick={onOpenOnboarding}
-              className="px-4 py-2.5 bg-black hover:bg-orange-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center gap-1.5"
+              className="min-h-[42px] px-4 py-2.5 bg-black hover:bg-orange-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{matchingApplication ? 'Completa / Aggiorna Candidatura' : 'Compila Candidatura & HACCP'}</span>
@@ -877,11 +1002,13 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       )}
 
       {currentUser.role === 'client' && onOpenOnboarding && (
-        <div className={`p-5 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left ${
-          matchingApplication
-            ? 'bg-orange-50 border-orange-200 text-orange-950'
-            : 'bg-gray-50 border-gray-200 text-gray-900'
-        }`}>
+        <div
+          className={`p-4 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left ${
+            matchingApplication
+              ? 'bg-orange-50 border-orange-200 text-orange-950'
+              : 'bg-white border-gray-200 text-gray-900 shadow-sm'
+          }`}
+        >
           <div className="flex items-start gap-3">
             <ChefHat className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
             <div>
@@ -898,15 +1025,15 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
               </p>
               <p className="text-xs text-gray-600 font-medium mt-0.5">
                 {matchingApplication
-                  ? 'La tua richiesta è sincronizzata in tempo reale con l\'Area Amministratore.'
-                  : 'Invia la tua candidatura da Chef MESA con documenti HACCP e il tuo primo piatto.'}
+                  ? "La tua richiesta è sincronizzata in tempo reale con l'Area Amministratore."
+                  : 'Invia la tua candidatura da Cuoco indipendente con autodichiarazioni HACCP e il tuo primo piatto.'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onOpenOnboarding}
-            className="px-4 py-2.5 bg-orange-600 hover:bg-black text-black hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
+            className="min-h-[40px] px-4 py-2 bg-orange-600 hover:bg-black text-black hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-wider shrink-0 transition-colors"
           >
             {matchingApplication ? 'Apri Modulo Chef' : 'Diventa Chef MESA'}
           </button>
@@ -914,151 +1041,269 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
       )}
 
       {feedbackMsg && (
-        <div className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between gap-3 ${
-          feedbackMsg.type === 'success'
-            ? 'bg-green-50 border-green-200 text-green-800'
-            : 'bg-red-50 border-red-200 text-red-700'
-        }`}>
+        <div
+          className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between gap-3 ${
+            feedbackMsg.type === 'success'
+              ? 'bg-green-50 border-green-200 text-green-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
           <span>{feedbackMsg.text}</span>
-          <button type="button" onClick={() => setFeedbackMsg(null)} className="text-[10px] font-black uppercase underline">
+          <button
+            type="button"
+            onClick={() => setFeedbackMsg(null)}
+            className="text-[10px] font-black uppercase underline"
+          >
             Chiudi
           </button>
         </div>
       )}
 
-      {/* Tabs di Navigazione Area Personale */}
-      <div className="flex flex-nowrap sm:flex-wrap border-b border-gray-100 overflow-x-auto sm:overflow-visible scrollbar-hide pb-px gap-1">
-        <button
-          onClick={() => setActiveTab('profile')}
-          className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-            activeTab === 'profile' ? roleAccentBorderText : 'border-transparent text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          <User className="w-4 h-4 shrink-0" /> Info Personali
-        </button>
-
-        <button
-          onClick={() => setActiveTab('addresses')}
-          className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 relative whitespace-nowrap ${
-            activeTab === 'addresses' ? roleAccentBorderText : 'border-transparent text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          <MapPin className="w-4 h-4 shrink-0" /> Indirizzi Verificati
-          {currentUser.addresses.length > 0 && (
-            <span className={`ml-1 px-1.5 py-0.5 text-[9px] rounded-full ${
-              isChefRole ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-700'
-            }`}>
-              {currentUser.addresses.length}
-            </span>
-          )}
-        </button>
-
-        {currentUser.role === 'chef' && (
-          <button
-            onClick={() => setActiveTab('mesa-club')}
-            className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-              activeTab === 'mesa-club'
-                ? 'border-amber-500 text-amber-600'
-                : 'border-transparent text-gray-400 hover:text-amber-600'
-            }`}
-          >
-            <Crown className="w-4 h-4 shrink-0 text-amber-500" />
-            <span>MESA Club</span>
-            {isMesaClubActive(currentUser) && (
-              <span className="ml-1 px-1.5 py-0.5 text-[9px] rounded-full bg-amber-100 text-amber-800 font-black">
-                {normalizedClubSettings.clubCommissionPct}%
-              </span>
-            )}
-          </button>
-        )}
-
-        {currentUser.role === 'client' && (
+      {/* Navigazione Area Cliente / Area Cuoco a Sezioni Dedicate (identica allo stile Area Admin) */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-4">
+        {currentUser.role === 'chef' ? (
           <>
-            <button
-              onClick={() => setActiveTab('orders')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'orders' ? 'border-orange-600 text-orange-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" /> Storia Ordini
-            </button>
-            <button
-              onClick={() => setActiveTab('client-payments')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'client-payments' ? 'border-orange-600 text-orange-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <Globe className="w-4 h-4 shrink-0" /> Metodi di Pagamento
-            </button>
-          </>
-        )}
+            {/* Gruppo 1 Cuoco: Operativo Cucina */}
+            <div className="space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
+                Operativo Cucina
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('chef-orders')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'chef-orders'
+                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <ClipboardList className="w-4 h-4 shrink-0" />
+                  <span>Gestione Ordini ({chefOrders.length})</span>
+                  {pendingChefOrdersCount > 0 && (
+                    <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
+                      {pendingChefOrdersCount}
+                    </span>
+                  )}
+                </button>
 
-        {currentUser.role === 'chef' && (
-          <>
-            <button
-              onClick={() => setActiveTab('kitchen')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'kitchen' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <ChefHat className="w-4 h-4 shrink-0" /> La Mia Cucina
-            </button>
-            <button
-              onClick={() => setActiveTab('chef-orders')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'chef-orders' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" /> Gestione Ordini
-              {pendingChefOrdersCount > 0 && (
-                <span className="ml-1 px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
-                  {pendingChefOrdersCount}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('chef-menu')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'chef-menu' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" /> Il Mio Menu
-            </button>
-            <button
-              onClick={() => setActiveTab('chef-reviews')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'chef-reviews' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <CheckCircle className="w-4 h-4 shrink-0" /> Recensioni
-              {matchingChef && (
-                <span className="ml-1 px-1.5 py-0.5 text-[9px] bg-amber-100 text-amber-800 rounded-full font-black">
-                  {getChefRatingSummary(matchingChef, reviews).average.toFixed(1)}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('chef-wallet')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'chef-wallet' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <User className="w-4 h-4 shrink-0" /> Guadagni & Wallet
-            </button>
-            <button
-              onClick={() => setActiveTab('chef-qr')}
-              className={`py-3.5 px-3.5 sm:px-4 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-4 transition-colors shrink-0 whitespace-nowrap ${
-                activeTab === 'chef-qr' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              <QrCode className="w-4 h-4 shrink-0" /> Condividi / QR Code
-            </button>
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('chef-menu')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'chef-menu'
+                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <ChefHat className="w-4 h-4 shrink-0" />
+                  <span>Il Mio Menu ({chefDishesCount})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('kitchen')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'kitchen'
+                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <ChefHat className="w-4 h-4 shrink-0" />
+                  <span>La Mia Cucina</span>
+                  {matchingChef?.isPaused && (
+                    <span className="px-2 py-0.5 text-[10px] bg-amber-400 text-black rounded-full font-black">
+                      Pausa
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('mesa-club')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'mesa-club'
+                      ? 'bg-amber-400 text-black border-amber-500 shadow-md'
+                      : 'bg-amber-50/70 text-amber-950 border-amber-200 hover:border-amber-400'
+                  }`}
+                >
+                  <Crown className="w-4 h-4 shrink-0" />
+                  <span>MESA Club</span>
+                  {isMesaClubActive(currentUser) ? (
+                    <span className="px-2 py-0.5 text-[10px] bg-black text-amber-300 rounded-full font-black">
+                      {normalizedClubSettings.clubCommissionPct}%
+                    </span>
+                  ) : chefTrialStatus?.isTrialExhausted ? (
+                    <span className="px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
+                      Scaduta
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            </div>
+
+            {/* Gruppo 2 Cuoco: Profilo, Guadagni & Condivisione */}
+            <div className="space-y-2 pt-2 border-t border-gray-100">
+              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
+                Guadagni, Profilo &amp; Vetrina
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('chef-wallet')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'chef-wallet'
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <User className="w-4 h-4 shrink-0" />
+                  <span>Guadagni &amp; Wallet</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('chef-reviews')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'chef-reviews'
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <CheckCircle className="w-4 h-4 shrink-0" />
+                  <span>Recensioni</span>
+                  {matchingChef && (
+                    <span className="px-2 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded-full font-black">
+                      ★ {getChefRatingSummary(matchingChef, reviews).average.toFixed(1)}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('chef-qr')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'chef-qr'
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <QrCode className="w-4 h-4 shrink-0" />
+                  <span>Condividi / QR Code</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('profile')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'profile'
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <User className="w-4 h-4 shrink-0" />
+                  <span>Info Personali</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('addresses')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'addresses'
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span>Indirizzi</span>
+                  {currentUser.addresses.length > 0 && (
+                    <span className="px-2 py-0.5 text-[10px] bg-emerald-100 text-emerald-800 rounded-full font-black">
+                      {currentUser.addresses.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
           </>
+        ) : (
+          /* Navigazione Cliente pulita a pulsanti dedicati */
+          <div className="space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 px-1">
+              Le Tue Sezioni
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {currentUser.role === 'client' && (
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('orders')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'orders'
+                      ? 'bg-orange-600 text-white border-orange-700 shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-orange-400'
+                  }`}
+                >
+                  <ClipboardList className="w-4 h-4 shrink-0" />
+                  <span>Storia Ordini ({clientOrders.length})</span>
+                  {activeClientOrdersCount > 0 && (
+                    <span className="px-2 py-0.5 text-[10px] bg-amber-400 text-black rounded-full font-black animate-pulse">
+                      {activeClientOrdersCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => selectPersonalPage('addresses')}
+                className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                  activeTab === 'addresses'
+                    ? 'bg-orange-600 text-white border-orange-700 shadow-md'
+                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-orange-400'
+                }`}
+              >
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span>Indirizzi Verificati</span>
+                {currentUser.addresses.length > 0 && (
+                  <span className="px-2 py-0.5 text-[10px] bg-orange-100 text-orange-800 rounded-full font-black">
+                    {currentUser.addresses.length}
+                  </span>
+                )}
+              </button>
+
+              {currentUser.role === 'client' && (
+                <button
+                  type="button"
+                  onClick={() => selectPersonalPage('client-payments')}
+                  className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                    activeTab === 'client-payments'
+                      ? 'bg-orange-600 text-white border-orange-700 shadow-md'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-orange-400'
+                  }`}
+                >
+                  <Globe className="w-4 h-4 shrink-0" />
+                  <span>Metodi di Pagamento</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => selectPersonalPage('profile')}
+                className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border transition-all ${
+                  activeTab === 'profile'
+                    ? 'bg-black text-white border-black shadow-md'
+                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-orange-400'
+                }`}
+              >
+                <User className="w-4 h-4 shrink-0" />
+                <span>Info Personali</span>
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Contenuti dei Tab */}
-      <div className="bg-white rounded-[2.5rem] p-6 md:p-10 border border-gray-100 shadow-sm min-h-[400px]">
+      {/* Contenuti della Pagina Dedicata */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 md:p-8 border border-gray-100 shadow-sm min-h-[400px]">
         
         {/* TAB 1: INFO PERSONALI */}
         {activeTab === 'profile' && (
