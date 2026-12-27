@@ -160,20 +160,30 @@ const isChunkOrModuleError = (error?: Error | null) => {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  errorMessage?: string;
+  errorWhere?: string;
 }
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: undefined, errorWhere: undefined };
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const rawMsg = `${error?.name || 'Error'}: ${error?.message || 'Errore sconosciuto'}`;
+    return { hasError: true, errorMessage: rawMsg.slice(0, 260) };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('MESA UI ErrorBoundary:', error, info);
+    const firstStackLine = (info?.componentStack || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => line.length > 0);
+    if (firstStackLine) {
+      this.setState({ errorWhere: firstStackLine.slice(0, 140) });
+    }
     if (isChunkOrModuleError(error)) {
       void recoverFromModuleLoadError();
     }
@@ -181,6 +191,16 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 
   handleHardReset = async () => {
     try {
+      // Pulisce eventuali cache locali corrotte senza toccare i dati su Firebase
+      try {
+        localStorage.removeItem('mesa_nav_state_v1');
+        localStorage.removeItem('mesa_live_chefs_cache_v1');
+        localStorage.removeItem('mesa_live_chefs_cache');
+        localStorage.removeItem('mesa_current_user');
+        sessionStorage.clear();
+      } catch {
+        // Ignora errori storage
+      }
       if ('caches' in window) {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));
@@ -192,7 +212,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
     } catch {
       // Ignora errori pulizia
     }
-    window.location.reload();
+    window.location.replace(`/?reset=${Date.now()}`);
   };
 
   render() {
@@ -202,7 +222,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
           <div className="max-w-md w-full bg-gray-50 border border-gray-200 rounded-3xl p-8 space-y-4 shadow-lg">
             <h1 className="text-2xl font-black text-orange-600">Aggiornamento in corso</h1>
             <p className="text-sm text-gray-600 font-medium">
-              Si è verificato un imprevisto durante il caricamento dell&apos;applicazione (spesso dopo un nuovo aggiornamento). Premi il pulsante qui sotto per ricaricare MESA.
+              Si è verificato un imprevisto durante il caricamento dell&apos;applicazione. Premi &quot;Svuota cache e riprova&quot; per ripristinare MESA.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
               <button
@@ -220,6 +240,13 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
                 Svuota cache e riprova
               </button>
             </div>
+            {(this.state.errorMessage || this.state.errorWhere) && (
+              <div className="mt-3 p-3 bg-white border border-gray-200 rounded-2xl text-left text-[11px] font-mono text-gray-600 break-words space-y-1">
+                <p className="font-bold text-gray-800 uppercase text-[10px] tracking-wider">Dettaglio tecnico</p>
+                {this.state.errorMessage && <p>{this.state.errorMessage}</p>}
+                {this.state.errorWhere && <p className="text-gray-400">{this.state.errorWhere}</p>}
+              </div>
+            )}
           </div>
         </div>
       );
