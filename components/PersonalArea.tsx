@@ -241,6 +241,25 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
   );
   const [haccpStatus, setHaccpStatus] = useState(() => !(matchingChef?.isPaused));
   const [togglingKitchenPause, setTogglingKitchenPause] = useState(false);
+  const [chefPushPermission, setChefPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
+      return 'unsupported';
+    }
+    return Notification.permission;
+  });
+
+  const handleRequestChefBrowserPush = async () => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    try {
+      const res = await Notification.requestPermission();
+      setChefPushPermission(res);
+      if (res === 'granted') {
+        new Notification('MESA Cuoco — Notifiche Push Attive!', {
+          body: 'Riceverai subito un avviso sul dispositivo appena un cliente invia un nuovo ordine.',
+        });
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     setHaccpStatus(!(matchingChef?.isPaused));
@@ -1969,6 +1988,29 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                   >
                     {soundAlertsEnabled ? <Volume2 className="w-3.5 h-3.5 shrink-0" /> : <VolumeX className="w-3.5 h-3.5 shrink-0" />}
                     <span>{soundAlertsEnabled ? 'Suono Attivo' : 'Suono Disattivo'}</span>
+                  </button>
+                )}
+                {chefPushPermission !== 'unsupported' && (
+                  <button
+                    type="button"
+                    onClick={handleRequestChefBrowserPush}
+                    className={`px-3.5 py-2 rounded-2xl border text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all shrink-0 ${
+                      chefPushPermission === 'granted'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : chefPushPermission === 'denied'
+                          ? 'bg-gray-100 border-gray-200 text-gray-500'
+                          : 'bg-amber-400 border-amber-500 text-black hover:bg-amber-300 shadow-sm'
+                    }`}
+                    title="Attiva le notifiche push del browser per i nuovi ordini"
+                  >
+                    <BellRing className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {chefPushPermission === 'granted'
+                        ? 'Push Attive'
+                        : chefPushPermission === 'denied'
+                          ? 'Push Bloccate'
+                          : 'Attiva Notifiche Push'}
+                    </span>
                   </button>
                 )}
                 {onTestSound && (

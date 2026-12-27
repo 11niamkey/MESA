@@ -1047,6 +1047,40 @@ function App() {
     return found?.id || null;
   }, [currentUser, chefs]);
 
+  const hasBackfilledChefAuthUidsRef = useRef(false);
+
+  // Riallineamento globale automatico (Admin): garantisce che TUTTI i cuochi già esistenti su Firestore
+  // abbiano authUid, userId ed email sincronizzati, così le notifiche ordini funzionano per ogni cuoco.
+  useEffect(() => {
+    if (!isFirebaseConfigured || currentUser?.role !== 'admin') return;
+    if (hasBackfilledChefAuthUidsRef.current) return;
+    if (chefs.length === 0 || registeredUsers.length === 0) return;
+
+    const chefUsers = registeredUsers.filter((u) => u.role === 'chef');
+    if (chefUsers.length === 0) return;
+
+    hasBackfilledChefAuthUidsRef.current = true;
+    chefs.forEach((chef) => {
+      const matchedUser = chefUsers.find((u) => matchesChefUser(chef, u));
+      if (!matchedUser) return;
+      const desiredAuthUid = matchedUser.authUid || matchedUser.id;
+      const desiredEmail = (matchedUser.email || '').trim().toLowerCase();
+      const patch: Record<string, string> = {};
+      if (desiredAuthUid && chef.authUid !== desiredAuthUid) {
+        patch.authUid = desiredAuthUid;
+      }
+      if (matchedUser.id && chef.userId !== matchedUser.id) {
+        patch.userId = matchedUser.id;
+      }
+      if (desiredEmail && (chef.email || '').trim().toLowerCase() !== desiredEmail) {
+        patch.email = desiredEmail;
+      }
+      if (Object.keys(patch).length > 0) {
+        void firestoreWrite('chefs', chef.id, patch, true);
+      }
+    });
+  }, [currentUser?.role, chefs, registeredUsers]);
+
   // Allinea automaticamente authUid e userId sul documento chefs/{id} quando il Cuoco accede,
   // così tutti i futuri ordini ricevono sempre il chefAuthUid corretto per le notifiche live.
   useEffect(() => {

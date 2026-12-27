@@ -520,6 +520,9 @@ export const createStripeCheckoutSession = onRequest(
           ...(chefData.authUid || chefData.userId
             ? { chefAuthUid: chefData.authUid || chefData.userId }
             : {}),
+          ...((chefData.email || chefData.notificationEmail)
+            ? { chefEmail: (chefData.email || chefData.notificationEmail || '').trim().toLowerCase() }
+            : {}),
           chefName: chefData.name || 'Chef MESA',
           chefNotificationEmail: (chefData.notificationEmail || chefData.email || '').trim().toLowerCase(),
           deliveryMode,
@@ -1080,6 +1083,7 @@ export const stripeWebhook = onRequest(
             timestamp: nowDate,
             chefId: draft.chefId,
             ...(draft.chefAuthUid ? { chefAuthUid: draft.chefAuthUid } : {}),
+            ...(draft.chefEmail ? { chefEmail: draft.chefEmail } : {}),
             chefName: draft.chefName || 'Chef MESA',
             deliveryMode: draft.deliveryMode === 'delivery' ? 'delivery' : 'pickup',
             estimatedTime: draft.estimatedTime || 'In arrivo...',
