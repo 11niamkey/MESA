@@ -7,6 +7,7 @@ export type AdminTabKey =
   | 'dishes'
   | 'reviews'
   | 'applications'
+  | 'club-chefs'
   | 'users'
   | 'chefs'
   | 'cockpit'

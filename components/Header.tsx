@@ -1,7 +1,8 @@
 
 import React from 'react';
-import { ShoppingBag, UtensilsCrossed, Home, User, ChefHat, Heart, ClipboardList, Share2, Compass, ShieldCheck, MapPin, Smartphone } from 'lucide-react';
+import { ShoppingBag, UtensilsCrossed, Home, User, ChefHat, Heart, ClipboardList, Share2, Compass, ShieldCheck, MapPin, Smartphone, Crown, Wallet } from 'lucide-react';
 import { ViewState, AppUser } from '../types';
+import { PersistedPersonalTab } from '../utils/navPersistence';
 
 interface HeaderProps {
   cartCount: number;
@@ -19,6 +20,8 @@ interface HeaderProps {
   onQuickAdminAccess?: () => void;
   activeAddress?: string;
   onChangeAddress?: () => void;
+  personalTab?: PersistedPersonalTab;
+  onSelectPersonalTab?: (tab: PersistedPersonalTab) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ 
@@ -34,7 +37,9 @@ export const Header: React.FC<HeaderProps> = ({
   onPwaInstallClick,
   currentUser,
   activeAddress,
-  onChangeAddress
+  onChangeAddress,
+  personalTab,
+  onSelectPersonalTab,
 }) => {
   const roleTheme = (() => {
     if (
@@ -138,58 +143,151 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Center Nav (Tablet & Desktop) */}
-          <nav className="hidden md:flex items-center gap-3 lg:gap-5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate(ViewState.HOME)}
-              title="Home"
-              aria-label="Home"
-              className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.HOME ? activeNavClass : 'text-gray-400 hover:text-white'}`}
-            >
-              <Home className="w-4 h-4 shrink-0" />
-              <span className="hidden lg:inline whitespace-nowrap">Home</span>
-            </button>
+          {currentUser?.role === 'chef' && onSelectPersonalTab ? (
+            <nav className="hidden md:flex items-center gap-3 lg:gap-5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPersonalTab('chef-orders');
+                  onNavigate(ViewState.PROFILE);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.PROFILE && personalTab === 'chef-orders'
+                    ? 'text-emerald-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Ordini</span>
+                {orderCount > 0 && (
+                  <span
+                    className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full shrink-0 ${
+                      hasUnreadOrders ? 'bg-red-600 text-white animate-pulse' : 'bg-emerald-500 text-black'
+                    }`}
+                  >
+                    {orderCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate(ViewState.CHEFS)}
-              title="Cuochi"
-              aria-label="Cuochi"
-              className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.CHEFS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
-            >
-              <ChefHat className="w-4 h-4 shrink-0" />
-              <span className="hidden lg:inline whitespace-nowrap">Cuochi</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPersonalTab('chef-menu');
+                  onNavigate(ViewState.PROFILE);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.PROFILE && personalTab === 'chef-menu'
+                    ? 'text-emerald-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <UtensilsCrossed className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">I Miei Piatti</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate(ViewState.HERITAGE)}
-              title="Radici"
-              aria-label="Radici"
-              className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.HERITAGE ? activeNavClass : 'text-gray-400 hover:text-white'}`}
-            >
-              <Compass className={`w-4 h-4 shrink-0 ${currentView === ViewState.HERITAGE ? 'animate-spin-slow' : ''}`} />
-              <span className="hidden lg:inline whitespace-nowrap">Radici</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPersonalTab('kitchen');
+                  onNavigate(ViewState.PROFILE);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.PROFILE && personalTab === 'kitchen'
+                    ? 'text-emerald-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <ChefHat className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">La Mia Cucina</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate(ViewState.ORDERS)}
-              title="Ordini"
-              aria-label={orderCount > 0 ? `Ordini (${orderCount})` : 'Ordini'}
-              className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.ORDERS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span className="hidden lg:inline whitespace-nowrap">Ordini</span>
-              {orderCount > 0 && (
-                <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full shrink-0 ${
-                  hasUnreadOrders ? 'bg-red-600 text-white animate-pulse' : isChefMode ? 'bg-emerald-500 text-black' : 'bg-orange-500 text-black'
-                }`}>
-                  {orderCount}
-                </span>
-              )}
-            </button>
-          </nav>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPersonalTab('mesa-club');
+                  onNavigate(ViewState.PROFILE);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.PROFILE && personalTab === 'mesa-club'
+                    ? 'text-amber-400'
+                    : 'text-amber-300/80 hover:text-amber-300'
+                }`}
+              >
+                <Crown className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">MESA Club</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPersonalTab('chef-wallet');
+                  onNavigate(ViewState.PROFILE);
+                }}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${
+                  currentView === ViewState.PROFILE && personalTab === 'chef-wallet'
+                    ? 'text-emerald-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Wallet className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Guadagni</span>
+              </button>
+            </nav>
+          ) : (
+            <nav className="hidden md:flex items-center gap-3 lg:gap-5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate(ViewState.HOME)}
+                title="Home"
+                aria-label="Home"
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.HOME ? activeNavClass : 'text-gray-400 hover:text-white'}`}
+              >
+                <Home className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Home</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate(ViewState.CHEFS)}
+                title="Cuochi"
+                aria-label="Cuochi"
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.CHEFS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
+              >
+                <ChefHat className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Cuochi</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate(ViewState.HERITAGE)}
+                title="Radici"
+                aria-label="Radici"
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.HERITAGE ? activeNavClass : 'text-gray-400 hover:text-white'}`}
+              >
+                <Compass className={`w-4 h-4 shrink-0 ${currentView === ViewState.HERITAGE ? 'animate-spin-slow' : ''}`} />
+                <span className="hidden lg:inline whitespace-nowrap">Radici</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate(ViewState.ORDERS)}
+                title="Ordini"
+                aria-label={orderCount > 0 ? `Ordini (${orderCount})` : 'Ordini'}
+                className={`flex items-center gap-1.5 px-1.5 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0 transition-colors ${currentView === ViewState.ORDERS ? activeNavClass : 'text-gray-400 hover:text-white'}`}
+              >
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">Ordini</span>
+                {orderCount > 0 && (
+                  <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[9px] font-black leading-none rounded-full shrink-0 ${
+                    hasUnreadOrders ? 'bg-red-600 text-white animate-pulse' : isChefMode ? 'bg-emerald-500 text-black' : 'bg-orange-500 text-black'
+                  }`}>
+                    {orderCount}
+                  </span>
+                )}
+              </button>
+            </nav>
+          )}
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 shrink-0">

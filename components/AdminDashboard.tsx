@@ -6,7 +6,7 @@ import {
   ArrowDownRight, Sparkles, Loader2, RefreshCw, Rocket, Globe, Activity,
   CheckCircle2, AlertTriangle, FileText, PieChart, ExternalLink, Share2, Globe2,
   Trash2, ShieldAlert, Check, Ban, KeyRound, Clock, Eye, X, MessageSquare, UserCheck, AlertOctagon,
-  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode, CreditCard, Banknote, Crown
+  CalendarDays, UtensilsCrossed, Plus, Pencil, Landmark, Star, EyeOff, QrCode, CreditCard, Banknote, Crown, BellRing
 } from 'lucide-react';
 import { Chef, Dish, Order, OrderReview, OrderStatus, ORDER_STATUS_LABELS, AppUser, ChefApplication, ChefDocument, Continent, PaymentSettings, ClubSettings } from '../types';
 import { ShareModal } from './ShareModal';
@@ -62,6 +62,14 @@ interface AdminDashboardProps {
   onSavePaymentSettings?: (next: PaymentSettings) => Promise<boolean> | void;
   clubSettings?: ClubSettings;
   onSaveClubSettings?: (next: ClubSettings) => Promise<boolean> | void;
+  unreadClubAlerts?: Array<{
+    id: string;
+    chefName: string;
+    actionLabel: string;
+    timestamp: string;
+    source: string;
+  }>;
+  onClearUnreadClubAlerts?: () => void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
@@ -91,6 +99,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSavePaymentSettings,
   clubSettings = DEFAULT_CLUB_SETTINGS,
   onSaveClubSettings,
+  unreadClubAlerts = [],
+  onClearUnreadClubAlerts,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
 
@@ -125,9 +135,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, [clubSettings]);
 
   const effectiveClubSettings = normalizeClubSettings(clubSettings);
-  const totalActiveClubChefs = registeredUsers.filter(
+  const [clubIntervalFilter, setClubIntervalFilter] = useState<'all' | 'monthly' | 'annual'>('all');
+  const subscribedClubChefs = registeredUsers.filter(
     (u) => u.role === 'chef' && isMesaClubActive(u)
+  );
+  const totalActiveClubChefs = subscribedClubChefs.length;
+  const monthlyClubChefsCount = subscribedClubChefs.filter(
+    (u) => u.billingInterval !== 'annual'
   ).length;
+  const annualClubChefsCount = subscribedClubChefs.filter(
+    (u) => u.billingInterval === 'annual'
+  ).length;
+  const estimatedClubMrr =
+    monthlyClubChefsCount * effectiveClubSettings.monthlyPriceEur +
+    annualClubChefsCount * (effectiveClubSettings.annualPriceEur / 12);
+  const filteredSubscribedClubChefs = subscribedClubChefs.filter((u) => {
+    if (clubIntervalFilter === 'monthly') return u.billingInterval !== 'annual';
+    if (clubIntervalFilter === 'annual') return u.billingInterval === 'annual';
+    return true;
+  });
 
   // Registro cronologico di tutte le scelte/cambi piano dei Cuochi (più recenti in cima)
   const recentChefPlanEvents = registeredUsers
@@ -415,6 +441,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                        {pendingAppsCount} CANDIDATURE DA VALUTARE
                      </span>
                    )}
+                   {unreadClubAlerts.length > 0 && (
+                     <button
+                       type="button"
+                       onClick={() => setAdminTab('club-chefs')}
+                       className="bg-amber-400 hover:bg-amber-300 text-black text-[10px] font-black px-3 py-0.5 rounded-full animate-pulse inline-flex items-center gap-1"
+                     >
+                       <BellRing className="w-3 h-3" />
+                       <span>
+                         {unreadClubAlerts.length}{' '}
+                         {unreadClubAlerts.length === 1
+                           ? 'NUOVO ABBONAMENTO CUOCO'
+                           : 'NUOVI ABBONAMENTI CUOCHI'}
+                       </span>
+                     </button>
+                   )}
                 </div>
                 <h1 className="text-3xl sm:text-5xl font-black italic tracking-tighter leading-none">
                   Gestione & Valutazione Cuochi
@@ -492,6 +533,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }`}
         >
           <Star className="w-4 h-4 shrink-0" /> Recensioni ({reviews.length})
+        </button>
+
+        <button
+          onClick={() => setAdminTab('club-chefs')}
+          className={`py-4 px-5 text-xs font-black uppercase tracking-widest flex items-center gap-2 border-b-4 transition-colors shrink-0 ${
+            adminTab === 'club-chefs'
+              ? 'border-amber-500 text-amber-600'
+              : 'border-transparent text-gray-400 hover:text-amber-600'
+          }`}
+        >
+          <Crown className="w-4 h-4 shrink-0 text-amber-500" /> Abbonamenti Cuochi ({totalActiveClubChefs})
+          {unreadClubAlerts.length > 0 && (
+            <span className="ml-1 px-2 py-0.5 text-[10px] bg-red-600 text-white rounded-full font-black animate-pulse">
+              +{unreadClubAlerts.length}
+            </span>
+          )}
         </button>
 
         <button
@@ -1227,6 +1284,362 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* TAB RISERVATO: ABBONAMENTI CUOCHI (MESA CLUB) CON NOTIFICHE IN TEMPO REALE */}
+      {adminTab === 'club-chefs' && (
+        <div className="animate-fade-in space-y-8 bg-white rounded-[3rem] p-6 sm:p-10 border border-amber-200/80 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-widest">
+                  <Crown className="w-3.5 h-3.5" />
+                  Area Riservata Abbonamenti Cuochi
+                </span>
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase tracking-wider">
+                  <BellRing className="w-3 h-3" />
+                  Notifiche in Tempo Reale Attive
+                </span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black italic tracking-tight text-gray-900">
+                Cuochi che hanno scelto MESA Club
+              </h3>
+              <p className="text-gray-600 text-sm font-medium mt-1 max-w-3xl">
+                Monitora in tempo reale tutti i cuochi abbonati a <strong>MESA Club</strong>, il loro piano (Mensile € {effectiveClubSettings.monthlyPriceEur.toFixed(2)} o Annuale € {effectiveClubSettings.annualPriceEur.toFixed(2)}), i ricavi ricorrenti e le nuove attivazioni.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdminTab('users')}
+              className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-stone-900 hover:bg-black text-amber-300 text-[10px] font-black uppercase tracking-wider shrink-0 self-start lg:self-auto"
+            >
+              Configura Prezzi &amp; Beta Aperta →
+            </button>
+          </div>
+
+          {/* Notifiche non lette in tempo reale */}
+          {unreadClubAlerts.length > 0 && (
+            <div className="rounded-3xl border-2 border-amber-400 bg-amber-50 p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p className="text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
+                  <BellRing className="w-4 h-4 text-amber-600 animate-bounce" />
+                  Nuove Attivazioni &amp; Cambi Piano in Tempo Reale ({unreadClubAlerts.length})
+                </p>
+                {onClearUnreadClubAlerts && (
+                  <button
+                    type="button"
+                    onClick={onClearUnreadClubAlerts}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-[10px] font-black uppercase tracking-wider self-start sm:self-auto"
+                  >
+                    Segna tutte come lette
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {unreadClubAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className="bg-white rounded-2xl p-3.5 border border-amber-300 flex items-start justify-between gap-2 text-xs shadow-sm"
+                  >
+                    <div>
+                      <p className="font-black text-gray-900">{alert.chefName}</p>
+                      <p className="text-[11px] font-bold text-amber-800">{alert.actionLabel}</p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">
+                        {formatDateTimeIt(alert.timestamp)} • {alert.source}
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-black uppercase shrink-0">
+                      Nuovo
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* KPI Abbonamenti Cuochi */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-500 to-orange-500 text-black shadow-md">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-80">
+                Cuochi MESA Club Attivi
+              </p>
+              <p className="text-3xl font-black mt-1">{totalActiveClubChefs}</p>
+              <p className="text-[11px] font-bold mt-1">
+                {monthlyClubChefsCount} Mensili • {annualClubChefsCount} Annuali
+              </p>
+            </div>
+            <div className="p-5 rounded-3xl bg-stone-950 text-white border border-stone-800">
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                Canoni Mensili Stimati (MRR)
+              </p>
+              <p className="text-3xl font-black mt-1">€ {estimatedClubMrr.toFixed(2)}</p>
+              <p className="text-[11px] text-stone-400 font-medium mt-1">
+                Solo canoni fissi MESA Club
+              </p>
+            </div>
+            <div className="p-5 rounded-3xl bg-amber-50 border border-amber-200 text-amber-950">
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">
+                Commissione MESA Club
+              </p>
+              <p className="text-3xl font-black mt-1">{effectiveClubSettings.clubCommissionPct}%</p>
+              <p className="text-[11px] text-amber-800 font-medium mt-1">
+                Piatti vendibili illimitati
+              </p>
+            </div>
+            <div className="p-5 rounded-3xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+              <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700">
+                Cuochi nel 1° Mese Prova
+              </p>
+              <p className="text-3xl font-black mt-1">
+                {Math.max(0, totalRegisteredChefs - totalActiveClubChefs)}
+              </p>
+              <p className="text-[11px] text-emerald-800 font-medium mt-1">
+                Max {effectiveClubSettings.trialMaxDishesSold} piatti • {effectiveClubSettings.trialCommissionPct}% comm.
+              </p>
+            </div>
+          </div>
+
+          {/* Filtri formula Mensile / Annuale */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
+            <h4 className="text-base font-black text-gray-900">
+              Elenco Cuochi Abbonati ({filteredSubscribedClubChefs.length})
+            </h4>
+            <div className="flex gap-2">
+              {(['all', 'monthly', 'annual'] as const).map((intervalKey) => (
+                <button
+                  key={intervalKey}
+                  type="button"
+                  onClick={() => setClubIntervalFilter(intervalKey)}
+                  className={`min-h-[40px] px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all ${
+                    clubIntervalFilter === intervalKey
+                      ? 'bg-amber-500 text-black border-amber-500 shadow'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-amber-400'
+                  }`}
+                >
+                  {intervalKey === 'all' && `Tutti (${totalActiveClubChefs})`}
+                  {intervalKey === 'monthly' && `Mensili (${monthlyClubChefsCount})`}
+                  {intervalKey === 'annual' && `Annuali (${annualClubChefsCount})`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Lista Cuochi con Piano MESA Club Attivo */}
+          {filteredSubscribedClubChefs.length === 0 ? (
+            <div className="py-14 text-center border-2 border-dashed border-amber-200 rounded-[2.5rem] bg-amber-50/30 space-y-2 px-6">
+              <Crown className="w-10 h-10 text-amber-400 mx-auto" />
+              <p className="text-base font-black text-gray-800">
+                Nessun cuoco abbonato MESA Club in questo filtro.
+              </p>
+              <p className="text-xs text-gray-500 font-medium max-w-md mx-auto">
+                Appena un cuoco attiva il piano Mensile (€ {effectiveClubSettings.monthlyPriceEur.toFixed(2)}) o Annuale (€ {effectiveClubSettings.annualPriceEur.toFixed(2)}) dal proprio profilo, riceverai una notifica istantanea e il cuoco comparirà subito qui.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {filteredSubscribedClubChefs.map((chefUser) => {
+                const linkedChef = chefs.find(
+                  (c) =>
+                    c.id === `chef-${chefUser.id}` ||
+                    c.id === chefUser.id ||
+                    (c.email && c.email.trim().toLowerCase() === chefUser.email.trim().toLowerCase())
+                );
+                const soldDishes = countChefDishesSold(orders, linkedChef, chefUser);
+                const chefCompletedGross = orders
+                  .filter(
+                    (o) =>
+                      o.status === 'COMPLETED' &&
+                      (o.chefId === linkedChef?.id ||
+                        o.chefId === chefUser.id ||
+                        o.chefId === `chef-${chefUser.id}`)
+                  )
+                  .reduce((sum, o) => sum + o.total, 0);
+                const chefCommissionEarned =
+                  chefCompletedGross * (effectiveClubSettings.clubCommissionPct / 100);
+                const isAnnual = chefUser.billingInterval === 'annual';
+                const avatar = chefUser.avatarUrl || linkedChef?.avatar || '';
+
+                return (
+                  <div
+                    key={chefUser.id}
+                    className="rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/50 to-white p-6 space-y-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {avatar ? (
+                          <img
+                            src={avatar}
+                            alt={chefUser.brandName || chefUser.name}
+                            referrerPolicy="no-referrer"
+                            className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-2xl bg-amber-400 text-black font-black text-lg flex items-center justify-center shrink-0">
+                            {(chefUser.brandName || chefUser.name || 'C')[0]}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h5 className="font-black text-base text-gray-900 truncate">
+                            {chefUser.brandName || `${chefUser.name} ${chefUser.lastName}`}
+                          </h5>
+                          <p className="text-xs text-gray-600 font-bold truncate">
+                            {chefUser.email}
+                            {chefUser.phone ? ` • ${chefUser.phone}` : ''}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[9px] font-black uppercase tracking-wider">
+                              <Crown className="w-3 h-3" />
+                              {isAnnual
+                                ? `Annuale • € ${effectiveClubSettings.annualPriceEur.toFixed(2)}/anno`
+                                : `Mensile • € ${effectiveClubSettings.monthlyPriceEur.toFixed(2)}/mese`}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-stone-900 text-amber-300 text-[9px] font-black uppercase">
+                              Comm. {effectiveClubSettings.clubCommissionPct}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-center">
+                      <div className="bg-white rounded-2xl p-3 border border-gray-100">
+                        <p className="text-[9px] font-black uppercase text-gray-400">Piatti Venduti</p>
+                        <p className="text-lg font-black text-gray-900">{soldDishes}</p>
+                      </div>
+                      <div className="bg-white rounded-2xl p-3 border border-gray-100">
+                        <p className="text-[9px] font-black uppercase text-gray-400">Vendite Compl.</p>
+                        <p className="text-lg font-black text-gray-900">€ {chefCompletedGross.toFixed(2)}</p>
+                      </div>
+                      <div className="bg-white rounded-2xl p-3 border border-amber-200">
+                        <p className="text-[9px] font-black uppercase text-amber-700">Comm. MESA</p>
+                        <p className="text-lg font-black text-amber-700">€ {chefCommissionEarned.toFixed(2)}</p>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] text-gray-600 font-bold flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/60">
+                      <span>
+                        Attivato: <strong>{formatDateTimeIt(chefUser.subscriptionStartedAt || chefUser.planUpdatedAt)}</strong>
+                      </span>
+                      <span>
+                        Rinnovo: <strong>{formatSubscriptionEndDateIt(chefUser.subscriptionEndDate)}</strong>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {onUpdateUser && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextInterval = isAnnual ? 'monthly' : 'annual';
+                              const nextHistory = appendPlanHistoryEntry(chefUser, {
+                                action: 'switched_interval',
+                                plan: 'club',
+                                billingInterval: nextInterval,
+                                source: 'admin',
+                              });
+                              onUpdateUser({
+                                ...chefUser,
+                                ...buildTestClubActivationPatch(nextInterval, false),
+                                planHistory: nextHistory,
+                              });
+                            }}
+                            className="min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10px] font-black uppercase tracking-wider"
+                          >
+                            Passa a {isAnnual ? 'Mensile' : 'Annuale'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextHistory = appendPlanHistoryEntry(chefUser, {
+                                action: 'deactivated_club',
+                                plan: 'free',
+                                source: 'admin',
+                              });
+                              onUpdateUser({
+                                ...chefUser,
+                                ...buildClubDeactivationPatch(),
+                                planHistory: nextHistory,
+                              });
+                            }}
+                            className="min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-red-50 border border-red-200 text-red-700 text-[10px] font-black uppercase tracking-wider"
+                          >
+                            Revoca / Prova
+                          </button>
+                        </>
+                      )}
+                      {linkedChef && onPreviewStorefront && (
+                        <button
+                          type="button"
+                          onClick={() => onPreviewStorefront(linkedChef)}
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-black hover:bg-orange-600 text-white text-[10px] font-black uppercase tracking-wider ml-auto"
+                        >
+                          Vedi Vetrina
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Registro Cronologico Completo */}
+          <div className="pt-6 border-t border-gray-100 space-y-3">
+            <h4 className="text-sm font-black uppercase tracking-wider text-gray-800 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-amber-600" />
+              Cronologia Completa Scelte Piano Cuochi ({recentChefPlanEvents.length})
+            </h4>
+            {recentChefPlanEvents.length === 0 ? (
+              <p className="text-xs text-gray-500 font-medium bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                Nessun evento registrato finora.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {recentChefPlanEvents.map((ev) => (
+                  <div
+                    key={`club-tab-${ev.userId}-${ev.id}`}
+                    className="bg-gray-50 rounded-2xl p-4 border border-gray-200 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-black text-gray-900 truncate">{ev.chefLabel}</p>
+                      <p className="text-[11px] font-bold text-amber-800 mt-0.5">
+                        {ev.action === 'activated_club'
+                          ? `Ha scelto MESA Club (${
+                              ev.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
+                            })`
+                          : ev.action === 'switched_interval'
+                            ? `Ha cambiato formula a ${
+                                ev.billingInterval === 'annual' ? 'Annuale' : 'Mensile'
+                              }`
+                            : ev.action === 'deactivated_club'
+                              ? 'Abbonamento disattivato (tornato a Prova)'
+                              : 'Avviato 1° Mese di Prova'}
+                      </p>
+                      <p className="text-[10px] text-gray-500 font-medium mt-0.5">
+                        {formatDateTimeIt(ev.timestamp)} •{' '}
+                        {ev.source === 'stripe'
+                          ? 'Stripe Billing'
+                          : ev.source === 'admin'
+                            ? 'Admin'
+                            : 'Cuoco (Test)'}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 ${
+                        ev.plan === 'club'
+                          ? 'bg-amber-400 text-black'
+                          : 'bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {ev.plan === 'club' ? 'MESA Club' : 'Prova'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

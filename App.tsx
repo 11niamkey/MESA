@@ -684,6 +684,17 @@ function App() {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
   const [clubSettings, setClubSettings] = useState<ClubSettings>(DEFAULT_CLUB_SETTINGS);
   const [isClubLimitModalOpen, setIsClubLimitModalOpen] = useState(false);
+  const [unreadClubAlerts, setUnreadClubAlerts] = useState<
+    Array<{
+      id: string;
+      chefName: string;
+      actionLabel: string;
+      timestamp: string;
+      source: string;
+    }>
+  >([]);
+  const seenChefPlanMapRef = useRef<Record<string, string>>({});
+  const hasLoadedInitialChefPlansRef = useRef(false);
   const [paymentModalContext, setPaymentModalContext] = useState<{
     items: CartItem[];
     total: number;
@@ -3058,6 +3069,23 @@ function App() {
       return;
     }
 
+    // Vista esclusiva Cuoco: un Cuoco autenticato vede solo la propria Area Cuoco, i propri piatti, ordini e vetrina
+    if (
+      currentUser?.role === 'chef' &&
+      (view === ViewState.HOME ||
+        view === ViewState.CHEFS ||
+        view === ViewState.HERITAGE ||
+        view === ViewState.HERITAGE_JOURNEY ||
+        view === ViewState.CULTURE ||
+        view === ViewState.EXPERIENCES ||
+        view === ViewState.FAVORITES)
+    ) {
+      setCurrentView(ViewState.PROFILE);
+      setIsCartOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (view === ViewState.ORDERS) {
       setUnreadOrderAlertIds([]);
     }
@@ -4324,6 +4352,104 @@ function App() {
     );
   }, [currentUser, visibleClientOrders, silencedAlertOrderIds]);
 
+  // Vista esclusiva Cuoco: reindirizza automaticamente qualsiasi vista catalogo pubblico alla propria Area Cuoco
+  useEffect(() => {
+    if (currentUser?.role !== 'chef') return;
+    if (
+      currentView === ViewState.HOME ||
+      currentView === ViewState.CHEFS ||
+      currentView === ViewState.HERITAGE ||
+      currentView === ViewState.HERITAGE_JOURNEY ||
+      currentView === ViewState.CULTURE ||
+      currentView === ViewState.EXPERIENCES ||
+      currentView === ViewState.FAVORITES
+    ) {
+      setCurrentView(ViewState.PROFILE);
+    }
+  }, [currentUser?.role, currentView]);
+
+  // Notifiche in tempo reale per l'Admin quando un Cuoco sceglie o cambia piano MESA Club
+  useEffect(() => {
+    if (currentUser?.role !== 'admin') {
+      hasLoadedInitialChefPlansRef.current = false;
+      seenChefPlanMapRef.current = {};
+      return;
+    }
+
+    const chefUsers = registeredUsers.filter((u) => u.role === 'chef');
+    const buildSignature = (u: AppUser) =>
+      `${u.plan || 'free'}|${u.subscriptionStatus || 'inactive'}|${u.billingInterval || ''}|${
+        u.planUpdatedAt || u.subscriptionStartedAt || ''
+      }|${u.planHistory?.[0]?.id || ''}`;
+
+    if (!hasLoadedInitialChefPlansRef.current) {
+      if (chefUsers.length > 0) {
+        const initMap: Record<string, string> = {};
+        chefUsers.forEach((u) => {
+          initMap[u.id] = buildSignature(u);
+        });
+        seenChefPlanMapRef.current = initMap;
+        hasLoadedInitialChefPlansRef.current = true;
+      }
+      return;
+    }
+
+    const newlyDetected: Array<{
+      id: string;
+      chefName: string;
+      actionLabel: string;
+      timestamp: string;
+      source: string;
+    }> = [];
+
+    chefUsers.forEach((u) => {
+      const nextSig = buildSignature(u);
+      const prevSig = seenChefPlanMapRef.current[u.id];
+      seenChefPlanMapRef.current[u.id] = nextSig;
+
+      if (prevSig && prevSig !== nextSig) {
+        const latest = u.planHistory?.[0];
+        const chefName = u.brandName || `${u.name} ${u.lastName}`.trim() || u.email;
+        const intervalLabel = u.billingInterval === 'annual' ? 'Annuale' : 'Mensile';
+        const actionLabel =
+          latest?.action === 'activated_club' || u.plan === 'club'
+            ? `Ha attivato MESA Club (${intervalLabel})`
+            : latest?.action === 'switched_interval'
+              ? `Ha cambiato formula a ${intervalLabel}`
+              : 'Piano aggiornato (tornato a Prova)';
+        const sourceLabel =
+          latest?.source === 'stripe'
+            ? 'Stripe Billing'
+            : latest?.source === 'admin'
+              ? 'Admin'
+              : 'Cuoco';
+
+        newlyDetected.push({
+          id: `club-alert-${u.id}-${Date.now()}`,
+          chefName,
+          actionLabel,
+          timestamp: latest?.timestamp || u.planUpdatedAt || new Date().toISOString(),
+          source: sourceLabel,
+        });
+      }
+    });
+
+    if (newlyDetected.length > 0) {
+      setUnreadClubAlerts((prev) => [...newlyDetected, ...prev].slice(0, 20));
+      void playNewOrderChime().catch(() => {});
+      const first = newlyDetected[0];
+      showNotification(`${first.chefName}: ${first.actionLabel}`, {
+        title: 'Nuovo Abbonamento Cuoco!',
+        variant: 'chef',
+        actionLabel: 'Apri Abbonamenti',
+        onAction: () => {
+          setAdminTab('club-chefs');
+          setCurrentView(ViewState.ADMIN_DASHBOARD);
+        },
+      });
+    }
+  }, [currentUser?.role, registeredUsers]);
+
   // Prune silenced IDs once those orders leave PENDING_CONFIRMATION
   useEffect(() => {
     if (silencedAlertOrderIds.length === 0) return;
@@ -4532,6 +4658,8 @@ function App() {
         onQuickAdminAccess={handleQuickAdminAccess}
         activeAddress={verifiedAddress}
         onChangeAddress={() => setIsAddressGateOpen(true)}
+        personalTab={personalTab}
+        onSelectPersonalTab={setPersonalTab}
       />
       
       {currentView === ViewState.HOME && (
@@ -5191,6 +5319,8 @@ function App() {
             onSavePaymentSettings={handleSavePaymentSettings}
             clubSettings={clubSettings}
             onSaveClubSettings={handleSaveClubSettings}
+            unreadClubAlerts={unreadClubAlerts}
+            onClearUnreadClubAlerts={() => setUnreadClubAlerts([])}
             onPreviewStorefront={(chef) => {
               setSelectedChef(chef);
               setCurrentView(ViewState.PUBLIC_STOREFRONT);
@@ -5218,10 +5348,12 @@ function App() {
         hasUnreadOrders={hasUnreadOrderAlerts}
         isCartOpen={isCartOpen}
         userRole={currentUser?.role}
+        personalTab={personalTab}
+        onSelectPersonalTab={setPersonalTab}
       />
 
       {/* Glovo-style Sticky Floating Cart Bar - Non-intrusive, dismissible & non-blocking */}
-      {cartCount > 0 && !isCartOpen && !isCartBarDismissed && (
+      {currentUser?.role !== 'chef' && cartCount > 0 && !isCartOpen && !isCartBarDismissed && (
         <div 
           className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg bg-orange-600 hover:bg-orange-700 text-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-2xl shadow-orange-950/30 border border-orange-500 flex items-center justify-between cursor-pointer transition-all transform hover:scale-[1.01] active:scale-95 animate-fade-in-up group" 
           onClick={() => setIsCartOpen(true)}
