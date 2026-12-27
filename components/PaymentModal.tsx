@@ -315,7 +315,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         </div>
 
         {/* Sticky Action Bar fissa in basso */}
-        <div className="shrink-0 sticky bottom-0 z-20 px-5 sm:px-6 pt-3.5 pb-sticky-safe bg-gray-50 border-t border-gray-200 space-y-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
+        <div className="shrink-0 sticky bottom-0 z-20 px-5 sm:px-6 pt-3 pb-sticky-safe bg-gray-50 border-t border-gray-200 space-y-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.12)]">
+          <p className="text-[10px] text-gray-500 font-medium leading-snug text-center">
+            MESA agisce solo come piattaforma intermediaria: preparazione, qualità, allergeni e ritiro/consegna sono sotto esclusiva responsabilità del cuoco indipendente.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"

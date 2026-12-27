@@ -17,8 +17,8 @@ export const LaunchTour: React.FC<LaunchTourProps> = ({ onComplete }) => {
       color: "bg-orange-50"
     },
     {
-      title: "Sicurezza Certificata",
-      description: "Ogni cuoco è verificato e possiede certificazione HACCP. Mangia sano, mangia sicuro.",
+      title: "Contatto Diretto con i Cuochi",
+      description: "MESA è una piattaforma intermediaria: scopri i cuochi locali indipendenti, consulta gli allergeni dichiarati dal cuoco e ordina direttamente.",
       icon: <ShieldCheck className="w-12 h-12 text-green-500" />,
       color: "bg-green-50"
     },

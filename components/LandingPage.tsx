@@ -153,7 +153,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         >
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-            <span className="hidden sm:inline">Cucine</span> Certificate
+            <span className="hidden sm:inline">Cuochi</span> Indipendenti
           </div>
           <div className="flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />

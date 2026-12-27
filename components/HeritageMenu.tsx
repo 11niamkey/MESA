@@ -99,7 +99,7 @@ export const HeritageMenu: React.FC<HeritageMenuProps> = ({
               Le Radici del Gusto
             </h1>
             <p className="text-xs sm:text-sm text-gray-400 max-w-2xl font-serif italic leading-relaxed line-clamp-2">
-              "In questa sezione riscopri il patrimonio invisibile delle nostre cucine rionali: le tradizioni, gli aneddoti e le storie che compongono l'anima delle ricette di famiglia."
+              "In questa sezione riscopri il patrimonio delle cucine locali presenti sulla piattaforma: le tradizioni, gli aneddoti e le storie che compongono l'anima delle ricette di famiglia."
             </p>
           </div>
         </div>

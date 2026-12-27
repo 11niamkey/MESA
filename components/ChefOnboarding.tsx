@@ -395,7 +395,7 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                    Candidatura Inviata con Successo!
                  </h3>
                  <p className="text-gray-600 font-medium max-w-lg mx-auto text-sm sm:text-base leading-relaxed">
-                   La tua documentazione (HACCP e Documento d'Identità) è stata inoltrata all'<strong>Amministratore MESA</strong>. Valuteremo la tua cucina entro 24 ore lavorative per attivarne la pubblicazione ufficiale nel catalogo.
+                   La tua documentazione (autodichiarazioni, HACCP e Documento d&apos;Identità) è stata inoltrata all&apos;<strong>Amministratore MESA</strong>. Effettueremo un controllo formale dei dati entro 24 ore lavorative per abilitare il tuo profilo indipendente sulla piattaforma (senza ispezioni fisiche né certificazioni sanitarie da parte di MESA).
                  </p>
                </div>
 
@@ -691,10 +691,10 @@ export const ChefOnboarding: React.FC<ChefOnboardingProps> = ({
                 <div className="animate-fade-in text-left space-y-6">
                    <div className="border-b border-gray-100 pb-4">
                      <h3 className="text-xl sm:text-2xl font-black italic tracking-tight text-gray-900 flex items-center gap-2.5">
-                        <ShieldCheck className="w-6 h-6 text-green-600" /> Verifica Documenti & HACCP
+                        <ShieldCheck className="w-6 h-6 text-green-600" /> Documenti & Autodichiarazioni del Cuoco
                      </h3>
                      <p className="text-xs text-gray-500 font-medium mt-1">
-                       Per la conformità igienico-sanitaria MESA, carica i documenti richiesti per la valutazione da parte dell'Amministratore.
+                       Carica i documenti e le autodichiarazioni richiesti per la registrazione sulla piattaforma. MESA non effettua ispezioni sanitarie: la conformità igienico-sanitaria, fiscale e degli allergeni resta sempre sotto la tua esclusiva responsabilità di cuoco indipendente.
                      </p>
                    </div>
 

@@ -125,7 +125,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-green-600" />
-                  HACCP Certificato
+                  Cuoco Indipendente Registrato
                 </div>
               </div>
             </div>
@@ -249,13 +249,13 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({
                <div className="absolute top-0 right-0 p-8 opacity-10">
                   <ShieldCheck className="w-24 h-24" />
                </div>
-               <h3 className="text-xl font-black italic mb-4 text-orange-500">Garantito da MESA</h3>
+               <h3 className="text-xl font-black italic mb-4 text-orange-500">Piattaforma Intermediaria</h3>
                <p className="text-xs text-gray-400 font-medium leading-relaxed mb-8">
-                 Ordina con fiducia. Ogni cuoco su MESA è certificato HACCP e la qualità dei piatti è verificata dalla community.
+                 I piatti sono preparati e venduti in totale autonomia dal cuoco. MESA funge esclusivamente da intermediario tecnologico e non risponde della preparazione, degli allergeni o della consegna.
                </p>
                <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-orange-500">
                   <div className="w-2 h-2 bg-orange-600 rounded-full animate-pulse"></div>
-                  Sicurezza Certificata
+                  Rapporto Diretto Cuoco–Cliente
                </div>
             </div>
             

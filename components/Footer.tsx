@@ -38,9 +38,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </div>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              La piattaforma che connette cuochi casalinghi di talento con amanti del cibo autentico.
+              La piattaforma tecnologica intermediaria che mette in contatto cuochi casalinghi indipendenti e clienti.
               <br/><br/>
-              <span className="text-orange-500 font-bold">Autenticità certificata.</span>
+              <span className="text-orange-500 font-bold">Incontro diretto tra cuoco e cliente.</span>
             </p>
             <div className="flex space-x-4">
               <a href="https://instagram.com" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white transition-colors"><Instagram className="w-5 h-5" /></a>
@@ -55,9 +55,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <ul className="space-y-4 text-sm text-gray-400">
               <li><button onClick={() => onNavigate(ViewState.LANDING)} className="hover:text-orange-500 transition-colors">Presentazione MESA</button></li>
               <li><button onClick={() => onNavigate(ViewState.ABOUT)} className="hover:text-orange-500 transition-colors">Chi Siamo</button></li>
-              <li><button onClick={() => onNavigate(ViewState.CHEFS)} className="hover:text-orange-500 transition-colors">I Nostri Cuochi</button></li>
-              <li><button onClick={() => onNavigate(ViewState.BECOME_CHEF)} className="hover:text-orange-500 transition-colors">Diventa Chef MESA</button></li>
-              <li><button onClick={() => onNavigate(ViewState.SAFETY)} className="hover:text-orange-500 transition-colors">Sicurezza & HACCP</button></li>
+              <li><button onClick={() => onNavigate(ViewState.CHEFS)} className="hover:text-orange-500 transition-colors">Cuochi Indipendenti</button></li>
+              <li><button onClick={() => onNavigate(ViewState.BECOME_CHEF)} className="hover:text-orange-500 transition-colors">Diventa Chef su MESA</button></li>
+              <li><button onClick={() => onNavigate(ViewState.SAFETY)} className="hover:text-orange-500 transition-colors">Ruolo &amp; Responsabilità</button></li>
             </ul>
           </div>
 
@@ -96,12 +96,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-500 text-xs mb-4 md:mb-0 flex items-center">
-            © 2026 MESA. Fatto con <Heart className="w-3 h-3 mx-1 text-red-500 fill-current" /> per il buon cibo.
+        <div className="border-t border-white/10 pt-6 space-y-4">
+          <p className="text-[11px] text-gray-500 leading-relaxed text-center md:text-left">
+            MESA agisce esclusivamente come piattaforma tecnologica intermediaria e non risponde della preparazione, qualità, conformità igienico-sanitaria, allergeni, ritiro/consegna o adempimenti fiscali dei cuochi indipendenti.
           </p>
-          <div className="flex items-center text-xs text-gray-600 bg-gray-900 px-3 py-1.5 rounded-full border border-gray-800">
-            <span>Versione Beta 1.0.5 • <span className="text-orange-500 font-bold">In Produzione</span></span>
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-500 text-xs mb-4 md:mb-0 flex items-center">
+              © 2026 MESA. Fatto con <Heart className="w-3 h-3 mx-1 text-red-500 fill-current" /> per il buon cibo.
+            </p>
+            <div className="flex items-center text-xs text-gray-600 bg-gray-900 px-3 py-1.5 rounded-full border border-gray-800">
+              <span>Versione Beta 1.0.5 • <span className="text-orange-500 font-bold">In Produzione</span></span>
+            </div>
           </div>
         </div>
       </div>

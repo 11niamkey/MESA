@@ -30,14 +30,13 @@ export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onVie
         <div className="relative z-10 text-center max-w-3xl mx-auto">
           <div className="inline-flex items-center justify-center px-4 py-1.5 mb-4 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-400 text-xs font-bold uppercase tracking-widest">
             <ShieldCheck className="w-3 h-3 mr-2" />
-            Verificati • Provincia di Pordenone (PN)
+            Cuochi Indipendenti • Provincia di Pordenone (PN)
           </div>
           <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight whitespace-nowrap truncate">
-            I Nostri Cuochi <span className="text-orange-500">MESA</span>
+            Cuochi Indipendenti su <span className="text-orange-500">MESA</span>
           </h2>
           <p className="text-sm sm:text-base text-gray-400 leading-relaxed mb-2">
-            Tutti i nostri cuochi operano nella Provincia di Pordenone (PN), selezionati dalla comunità,
-            certificati per gli standard di sicurezza e celebrati per l'autenticità dei loro piatti.
+            Cuochi indipendenti presenti nella Provincia di Pordenone (PN). MESA mette a disposizione lo spazio digitale di incontro: preparazione, ingredienti e conformità restano responsabilità diretta del singolo cuoco.
           </p>
         </div>
       </div>
@@ -48,22 +47,22 @@ export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onVie
           <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 shrink-0">
             <Users className="w-6 h-6 text-orange-600 shrink-0" />
           </div>
-          <h3 className="font-bold text-orange-600 mb-2">Scelti dalla Comunità</h3>
-          <p className="text-sm text-black">Solo i cuochi con recensioni eccellenti e approvazione locale entrano in MESA.</p>
+          <h3 className="font-bold text-orange-600 mb-2">Recensioni della Comunità</h3>
+          <p className="text-sm text-black">I clienti condividono liberamente le proprie esperienze sugli ordini completati con i cuochi locali.</p>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center text-center">
           <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 shrink-0">
             <ShieldCheck className="w-6 h-6 text-orange-600 shrink-0" />
           </div>
-          <h3 className="font-bold text-orange-600 mb-2">Sicurezza Certificata</h3>
-          <p className="text-sm text-black">Ogni cucina è verificata e ogni cuoco possiede certificazioni HACCP aggiornate.</p>
+          <h3 className="font-bold text-orange-600 mb-2">Autonomia del Cuoco</h3>
+          <p className="text-sm text-black">Ogni cuoco dichiara i propri documenti e opera sotto la propria responsabilità igienico-sanitaria e fiscale.</p>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center text-center">
           <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 shrink-0">
             <Award className="w-6 h-6 text-orange-600 shrink-0" />
           </div>
-          <h3 className="font-bold text-orange-600 mb-2">Autenticità Garantita</h3>
-          <p className="text-sm text-black">Nessuna imitazione. Solo ricette originali tramandate e ingredienti verificati.</p>
+          <h3 className="font-bold text-orange-600 mb-2">Contatto Diretto</h3>
+          <p className="text-sm text-black">Ricette preparate su ordinazione dai cuochi locali; MESA funge solo da intermediario tecnologico.</p>
         </div>
       </div>
 

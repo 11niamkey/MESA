@@ -54,33 +54,33 @@ export const InfoPage: React.FC<InfoPageProps> = ({
         };
       case ViewState.SAFETY:
         return {
-          title: "Sicurezza & HACCP",
+          title: "Ruolo MESA & Responsabilità",
           icon: <ShieldCheck className="w-12 h-12 text-green-600" />,
           content: (
             <div className="space-y-6">
               <p className="text-xl text-black leading-relaxed font-medium">
-                La tua salute è la nostra priorità assoluta.
+                MESA è una piattaforma tecnologica intermediaria che mette in contatto cuochi indipendenti e clienti.
               </p>
               <div className="bg-white border-2 border-green-100 rounded-3xl p-8 space-y-6">
                 <div className="flex items-start gap-4">
-                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1" />
+                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1 shrink-0" />
                   <div>
-                    <h4 className="font-bold text-orange-600">Certificazione HACCP</h4>
-                    <p className="text-black text-sm">Ogni cuoco su MESA deve caricare un certificato HACCP valido prima di poter vendere il suo primo piatto.</p>
+                    <h4 className="font-bold text-orange-600">Autonomia e Responsabilità del Cuoco</h4>
+                    <p className="text-black text-sm">Ogni cuoco registrato opera in piena autonomia ed è l&apos;unico responsabile della preparazione dei piatti, della conservazione, del rispetto delle norme igienico-sanitarie (Reg. CE 852/2004), della corretta dichiarazione degli allergeni (Reg. UE 1169/2011) e degli adempimenti fiscali.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
-                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1" />
+                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1 shrink-0" />
                   <div>
-                    <h4 className="font-bold text-orange-600">Ispezioni delle Cucine</h4>
-                    <p className="text-black text-sm">Effettuiamo controlli casuali e basati sui feedback per garantire che gli standard di pulizia MESA siano rispettati.</p>
+                    <h4 className="font-bold text-orange-600">Nessuna Ispezione Fisica né Garanzia da parte di MESA</h4>
+                    <p className="text-black text-sm">MESA non prepara, non manipola e non vende direttamente alimenti, non effettua ispezioni fisiche nelle cucine private e non rilascia certificazioni sanitarie. Gli eventuali documenti (es. HACCP o SCIA/IAD) sono autodichiarati e caricati dal cuoco sotto la propria esclusiva responsabilità.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">
-                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1" />
+                  <CheckCircle2 className="w-6 h-6 text-green-500 mt-1 shrink-0" />
                   <div>
-                    <h4 className="font-bold text-orange-600">Tracciabilità Ingredienti</h4>
-                    <p className="text-black text-sm">Incoraggiamo i nostri chef a utilizzare materie prime di alta qualità e a segnalare chiaramente tutti gli allergeni.</p>
+                    <h4 className="font-bold text-orange-600">Trasparenza sugli Allergeni</h4>
+                    <p className="text-black text-sm">I cuochi indicano gli ingredienti e gli allergeni dichiarati su ciascun piatto. In caso di allergie o intolleranze, il cliente è sempre invitato a verificare direttamente con il cuoco prima di consumare il piatto.</p>
                   </div>
                 </div>
               </div>
@@ -196,13 +196,16 @@ export const InfoPage: React.FC<InfoPageProps> = ({
           icon: <FileText className="w-12 h-12 text-gray-600" />,
           content: (
             <div className="space-y-6">
-              <h4 className="font-bold text-orange-600">Termini e Condizioni d'Uso</h4>
+              <h4 className="font-bold text-orange-600">Termini e Condizioni d&apos;Uso — Ruolo di Semplice Intermediario</h4>
               <p className="text-sm text-black leading-relaxed">
-                Utilizzando la piattaforma MESA, l'utente accetta di rispettare i presenti termini. MESA agisce come intermediario tra il cuoco casalingo e il cliente finale. Ogni transazione è soggetta alla verifica della qualità e al rispetto delle norme igienico-sanitarie.
+                Utilizzando la piattaforma MESA, l&apos;utente accetta integralmente i presenti termini. <strong>MESA opera esclusivamente come piattaforma tecnologica intermediaria</strong> che mette in contatto cuochi indipendenti e clienti. MESA non è parte del contratto di preparazione, vendita, ritiro o consegna stipulato direttamente tra il cuoco e il cliente.
+              </p>
+              <p className="text-sm text-black leading-relaxed">
+                <strong>Esclusione di Responsabilità:</strong> MESA non prepara né vende alimenti, non esegue ispezioni sanitarie e non fornisce alcuna garanzia sulla qualità, salubrità, idoneità igienico-sanitaria, assenza di allergeni, tempi o modalità di consegna/ritiro dei piatti. Ogni responsabilità legale, sanitaria, alimentare, civile e fiscale relativa ai piatti e al rapporto tra cuoco e cliente ricade esclusivamente in capo al cuoco indipendente e al cliente.
               </p>
               <h4 className="font-bold text-orange-600 mt-8">Privacy Policy</h4>
               <p className="text-sm text-black leading-relaxed">
-                I tuoi dati personali sono trattati nel rispetto del GDPR. Non condividiamo le tue informazioni con terze parti per scopi pubblicitari senza il tuo consenso esplicito. La tua posizione geografica viene utilizzata esclusivamente per mostrarti gli chef più vicini a te.
+                I tuoi dati personali sono trattati nel rispetto del GDPR. Non condividiamo le tue informazioni con terze parti per scopi pubblicitari senza il tuo consenso esplicito. La tua posizione geografica viene utilizzata esclusivamente per mostrarti i cuochi indipendenti più vicini a te.
               </p>
             </div>
           )
