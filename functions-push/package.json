@@ -1,0 +1,14 @@
+{
+  "name": "mesa-push-functions",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions dedicate alle Notifiche Push in background (FCM) per MESA",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0"
+  }
+}
