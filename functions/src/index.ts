@@ -42,6 +42,8 @@ const isServerUserClubActive = (userData?: Record<string, any> | null): boolean 
 };
 
 const ALLOWED_ORIGINS = new Set<string>([
+  'https://mesahome.app',
+  'https://www.mesahome.app',
   'https://mesa-food.web.app',
   'https://mesa-food.firebaseapp.com',
   'http://localhost:3000',
