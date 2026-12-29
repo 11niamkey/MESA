@@ -162,41 +162,62 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
         </motion.div>
 
-        {/* Badge informativi */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.7, ease: "easeOut", delay: 0.6 }}
-          className="mt-3.5 sm:mt-5 flex flex-wrap items-center justify-center gap-3.5 sm:gap-8 text-[9.5px] sm:text-[10px] font-black uppercase tracking-widest text-gray-400 bg-black/40 backdrop-blur-sm px-4 py-2 rounded-full border border-white/10"
+        {/* Barra Pulsanti Ben Visibili: Come funziona MESA?, Salva su Home, Condividi */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut", delay: 0.55 }}
+          className="mt-4 sm:mt-6 w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3"
         >
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-            <span className="hidden sm:inline">{tr('Cuochi', 'Independent')}</span> {tr('Indipendenti', 'Chefs')}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-            <span className="hidden sm:inline">{tr('Solo Cuochi', 'Local')}</span> {tr('Locali', 'Kitchens')}
-          </div>
           <button
             type="button"
             onClick={() => setIsHowItWorksOpen(true)}
-            className="flex items-center gap-1.5 text-white hover:text-orange-400 transition-colors"
+            className="flex-1 sm:flex-none min-h-[46px] px-5 py-2.5 rounded-2xl bg-white hover:bg-orange-50 text-black border-2 border-orange-400 shadow-[0_0_24px_rgba(249,115,22,0.28)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-95"
           >
-            <HelpCircle className="w-3.5 h-3.5 text-orange-500 shrink-0" /> {tr('Come funziona MESA?', 'How MESA Works?')}
+            <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+            <span>{tr('Come funziona MESA?', 'How MESA Works?')}</span>
           </button>
-          <button type="button" onClick={onShareClick} className="flex items-center gap-1.5 hover:text-orange-500 transition-colors">
-            <Share2 className="w-3.5 h-3.5 shrink-0" /> {tr('Condividi', 'Share')}
-          </button>
-          {onPwaInstallClick && (
+
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
+            {onPwaInstallClick && (
+              <button
+                type="button"
+                onClick={onPwaInstallClick}
+                className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-orange-600/20 hover:bg-orange-600/35 border border-orange-400/60 text-orange-200 hover:text-white font-bold text-xs tracking-wide flex items-center justify-center gap-2 transition-all active:scale-95"
+                aria-label={tr('Salva MESA sulla schermata Home', 'Install MESA on Home Screen')}
+              >
+                <Smartphone className="w-4 h-4 text-orange-400 shrink-0" />
+                <span>{tr('Salva su Home', 'Install App')}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={onPwaInstallClick}
-              className="flex items-center gap-1.5 text-orange-400 hover:text-white transition-colors"
-              aria-label={tr('Salva MESA sulla schermata Home', 'Install MESA on Home Screen')}
+              onClick={onShareClick}
+              className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs tracking-wide flex items-center justify-center gap-2 transition-all active:scale-95"
             >
-              <Smartphone className="w-3.5 h-3.5 shrink-0" /> {tr('Salva su Home', 'Install App')}
+              <Share2 className="w-4 h-4 text-orange-400 shrink-0" />
+              <span>{tr('Condividi QR', 'Share QR')}</span>
             </button>
-          )}
+          </div>
+        </motion.div>
+
+        {/* Badge informativi essenziali */}
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.7, ease: "easeOut", delay: 0.65 }}
+          className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-gray-400"
+        >
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+            <span>{tr('Cuochi Indipendenti', 'Independent Chefs')}</span>
+          </div>
+          <span className="text-white/20" aria-hidden="true">•</span>
+          <div className="flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+            <span>{tr('Solo Cucine Locali', 'Local Kitchens')}</span>
+          </div>
         </motion.div>
 
         {/* Accesso Admin discreto e separato in fondo */}
