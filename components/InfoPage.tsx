@@ -201,7 +201,7 @@ export const InfoPage: React.FC<InfoPageProps> = ({
                <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100 text-center">
                   <p className="text-blue-800 font-bold mb-2">{tr('Hai ancora dubbi?', 'Still have questions?')}</p>
                   <a
-                    href="mailto:supporto@mesa.app?subject=Supporto%20MESA"
+                    href="mailto:info@mesahome.app?subject=Supporto%20MESA%20Home"
                     className="inline-block px-6 py-2 bg-blue-600 text-white font-bold rounded-xl text-sm hover:bg-blue-700 transition-colors"
                   >
                     {tr('Contattaci', 'Contact Us')}
