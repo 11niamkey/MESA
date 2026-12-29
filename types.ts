@@ -330,6 +330,13 @@ export interface AppUser {
   monthlyRequestsPeriod?: string;
   stripeCustomerId?: string;
   stripeSubscriptionId?: string;
+  legalConsents?: {
+    privacyAccepted: boolean;
+    termsLiabilityAccepted: boolean;
+    chefIndependentAccepted?: boolean;
+    acceptedAt: string;
+    policyVersion: string;
+  };
 }
 
 

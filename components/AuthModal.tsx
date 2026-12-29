@@ -11,6 +11,7 @@ import {
   GoogleAuthProvider,
 } from 'firebase/auth';
 import { ImagePickerBox } from './ImagePickerBox';
+import { LegalConsentModal, MESA_LEGAL_POLICY_VERSION } from './LegalConsentModal';
 import { PORDENONE_COMUNI, findPordenoneComune, isPordenoneLocation, resolvePordenoneZip } from './italianTerritoryData';
 import { sanitizeInputLive, sanitizeText, TEXT_LIMITS } from '../utils/sanitize';
 import { useLanguage } from '../utils/i18n';
@@ -57,6 +58,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [liabilityAccepted, setLiabilityAccepted] = useState(false);
+  const [chefIndependentAccepted, setChefIndependentAccepted] = useState(false);
+  const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -72,6 +77,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       setErrorMsg('');
       setIsSubmitting(false);
+      setPrivacyAccepted(false);
+      setLiabilityAccepted(false);
+      setChefIndependentAccepted(false);
     }
   }, [isOpen, initialRole]);
 
@@ -308,6 +316,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           );
           return;
         }
+        if (!privacyAccepted || !liabilityAccepted || (role === 'chef' && !chefIndependentAccepted)) {
+          setErrorMsg(
+            role === 'chef'
+              ? 'Per registrarti come Cuoco devi confermare tutte le dichiarazioni obbligatorie su Privacy, ruolo di intermediario MESA e autonomia/responsabilità del cuoco.'
+              : 'Per registrarti su MESA devi accettare l\'Informativa Privacy e la Dichiarazione di Responsabilità (ruolo di intermediario MESA).'
+          );
+          return;
+        }
 
         const existsInUsers = registeredUsers.some(u => u.email.trim().toLowerCase() === normalizedInputEmail);
         const existsInChefs = chefs.some(c => (c.email || '').trim().toLowerCase() === normalizedInputEmail);
@@ -363,6 +379,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           role: role === 'admin' ? 'client' : role,
           addresses: addresses,
           createdAt: new Date().toLocaleDateString('it-IT'),
+          legalConsents: {
+            privacyAccepted: true,
+            termsLiabilityAccepted: true,
+            ...(role === 'chef' ? { chefIndependentAccepted: true } : {}),
+            acceptedAt: new Date().toISOString(),
+            policyVersion: MESA_LEGAL_POLICY_VERSION,
+          },
           ...(firebaseUid ? {} : { password }),
         };
 
@@ -378,6 +401,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
+    if (mode === 'register' && role !== 'admin' && (!privacyAccepted || !liabilityAccepted || (role === 'chef' && !chefIndependentAccepted))) {
+      setErrorMsg(
+        role === 'chef'
+          ? 'Prima di registrarti con Google, conferma le dichiarazioni obbligatorie su Privacy, intermediario MESA e responsabilità del Cuoco.'
+          : 'Prima di registrarti con Google, accetta l\'Informativa Privacy e la Dichiarazione di Responsabilità MESA.'
+      );
+      return;
+    }
     if (!isFirebaseConfigured || !auth) {
       setErrorMsg('Accesso con Google non disponibile in questa configurazione.');
       return;
@@ -391,7 +422,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       let isNew = false;
       if (!user) {
         const targetRole = role === 'admin' ? 'client' : role;
-        user = buildUserFromFirebase(cred.user, targetRole);
+        user = {
+          ...buildUserFromFirebase(cred.user, targetRole),
+          ...(mode === 'register'
+            ? {
+                legalConsents: {
+                  privacyAccepted: true,
+                  termsLiabilityAccepted: true,
+                  ...(targetRole === 'chef' ? { chefIndependentAccepted: true } : {}),
+                  acceptedAt: new Date().toISOString(),
+                  policyVersion: MESA_LEGAL_POLICY_VERSION,
+                },
+              }
+            : {}),
+        };
         isNew = true;
         await onRegisterUser(user);
       } else if (user.authUid !== cred.user.uid) {
@@ -798,6 +842,72 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
 
+              {/* Modulo Obbligatorio Privacy & Dichiarazione di Responsabilità MESA */}
+              {mode === 'register' && role !== 'admin' && (
+                <div className="space-y-2.5 bg-orange-50/70 border border-orange-200 rounded-2xl p-4 text-left">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-orange-900 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                      Privacy &amp; Responsabilità (Obbligatorio)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsLegalModalOpen(true)}
+                      className="text-[10px] font-black text-orange-700 hover:text-black underline"
+                    >
+                      Leggi testo completo / PDF
+                    </button>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={privacyAccepted}
+                      onChange={(e) => {
+                        setPrivacyAccepted(e.target.checked);
+                        if (errorMsg) setErrorMsg('');
+                      }}
+                      className="w-4 h-4 mt-0.5 accent-orange-600 rounded shrink-0"
+                    />
+                    <span className="text-[11px] font-semibold text-gray-800 leading-snug">
+                      Ho letto e accetto l&apos;<strong>Informativa Privacy (GDPR)</strong> per il trattamento dei miei dati personali necessari al funzionamento del mio account MESA. *
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={liabilityAccepted}
+                      onChange={(e) => {
+                        setLiabilityAccepted(e.target.checked);
+                        if (errorMsg) setErrorMsg('');
+                      }}
+                      className="w-4 h-4 mt-0.5 accent-orange-600 rounded shrink-0"
+                    />
+                    <span className="text-[11px] font-semibold text-gray-800 leading-snug">
+                      Dichiaro di aver compreso che <strong>MESA è esclusivamente una piattaforma tecnologica intermediaria</strong>: MESA non prepara, non vende e non garantisce alimenti, non effettua ispezioni sanitarie e non assume responsabilità sul rapporto diretto tra Cuoco e Cliente (inclusi allergeni, qualità e consegna). *
+                    </span>
+                  </label>
+
+                  {role === 'chef' && (
+                    <label className="flex items-start gap-2.5 cursor-pointer pt-1 border-t border-orange-200/70">
+                      <input
+                        type="checkbox"
+                        checked={chefIndependentAccepted}
+                        onChange={(e) => {
+                          setChefIndependentAccepted(e.target.checked);
+                          if (errorMsg) setErrorMsg('');
+                        }}
+                        className="w-4 h-4 mt-0.5 accent-emerald-600 rounded shrink-0"
+                      />
+                      <span className="text-[11px] font-semibold text-emerald-950 leading-snug">
+                        In qualità di <strong>Cuoco indipendente</strong>, mi assumo la piena ed esclusiva responsabilità igienico-sanitaria (Reg. CE 852/2004, HACCP, SCIA/IAD), sugli allergeni (Reg. UE 1169/2011) e fiscale dei miei piatti, manlevando MESA da ogni pretesa o contestazione. *
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
+
               {errorMsg && (
                 <div className={`p-4 rounded-xl text-xs font-bold border ${errorMsg.includes('Compilato') ? 'bg-orange-50 border-orange-200 text-orange-850' : 'bg-red-50 border-red-200 text-red-500'}`}>
                   {errorMsg}
@@ -877,6 +987,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
           </div>
       </div>
+
+      <LegalConsentModal
+        isOpen={isLegalModalOpen}
+        onClose={() => setIsLegalModalOpen(false)}
+        role={role === 'chef' ? 'chef' : 'client'}
+      />
     </div>
   );
 };
