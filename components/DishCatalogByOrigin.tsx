@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Sparkles, MapPin, Star, Clock, ShoppingBag, Leaf, Flame, Info, ChevronDown, ChevronUp, Utensils } from 'lucide-react';
 import { Chef, Dish, Continent, OrderReview } from '../types';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { AllergensRow } from './Allergens';
 import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
@@ -222,10 +223,12 @@ export const DishCatalogByOrigin: React.FC<DishCatalogByOriginProps> = ({
                         className="flex items-center justify-between p-2.5 bg-gray-50/80 hover:bg-orange-50/60 rounded-2xl border border-gray-100 transition-colors group/chef cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <img 
-                            src={dish.chefAvatar} 
-                            alt={dish.chefName}
-                            className="w-7 h-7 rounded-xl object-cover border border-white shadow-sm shrink-0"
+                          <ChefPrivacyBadge
+                            name={dish.chefName}
+                            nationality={dish.chefNationality}
+                            countryName={associatedChef?.countryName}
+                            variant="sm"
+                            className="w-8 h-8"
                           />
                           <div className="min-w-0">
                             <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">{tr('Chef Locale', 'Local Chef')}</p>

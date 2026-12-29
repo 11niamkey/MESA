@@ -2,6 +2,7 @@ import React from 'react';
 import { Chef, OrderReview } from '../types';
 import { MapPin, ArrowRight, ShieldCheck, Award, Users, Star } from 'lucide-react';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { getChefRatingSummary } from '../utils/reviewUtils';
 import { isChefBookable, isRealApprovedChef } from '../utils/chefUtils';
 import { useLanguage } from '../utils/i18n';
@@ -82,15 +83,16 @@ export const MesaChefs: React.FC<MesaChefsProps> = ({ chefs, reviews = [], onVie
             key={chef.id} 
             className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full"
           >
-            {/* Image Header with Flag Overlay */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100 shrink-0">
-              <img 
-                src={chef.avatar || DEFAULT_AVATAR} 
-                alt={chef.name} 
-                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_AVATAR; }}
-                className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
+            {/* Privacy Header with Chef Icon + Flag Badge (no face photo shown) */}
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-950 shrink-0">
+              <ChefPrivacyBadge
+                name={chef.name}
+                nationality={chef.nationality}
+                countryName={chef.countryName}
+                variant="cover"
+                className="transform group-hover:scale-105 transition-transform duration-700"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent pointer-events-none"></div>
               <div className="absolute bottom-4 left-4 right-4 text-white">
                 <div className="flex items-center justify-between gap-2 mb-1">
                     <div className="flex items-center gap-2">

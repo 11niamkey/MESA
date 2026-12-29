@@ -2,6 +2,7 @@ import React from 'react';
 import { Star, MapPin, ChevronRight, Heart, Clock, Info } from 'lucide-react';
 import { Chef, Dish, OrderReview } from '../types';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { AllergensRow } from './Allergens';
 import { isChefBookable, isRealApprovedChef, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getChefRatingSummary, getDishRatingSummary } from '../utils/reviewUtils';
@@ -30,17 +31,13 @@ export const ChefCard: React.FC<ChefCardProps> = ({ chef, reviews = [], onAddDis
       <div className="p-5 sm:p-7 border-b border-orange-50 bg-gradient-to-r from-orange-50/30 to-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4 cursor-pointer" onClick={() => onViewProfile(chef)}>
-            <div className="relative">
-              <img 
-                src={chef.avatar || DEFAULT_AVATAR} 
-                alt={chef.name} 
-                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_AVATAR; }}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-white shadow-lg"
-              />
-              <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-1 shadow-md border border-gray-100 flex items-center justify-center">
-                <CountryFlag flag={chef.nationality} title={chef.countryName} size="sm" />
-              </div>
-            </div>
+            <ChefPrivacyBadge
+              name={chef.name}
+              nationality={chef.nationality}
+              countryName={chef.countryName}
+              variant="md"
+              className="w-16 h-16 sm:w-20 sm:h-20"
+            />
             <div>
               <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 min-w-0">
                 <h3 className="text-base sm:text-lg font-black text-orange-600 leading-none hover:text-orange-700 transition-colors whitespace-nowrap truncate">{chef.name}</h3>

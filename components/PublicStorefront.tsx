@@ -4,6 +4,7 @@ import { Chef, Dish, OrderReview } from '../types';
 import { Star, MapPin, Utensils, Share2, ShoppingBag, ShieldCheck, ArrowLeft, Heart, Compass, Clock, Info } from 'lucide-react';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { AllergensRow } from './Allergens';
 import { ReviewList } from './ReviewList';
 import { isChefBookable, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
@@ -84,7 +85,7 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({
       {/* Hero Header Evoluto */}
       <div className="relative h-[45dvh] md:h-[55dvh] overflow-hidden bg-neutral-900">
         <img 
-          src={chef.dishes[0]?.image || chef.avatar || DEFAULT_FOOD_IMAGE} 
+          src={chef.dishes[0]?.image || DEFAULT_FOOD_IMAGE} 
           alt={chef.name} 
           onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
           className="w-full h-full object-cover"
@@ -94,15 +95,13 @@ export const PublicStorefront: React.FC<PublicStorefrontProps> = ({
         <div className="absolute bottom-0 left-0 w-full p-6 md:p-12">
           <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-end gap-6 md:gap-10">
             <div className="relative shrink-0">
-              <img 
-                src={chef.avatar || DEFAULT_FOOD_IMAGE} 
-                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMAGE; }}
-                className="w-32 h-32 md:w-44 md:h-44 rounded-[3rem] border-8 border-white shadow-2xl object-cover -rotate-2" 
-                alt={chef.name} 
+              <ChefPrivacyBadge
+                name={chef.name}
+                nationality={chef.nationality}
+                countryName={chef.countryName}
+                variant="lg"
+                className="w-32 h-32 md:w-40 md:h-40"
               />
-              <span className="absolute -bottom-2 -right-2 bg-white rounded-2xl p-2.5 shadow-xl border border-gray-100 flex items-center justify-center">
-                <CountryFlag flag={chef.nationality} title={chef.countryName} size="lg" />
-              </span>
             </div>
             <div className="flex-1 mb-2">
               <div className="flex items-center gap-3 mb-3">

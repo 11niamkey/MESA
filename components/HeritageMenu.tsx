@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
 import { DISH_IMAGE_PLACEHOLDER } from '../utils/dishImage';
@@ -217,7 +218,13 @@ export const HeritageMenu: React.FC<HeritageMenuProps> = ({
                     className="flex items-center justify-between cursor-pointer group/chef bg-neutral-50 hover:bg-orange-50/30 p-2 rounded-2xl border border-neutral-100 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <img src={dish.chefAvatar} className="w-8 h-8 rounded-full border border-orange-200" alt={dish.chefName} />
+                      <ChefPrivacyBadge
+                        name={dish.chefName}
+                        nationality={dish.chefNationality}
+                        countryName={dish.chefData.countryName}
+                        variant="sm"
+                        className="w-8 h-8"
+                      />
                       <div className="text-left">
                         <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 leading-none">Custode Ricetta</p>
                         <p className="text-xs font-extrabold text-gray-900 group-hover/chef:text-orange-600 transition-colors">{dish.chefName}</p>

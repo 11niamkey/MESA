@@ -11,6 +11,7 @@ import { ReviewList } from './ReviewList';
 import { StarRating } from './StarRating';
 import { HeritageJourney } from './HeritageJourney';
 import { CountryFlag } from './CountryFlag';
+import { ChefPrivacyBadge } from './ChefPrivacyBadge';
 import { AllergensRow } from './Allergens';
 import { isChefBookable, isDishBookable, getDishUnavailableLabel } from '../utils/chefUtils';
 import { getDishHeritageStory } from '../utils/heritageStories';
@@ -105,14 +106,13 @@ export const ChefProfile: React.FC<ChefProfileProps> = ({ chef: rawChef, reviews
         
         <div className="flex flex-col md:flex-row gap-10 relative z-10">
           <div className="relative mx-auto md:mx-0">
-            <img 
-              src={chef.avatar} 
-              alt={chef.name} 
-              className="w-40 h-40 md:w-56 md:h-56 rounded-[3rem] object-cover border-8 border-white shadow-2xl rotate-3 group-hover:rotate-0 transition-transform"
+            <ChefPrivacyBadge
+              name={chef.name}
+              nationality={chef.nationality}
+              countryName={chef.countryName}
+              variant="lg"
+              className="w-36 h-36 md:w-48 md:h-48"
             />
-            <div className="absolute -bottom-4 -right-4 bg-white p-3 rounded-2xl shadow-xl group-hover:scale-110 transition-transform flex items-center justify-center" title={chef.countryName}>
-              <CountryFlag flag={chef.nationality} title={chef.countryName} size="lg" />
-            </div>
           </div>
           
           <div className="flex-1 text-center md:text-left">
