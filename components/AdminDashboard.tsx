@@ -108,6 +108,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const { tr } = useLanguage();
   const [adminTab, setAdminTab] = useState<AdminTabKey>(initialTab || 'orders');
+  const [usersSubTab, setUsersSubTab] = useState<'list' | 'rules' | 'log'>('list');
+  const [isClearingPlanLog, setIsClearingPlanLog] = useState(false);
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
     return getPushSupportInfo().permission;
   });
@@ -250,9 +252,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     .filter((u) => u.role === 'chef')
     .flatMap((u) => {
       const chefLabel = u.brandName || `${u.name} ${u.lastName}`.trim() || u.email;
-      const history = Array.isArray(u.planHistory) ? u.planHistory : [];
-      if (history.length > 0) {
-        return history.map((entry) => ({
+      // Se planHistory è già un array (anche vuoto [] dopo una pulizia Admin), usiamo solo quello senza rigenerare voci legacy
+      if (Array.isArray(u.planHistory)) {
+        return u.planHistory.map((entry) => ({
           ...entry,
           userId: u.id,
           chefLabel,
@@ -277,7 +279,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return [];
     })
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, 12);
+    .slice(0, 20);
+
+  const handleDeletePlanEvent = async (userId: string, eventId: string) => {
+    if (!onUpdateUser) return;
+    const targetUser = registeredUsers.find((u) => u.id === userId);
+    if (!targetUser) return;
+    setIsClearingPlanLog(true);
+    try {
+      const nextHistory = Array.isArray(targetUser.planHistory)
+        ? targetUser.planHistory.filter((entry) => entry.id !== eventId)
+        : [];
+      await onUpdateUser({
+        ...targetUser,
+        planHistory: nextHistory,
+      });
+      setClubNotice('Voce rimossa dal registro dei piani.');
+    } finally {
+      setIsClearingPlanLog(false);
+    }
+  };
+
+  const handleClearAllPlanEvents = async () => {
+    if (!onUpdateUser || recentChefPlanEvents.length === 0) return;
+    setIsClearingPlanLog(true);
+    try {
+      const affectedUserIds = Array.from(new Set(recentChefPlanEvents.map((ev) => ev.userId)));
+      for (const uid of affectedUserIds) {
+        const targetUser = registeredUsers.find((u) => u.id === uid);
+        if (targetUser) {
+          await onUpdateUser({
+            ...targetUser,
+            planHistory: [],
+          });
+        }
+      }
+      onClearUnreadClubAlerts?.();
+      setClubNotice('Registro delle scelte piano svuotato completamente.');
+    } finally {
+      setIsClearingPlanLog(false);
+    }
+  };
 
   const handlePersistClubPatch = async (patch: Partial<ClubSettings>, message: string) => {
     if (!onSaveClubSettings) return;
@@ -1981,10 +2023,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Registro Cronologico Completo */}
           <div className="pt-6 border-t border-gray-100 space-y-3">
-            <h4 className="text-sm font-black uppercase tracking-wider text-gray-800 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-600" />
-              Cronologia Completa Scelte Piano Cuochi ({recentChefPlanEvents.length})
-            </h4>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-black uppercase tracking-wider text-gray-800 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-600" />
+                Cronologia Completa Scelte Piano Cuochi ({recentChefPlanEvents.length})
+              </h4>
+              {recentChefPlanEvents.length > 0 && onUpdateUser && (
+                <button
+                  type="button"
+                  disabled={isClearingPlanLog}
+                  onClick={() => void handleClearAllPlanEvents()}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isClearingPlanLog ? 'Pulizia...' : 'Svuota registro'}</span>
+                </button>
+              )}
+            </div>
             {recentChefPlanEvents.length === 0 ? (
               <p className="text-xs text-gray-500 font-medium bg-gray-50 rounded-2xl p-4 border border-gray-200">
                 Nessun evento registrato finora.
@@ -2020,15 +2075,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             : 'Cuoco (Test)'}
                       </p>
                     </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 ${
-                        ev.plan === 'club'
-                          ? 'bg-amber-400 text-black'
-                          : 'bg-gray-200 text-gray-700'
-                      }`}
-                    >
-                      {ev.plan === 'club' ? 'MESA Club' : 'Prova'}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 ${
+                          ev.plan === 'club'
+                            ? 'bg-amber-400 text-black'
+                            : 'bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        {ev.plan === 'club' ? 'MESA Club' : 'Prova'}
+                      </span>
+                      {onUpdateUser && (
+                        <button
+                          type="button"
+                          disabled={isClearingPlanLog}
+                          onClick={() => void handleDeletePlanEvent(ev.userId, ev.id)}
+                          title="Elimina questa voce dal registro"
+                          aria-label="Elimina questa voce dal registro"
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2523,23 +2592,77 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 3: UTENTI & INDIRIZZI */}
+      {/* TAB 3: UTENTI & INDIRIZZI (Riorganizzato in 3 sottoschede compatte e ordinate) */}
       {adminTab === 'users' && (
-        <div className="animate-fade-in space-y-8 bg-white rounded-[3rem] p-6 sm:p-10 border border-gray-100 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="animate-fade-in space-y-6 bg-white rounded-[2.5rem] p-5 sm:p-8 border border-gray-100 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-xl sm:text-2xl font-black italic tracking-tight mb-2 text-orange-600">Utenti Registrati & Indirizzi Convalidati</h3>
-              <p className="text-black text-sm leading-relaxed max-w-3xl font-medium">
-                Monitora in tempo reale Clienti e Cuochi registrati, verifica le candidature collegate e convalida gli indirizzi di consegna.
+              <h3 className="text-xl sm:text-2xl font-black italic tracking-tight text-orange-600">Utenti Registrati &amp; Indirizzi</h3>
+              <p className="text-gray-600 text-xs sm:text-sm leading-relaxed font-medium mt-0.5">
+                Scegli la vista qui sotto per gestire gli utenti, le regole dei piani o pulire il registro dei piani.
               </p>
             </div>
-            <span className="bg-orange-100 text-orange-800 text-xs font-black px-4 py-2 rounded-2xl border border-orange-200 uppercase tracking-wider self-start sm:self-auto">
+            <span className="bg-orange-100 text-orange-800 text-xs font-black px-4 py-2 rounded-2xl border border-orange-200 uppercase tracking-wider self-start sm:self-auto shrink-0">
               {registeredUsers.length} Account Totali
             </span>
           </div>
 
-          {/* Pannello Admin MESA Club Cuochi & Selettore "Beta Aperta" */}
-          <div className="rounded-[2.5rem] border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-stone-50 p-6 sm:p-7 space-y-5 shadow-sm">
+          {/* Sottoschede Compatte */}
+          <div className="flex flex-wrap gap-2 p-1.5 bg-gray-100 rounded-2xl border border-gray-200">
+            <button
+              type="button"
+              onClick={() => setUsersSubTab('list')}
+              className={`flex-1 min-w-[140px] min-h-[42px] px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                usersSubTab === 'list'
+                  ? 'bg-black text-white shadow'
+                  : 'text-gray-600 hover:text-black hover:bg-white/70'
+              }`}
+            >
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Utenti &amp; Indirizzi ({registeredUsers.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUsersSubTab('rules')}
+              className={`flex-1 min-w-[140px] min-h-[42px] px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                usersSubTab === 'rules'
+                  ? 'bg-amber-400 text-black shadow'
+                  : 'text-gray-600 hover:text-black hover:bg-white/70'
+              }`}
+            >
+              <Crown className="w-4 h-4 shrink-0" />
+              <span>Regole Piani &amp; Beta</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUsersSubTab('log')}
+              className={`flex-1 min-w-[140px] min-h-[42px] px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                usersSubTab === 'log'
+                  ? 'bg-orange-600 text-white shadow'
+                  : 'text-gray-600 hover:text-black hover:bg-white/70'
+              }`}
+            >
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>Registro Piani ({recentChefPlanEvents.length})</span>
+            </button>
+          </div>
+
+          {clubNotice && (
+            <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2">
+              <span>{clubNotice}</span>
+              <button
+                type="button"
+                onClick={() => setClubNotice(null)}
+                className="text-[10px] font-black uppercase underline"
+              >
+                Chiudi
+              </button>
+            </div>
+          )}
+
+          {/* SOTTOSCHEDA 2: Regole Piani & Selettore "Beta Aperta" */}
+          {usersSubTab === 'rules' && (
+          <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-stone-50 p-5 sm:p-6 space-y-5 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -2754,34 +2877,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </button>
               </div>
             </div>
+          </div>
+          )}
 
-            {clubNotice && (
-              <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between gap-2">
-                <span>{clubNotice}</span>
-                <button
-                  type="button"
-                  onClick={() => setClubNotice(null)}
-                  className="text-[10px] font-black uppercase underline"
-                >
-                  Chiudi
-                </button>
+          {/* SOTTOSCHEDA 3: Registro Cronologico Scelte Piano e Attivazioni Cuochi (con Elimina singolo e Svuota tutto) */}
+          {usersSubTab === 'log' && (
+            <div className="rounded-3xl border border-gray-200 bg-gray-50/70 p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-gray-900 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    Registro Scelte &amp; Attivazioni Piano Cuochi
+                  </p>
+                  <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                    {recentChefPlanEvents.length} eventi registrati · Puoi eliminare una singola voce o svuotare tutto il registro.
+                  </p>
+                </div>
+                {recentChefPlanEvents.length > 0 && onUpdateUser && (
+                  <button
+                    type="button"
+                    disabled={isClearingPlanLog}
+                    onClick={() => void handleClearAllPlanEvents()}
+                    className="min-h-[40px] px-4 py-2 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isClearingPlanLog ? 'Eliminazione...' : 'Svuota Tutto il Registro'}</span>
+                  </button>
+                )}
               </div>
-            )}
 
-            {/* Registro Cronologico Scelte Piano e Attivazioni Cuochi */}
-            <div className="pt-4 border-t border-amber-200/70 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-black uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  Registro Scelte &amp; Attivazioni Piano Cuochi (Tempo Reale)
-                </p>
-                <span className="text-[10px] font-bold text-gray-500">
-                  {recentChefPlanEvents.length} eventi registrati
-                </span>
-              </div>
               {recentChefPlanEvents.length === 0 ? (
-                <p className="text-xs text-gray-500 font-medium bg-white rounded-2xl p-3.5 border border-gray-200">
-                  Nessun cuoco ha ancora cambiato piano o attivato MESA Club. Appena un cuoco sceglie il piano Mensile o Annuale apparirà qui con data e ora esatta.
+                <p className="text-xs text-gray-500 font-medium bg-white rounded-2xl p-5 border border-gray-200 text-center">
+                  Nessun evento nel registro dei piani. Appena un cuoco attiva o cambia piano apparirà qui.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -2814,23 +2941,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               : 'Cuoco (Test)'}
                         </p>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 ${
-                          ev.plan === 'club'
-                            ? 'bg-amber-400 text-black'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}
-                      >
-                        {ev.plan === 'club' ? 'Club' : 'Prova'}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 ${
+                            ev.plan === 'club'
+                              ? 'bg-amber-400 text-black'
+                              : 'bg-gray-100 text-gray-700'
+                          }`}
+                        >
+                          {ev.plan === 'club' ? 'Club' : 'Prova'}
+                        </span>
+                        {onUpdateUser && (
+                          <button
+                            type="button"
+                            disabled={isClearingPlanLog}
+                            onClick={() => void handleDeletePlanEvent(ev.userId, ev.id)}
+                            title="Elimina questa voce dal registro"
+                            aria-label="Elimina questa voce dal registro"
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          </div>
+          )}
 
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between border-b border-gray-100 pb-6">
+          {/* SOTTOSCHEDA 1: Elenco Compatto Utenti & Indirizzi */}
+          {usersSubTab === 'list' && (
+          <>
+          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between border-b border-gray-100 pb-4">
             <div className="relative w-full sm:max-w-md">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
@@ -3097,6 +3241,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 );
               })}
             </div>
+          )}
+          </>
           )}
         </div>
       )}
