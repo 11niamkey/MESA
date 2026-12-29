@@ -13,7 +13,6 @@ import { BookingModal } from './components/BookingModal';
 import { DailySpecials } from './components/DailySpecials';
 import { AuthModal } from './components/AuthModal';
 import { MesaChefs } from './components/MesaChefs';
-import { CultureSection } from './components/CultureSection';
 import { ExperiencesSection } from './components/ExperiencesSection';
 import { FavoritesSection } from './components/FavoritesSection';
 import { Footer } from './components/Footer';
@@ -3282,7 +3281,6 @@ function App() {
         view === ViewState.CHEFS ||
         view === ViewState.HERITAGE ||
         view === ViewState.HERITAGE_JOURNEY ||
-        view === ViewState.CULTURE ||
         view === ViewState.EXPERIENCES ||
         view === ViewState.FAVORITES)
     ) {
@@ -4624,7 +4622,6 @@ function App() {
       currentView === ViewState.CHEFS ||
       currentView === ViewState.HERITAGE ||
       currentView === ViewState.HERITAGE_JOURNEY ||
-      currentView === ViewState.CULTURE ||
       currentView === ViewState.EXPERIENCES ||
       currentView === ViewState.FAVORITES
     ) {
@@ -5311,7 +5308,6 @@ function App() {
 
         {currentView === ViewState.CHEFS && <MesaChefs chefs={filteredChefs} reviews={reviews} onViewProfile={handleViewProfile} />}
         {currentView === ViewState.HERITAGE && <HeritageMenu chefs={baseChefs} onAddDish={handleInitiateBooking} onViewProfile={handleViewProfile} favorites={favorites} onToggleFavorite={handleToggleFavorite} />}
-        {currentView === ViewState.CULTURE && <CultureSection />}
         {currentView === ViewState.EXPERIENCES && <ExperiencesSection />}
         {currentView === ViewState.FAVORITES && <FavoritesSection favorites={favorites} chefs={baseChefs} onAddDish={handleInitiateBooking} onToggleFavorite={handleToggleFavorite} />}
         {currentView === ViewState.ORDERS && (
@@ -5558,7 +5554,7 @@ function App() {
           )
         )}
         {currentView === ViewState.CHEF_PROFILE && selectedChef && (
-          <ChefProfile chef={selectedChef} reviews={reviews} onBack={() => navigateTo(ViewState.HOME)} onAddDish={handleInitiateBooking} favorites={favorites} onToggleFavorite={handleToggleFavorite} onNavigateToCulture={() => navigateTo(ViewState.CULTURE)} />
+          <ChefProfile chef={selectedChef} reviews={reviews} onBack={() => navigateTo(ViewState.HOME)} onAddDish={handleInitiateBooking} favorites={favorites} onToggleFavorite={handleToggleFavorite} />
         )}
         
         {currentView === ViewState.PROFILE && currentUser && (

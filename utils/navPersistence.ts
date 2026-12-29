@@ -30,7 +30,6 @@ const PUBLIC_GUEST_VIEWS = new Set<ViewState>([
   ViewState.CHEFS,
   ViewState.HERITAGE,
   ViewState.HERITAGE_JOURNEY,
-  ViewState.CULTURE,
   ViewState.EXPERIENCES,
   ViewState.ABOUT,
   ViewState.SAFETY,
