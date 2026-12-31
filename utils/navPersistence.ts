@@ -93,62 +93,30 @@ export const resolveInitialNavState = (
     };
   }
 
-  const fallbackState: PersistedNavState = {
+  let savedPersonalTab: PersistedPersonalTab | undefined = savedUser
+    ? resolvePersonalTab(savedUser.role)
+    : undefined;
+
+  if (!isAdminPath && rawJson && savedUser) {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<PersistedNavState> | null;
+      if (parsed && typeof parsed === 'object') {
+        savedPersonalTab = resolvePersonalTab(savedUser.role, parsed.personalTab);
+      }
+    } catch {
+      // Ignora eventuali dati non validi nello storage
+    }
+  }
+
+  // Ad ogni apertura di MESA mostra sempre la pagina iniziale (LandingPage)
+  // per scegliere Cliente/Cuoco e capire come funziona MESA.
+  return {
     view: ViewState.LANDING,
     activeRole: fallbackRole,
-    ...(savedUser ? { personalTab: resolvePersonalTab(savedUser.role) } : {}),
+    ...(savedPersonalTab ? { personalTab: savedPersonalTab } : {}),
     selectedOrderId: null,
     selectedChefId: null,
   };
-
-  if (isAdminPath || !rawJson) {
-    return fallbackState;
-  }
-
-  try {
-    const parsed = JSON.parse(rawJson) as Partial<PersistedNavState> | null;
-    if (!parsed || typeof parsed !== 'object') {
-      return fallbackState;
-    }
-
-    const rawView = typeof parsed.view === 'string' && VALID_VIEWS.has(parsed.view)
-      ? (parsed.view as ViewState)
-      : ViewState.LANDING;
-
-    if (!savedUser) {
-      const safeGuestView =
-        rawView === ViewState.LANDING || PUBLIC_GUEST_VIEWS.has(rawView)
-          ? rawView
-          : ViewState.LANDING;
-      return {
-        view: safeGuestView,
-        activeRole: 'guest',
-        selectedOrderId: null,
-        selectedChefId:
-          safeGuestView === ViewState.CHEF_PROFILE || safeGuestView === ViewState.PUBLIC_STOREFRONT
-            ? parsed.selectedChefId || null
-            : null,
-      };
-    }
-
-    let safeView = rawView;
-    if (safeView === ViewState.ADMIN_DASHBOARD && savedUser.role !== 'admin') {
-      safeView = savedUser.role === 'chef' ? ViewState.PROFILE : ViewState.HOME;
-    }
-
-    return {
-      view: safeView,
-      activeRole: savedUser.role,
-      personalTab: resolvePersonalTab(savedUser.role, parsed.personalTab),
-      selectedOrderId: safeView === ViewState.ORDERS ? parsed.selectedOrderId || null : null,
-      selectedChefId:
-        safeView === ViewState.CHEF_PROFILE || safeView === ViewState.PUBLIC_STOREFRONT
-          ? parsed.selectedChefId || null
-          : null,
-    };
-  } catch {
-    return fallbackState;
-  }
 };
 
 export const saveNavStateToStorage = (state: PersistedNavState): void => {
