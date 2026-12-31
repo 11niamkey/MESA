@@ -1,7 +1,7 @@
 import { AppUser, Chef, Order, PaymentSettings } from '../types';
 
 export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
-  stripeEnabled: true,
+  stripeEnabled: false,
   stripeMode: 'test',
   directPaymentEnabled: true,
   platformCommissionPct: 12,
@@ -16,10 +16,10 @@ export const normalizePaymentSettings = (raw?: Partial<PaymentSettings> | null):
       : DEFAULT_PAYMENT_SETTINGS.directPaymentEnabled;
   const pct = Number(raw?.platformCommissionPct);
   return {
-    // Garantisce che almeno una modalità sia sempre selezionabile
-    stripeEnabled: !stripeEnabled && !directPaymentEnabled ? true : stripeEnabled,
+    // Garantisce che almeno una modalità sia sempre selezionabile (priorità al pagamento diretto)
+    stripeEnabled,
     stripeMode: raw?.stripeMode === 'live' ? 'live' : 'test',
-    directPaymentEnabled,
+    directPaymentEnabled: !stripeEnabled && !directPaymentEnabled ? true : directPaymentEnabled,
     platformCommissionPct: Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : DEFAULT_PAYMENT_SETTINGS.platformCommissionPct,
     stripeConnectEnabled: Boolean(raw?.stripeConnectEnabled),
     ...(raw?.updatedAt ? { updatedAt: raw.updatedAt } : {}),

@@ -633,8 +633,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({ isOpen, onClose, dis
                   <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                   <p className="text-xs font-semibold text-black leading-snug">
                     {tr(
-                      'Al passo successivo potrai scegliere tra pagamento online sicuro (Carta, Apple Pay, Google Pay) o pagamento diretto, secondo le modalità attive.',
-                      'Next you can choose secure online payment (Card, Apple Pay, Google Pay) or direct payment, depending on active options.'
+                      'Pagamento diretto al ritiro o alla consegna. Il pagamento online (Carta, Apple Pay, Google Pay) è momentaneamente in standby.',
+                      'Direct payment on pickup or delivery only. Online payment (Card, Apple Pay, Google Pay) is currently on standby.'
                     )}
                   </p>
                 </div>

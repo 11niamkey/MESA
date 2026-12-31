@@ -1805,7 +1805,26 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {paymentSettings.stripeEnabled && (
+              {paymentSettings.directPaymentEnabled && (
+                <div className="bg-orange-50/80 rounded-3xl p-6 border border-orange-200 flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center shrink-0">
+                    <Banknote className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-black text-gray-900 text-base">Pagamento diretto al ritiro o alla consegna</h4>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        Attivo
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                      Saldi l&apos;importo direttamente allo chef al ritiro in sede oppure alla consegna a domicilio.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {paymentSettings.stripeEnabled ? (
                 <div className="bg-indigo-50/70 rounded-3xl p-6 border border-indigo-200 flex items-start gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <CreditCard className="w-6 h-6" />
@@ -1824,17 +1843,20 @@ export const PersonalArea: React.FC<PersonalAreaProps> = ({
                     </p>
                   </div>
                 </div>
-              )}
-
-              {paymentSettings.directPaymentEnabled && (
-                <div className="bg-orange-50/80 rounded-3xl p-6 border border-orange-200 flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-                    <Banknote className="w-6 h-6" />
+              ) : (
+                <div className="bg-gray-50 rounded-3xl p-6 border border-dashed border-gray-300 flex items-start gap-4 opacity-85">
+                  <div className="w-12 h-12 rounded-2xl bg-gray-200 text-gray-500 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="font-black text-gray-900 text-base">Pagamento diretto al ritiro o alla consegna</h4>
-                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                      Saldi l&apos;importo direttamente allo chef al ritiro in sede oppure alla consegna a domicilio.
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-black text-gray-700 text-base">Pagamento Online (Carta / Apple Pay / Google Pay)</h4>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-gray-200 text-gray-700">
+                        In standby
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                      Il pagamento elettronico online è momentaneamente in standby e verrà attivato prossimamente.
                     </p>
                   </div>
                 </div>

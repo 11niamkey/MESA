@@ -266,6 +266,25 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </div>
               </button>
             )}
+
+            {!stripeEnabled && (
+              <div className="p-3.5 rounded-2xl border border-dashed border-gray-200 bg-gray-50 flex items-center gap-3 text-left">
+                <div className="w-9 h-9 rounded-xl bg-gray-200/80 text-gray-500 flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-gray-700">
+                    {tr('Pagamento online — In standby', 'Online payment — On standby')}
+                  </p>
+                  <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                    {tr(
+                      'Carta, Apple Pay e Google Pay saranno attivati prossimamente.',
+                      'Card, Apple Pay and Google Pay will be activated soon.'
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Eventuale errore validazione beta */}
